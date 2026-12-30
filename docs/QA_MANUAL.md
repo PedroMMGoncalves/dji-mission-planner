@@ -1007,6 +1007,22 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   a área e a marca; «Continuar» muda a área e o voo volta a estar por voar. O mapa
   mostra o chão já voado às riscas verdes, com o nome do voo, e os voos novos em cima
   dele dizem «já voado N %», também na operação do dia; a legenda esconde-o.
+- ☐ Mover um vértice com as setas, com todos os voos em quadrados feitos, e **Continuar** a cada pergunta.
+  **Esperado:** volta a perguntar só quando a seta chega a mais voos, e nunca pelos mesmos.
+- ☐ Mover a área, marcar os voos feitos, e Ctrl+Z.
+  **Esperado:** pergunta; «Cancelar» deixa a área e as marcas, e o Ctrl+Z seguinte volta a perguntar.
+  Depois de um «Continuar», o Ctrl+Z traz as marcas sem perguntar.
+- ☐ P1 em «Bateria», seguir terreno ligado, um MDT importado e os voos feitos; descarregar o relevo
+  global, **Cancelar**; recarregar a página.
+  **Esperado:** pergunta, e «Cancelar» fica com o ficheiro. Recarregada, um aviso no topo diz os voos
+  que deixaram de contar e o ficheiro que falta; importá-lo tira o aviso.
+- ☐ Gravar essa missão num ficheiro, abrir outra, mudar a distância VLOS na Configuração e abrir a
+  primeira.
+  **Esperado:** o aviso diz os voos e o valor de antes e de agora; **Repor** devolve as marcas. No
+  magnetómetro, os voos ficam fixos, sem aviso.
+- ☐ Dois separadores com a mesma missão: num, mudar o sensor e deixar a pergunta aberta; no outro,
+  marcar mais voos; no primeiro, **Continuar**.
+  **Esperado:** mostra a lista nova antes de mudar.
 - ☐ Com o browser a 1366 × 768, abrir a **Operação do dia** numa missão com 10 ou
   mais voos; depois mudar a altitude com voos feitos e abri-la outra vez.
   **Esperado:** a missão inteira no mapa que sobra, o voo seguinte sem cortes, e a

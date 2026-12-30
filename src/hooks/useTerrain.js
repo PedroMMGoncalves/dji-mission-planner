@@ -12,6 +12,7 @@ import { DEFAULT_TERRAIN_FOLLOW } from '../mission/defaults.js'
 import { isOffline } from '../utils/tileCache.js'
 import { bboxCovers, bboxIntersects } from '../mission/corridorTerrain.js'
 import { errorInfo } from '../utils/appError.js'
+import { NO_GUARD } from './useFlownGuard.js'
 import { demDoubt } from '../mission/demCheck.js'
 import { SLOPE_MIN_DEG, BASE_BOX_MARGIN_DEG, DEM_COMPARE_MS } from '../mission/limits/terrain.js'
 import {
@@ -101,6 +102,8 @@ export function useTerrain({
   rememberedDem = null,
   // o relevo guardado acima (useTerrainStore); sem ele, um próprio
   store = null,
+  // a pergunta antes de um relevo que ponha voos feitos por voar (useFlownGuard)
+  guard = NO_GUARD,
 }) {
   const { ring, ringBbox: areaBbox } = geom
   const ringBbox = targetBbox ?? areaBbox
@@ -138,40 +141,61 @@ export function useTerrain({
     ),
   )
 
-  const downloadGlobal = useCallback(async () => {
-    if (!ringBbox) return
-    setDemQuestion(null)
-    const req = ++requestRef.current
-    setTerrain({ status: 'loading', data: null, error: null })
-    try {
-      const data = await loadTerrain(withMargin(ringBbox))
-      if (req !== requestRef.current) return
-      globalRef.current = data
-      setTerrain({ status: 'ready', data, error: null })
-    } catch (err) {
-      if (req !== requestRef.current) return
-      // sem rede, a nota diz o que se passa em vez de um HTTP opaco; as
-      // áreas já descarregadas continuam a vir da cache persistente. O erro
-      // fica com código e variáveis: o painel traduz (M3-C11)
-      const info = errorInfo(err)
-      setTerrain({
-        status: 'error',
-        data: null,
-        error: {
-          ...(info.code ? info : { ...info, code: 'terrain.generic', params: { d: info.message } }),
-          offline: isOffline(),
+  /**
+   * O relevo que chegou, com a conta dos voos feitos que ele põe por voar. `before`: o que
+   * havia quando o operador o pediu, a que se volta com «Cancelar»; sem ele, veio sozinho, e
+   * não se pergunta.
+   */
+  const putTerrain = useCallback(
+    (/** @type {any} */ next, /** @type {number} */ req, /** @type {(() => void)|null} */ back) =>
+      guard.ask(
+        { terrain: next },
+        () => {
+          if (req === requestRef.current) setTerrain(next)
         },
-      })
-    }
-  }, [ringBbox, setTerrain])
+        {
+          what: 'relief',
+          quiet: !back,
+          cancel: () => {
+            if (req === requestRef.current) back?.()
+          },
+        },
+      ),
+    [guard, setTerrain],
+  )
 
-  // O botão «Descarregar relevo global» é uma escolha do operador: larga o
-  // MDT importado (a descarga automática nunca o faz)
-  const handleLoadTerrain = useCallback(() => {
-    fileRef.current = null
-    setDemFileLabel(null)
-    return downloadGlobal()
-  }, [downloadGlobal])
+  // `back`, só a pedido do operador: o que repõe o relevo de antes
+  const downloadGlobal = useCallback(
+    async (/** @type {(() => void)|null} */ back = null) => {
+      if (!ringBbox) return
+      setDemQuestion(null)
+      const req = ++requestRef.current
+      setTerrain({ status: 'loading', data: null, error: null })
+      try {
+        const data = await loadTerrain(withMargin(ringBbox))
+        if (req !== requestRef.current) return
+        globalRef.current = data
+        putTerrain({ status: 'ready', data, error: null }, req, back)
+      } catch (err) {
+        if (req !== requestRef.current) return
+        // sem rede, a nota diz o que se passa em vez de um HTTP opaco; as
+        // áreas já descarregadas continuam a vir da cache persistente. O erro
+        // fica com código e variáveis: o painel traduz (M3-C11)
+        const info = errorInfo(err)
+        setTerrain({
+          status: 'error',
+          data: null,
+          error: {
+            ...(info.code
+              ? info
+              : { ...info, code: 'terrain.generic', params: { d: info.message } }),
+            offline: isOffline(),
+          },
+        })
+      }
+    },
+    [ringBbox, setTerrain, putTerrain],
+  )
 
   /** O relevo tal como está, antes de «Repor tudo» (useProjectReset) ou de importar outro. */
   const captureTerrain = useCallback(
@@ -200,6 +224,15 @@ export function useTerrain({
     [setTerrain],
   )
 
+  // O botão «Descarregar relevo global» é uma escolha do operador: larga o
+  // MDT importado (a descarga automática nunca o faz)
+  const handleLoadTerrain = useCallback(() => {
+    const before = captureTerrain()
+    fileRef.current = null
+    setDemFileLabel(null)
+    return downloadGlobal(() => restoreTerrain(before))
+  }, [captureTerrain, downloadGlobal, restoreTerrain])
+
   // `before`, só ao importar: o relevo a que se volta se as cotas não parecem certas e o
   // operador não o quer. Um recorte do mesmo ficheiro não volta a perguntar.
   const cropFromFile = useCallback(
@@ -214,7 +247,11 @@ export function useTerrain({
         if (req !== requestRef.current) return
         const accept = (doubt) => {
           fileRef.current = { file, extent: data.fileBbox ?? null }
-          setTerrain({ status: 'ready', data: doubt ? { ...data, doubt } : data, error: null })
+          putTerrain(
+            { status: 'ready', data: doubt ? { ...data, doubt } : data, error: null },
+            req,
+            before && (() => restoreTerrain(before)),
+          )
         }
         const box = fileBox
         const doubtNow = async () => {
@@ -227,7 +264,9 @@ export function useTerrain({
         if (!before) {
           accept(null)
           const doubt = await doubtNow()
-          if (doubt && req === requestRef.current) accept(doubt)
+          // já contado: é o mesmo relevo, com a dúvida
+          if (doubt && req === requestRef.current)
+            setTerrain((t) => (t.data === data ? { ...t, data: { ...data, doubt } } : t))
           return
         }
         const doubt = await doubtNow()
@@ -259,7 +298,7 @@ export function useTerrain({
         })
       }
     },
-    [fileBox, ringBbox, setTerrain, restoreTerrain],
+    [fileBox, ringBbox, setTerrain, putTerrain, restoreTerrain],
   )
 
   // Importar um MDT GeoTIFF local (ex.: LiDAR DGT 50 cm/2 m) como fonte
@@ -391,6 +430,11 @@ export function useTerrain({
   return {
     terrain,
     setTerrain,
+    // o relevo chegou para o que há a cobrir, ou é o do ficheiro que se escolheu
+    settled:
+      (terrain.status === 'ready' && (targetCovers || terrain.data?.source === 'file')) ||
+      // o ficheiro não se leu: fica assim até o operador carregar outro
+      (terrain.status === 'error' && Boolean(terrain.fromFile)),
     terrainFollow,
     setTerrainFollow,
     handleLoadTerrain,

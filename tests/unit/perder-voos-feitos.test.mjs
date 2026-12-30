@@ -340,18 +340,30 @@ describe('o número da pergunta', () => {
 })
 
 describe('uma pergunta por gesto', () => {
-  test('setas seguidas: só a primeira que perde marcas, e um voo marcado depois volta a perguntar', async () => {
+  test('setas seguidas: volta a perguntar só pelos voos a que ainda não se respondeu', async () => {
     await s.abrir(projecto())
     await marcar(...voos())
     const seta = () => s.act(() => s.geom.zones.nudgeVertex(-30, 0))
     await s.act(() => s.geom.zones.selectVertex({ zone: null, index: 1 }))
     await seta()
     expect(pergunta()).not.toBeNull()
+    const nomes = [...s.flown.question.labels]
     await responde(true)
     const n = passos()
-    await seta()
-    await seta()
-    expect([pergunta(), passos()]).toEqual([null, n])
+    // cada seta que chega a mais voos pergunta por esses, e nunca duas vezes pelo mesmo
+    for (let k = 0; k < 12; k++) {
+      const antes = feitos()
+      await seta()
+      if (!pergunta()) {
+        expect(feitos()).toEqual(antes)
+        continue
+      }
+      expect(s.flown.question.labels.filter((l) => nomes.includes(l))).toEqual([])
+      nomes.push(...s.flown.question.labels)
+      await responde(true)
+    }
+    expect(nomes.length).toBeGreaterThan(1)
+    expect(passos()).toBe(n)
     await marcar(...voos())
     await seta()
     expect(pergunta()).not.toBeNull()
@@ -402,7 +414,7 @@ describe('a conta', () => {
     const nunca = () => {
       throw new Error('calculado')
     }
-    expect(flightsLost(null, [], nunca)).toEqual({ total: 0, lost: 0, labels: [] })
+    expect(flightsLost(null, [], nunca)).toEqual({ total: 0, lost: 0, labels: [], gone: [] })
   })
 
   test('a mudança só toca no que diz', () => {

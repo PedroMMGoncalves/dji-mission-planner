@@ -374,6 +374,54 @@ export default {
   'flownMarks.what.mode': { pt: 'Mudar de modo', en: 'Changing the mode' },
   'flownMarks.what.axis': { pt: 'Mudar o eixo', en: 'Changing the centreline' },
   'flownMarks.what.foot': { pt: 'Mudar o pé da face', en: 'Changing the foot of the face' },
+  'flownMarks.what.undo': { pt: 'Anular a última alteração', en: 'Undoing the last change' },
+  'flownMarks.what.redo': { pt: 'Refazer a alteração', en: 'Redoing the change' },
+  'flownMarks.what.relief': { pt: 'Usar este relevo', en: 'Using this terrain' },
+  'flownMarks.changed': {
+    pt: 'A lista mudou desde que a pergunta se abriu: confirme-a.',
+    en: 'The list has changed since the question was opened: please check it.',
+  },
+  // o aviso do que deixou de contar sem se perguntar (FlownLostNotice)
+  'flownLost.title': {
+    pt: '{n} voos feitos deixaram de contar',
+    en: '{n} flights done no longer count',
+  },
+  'flownLost.titleOne': {
+    pt: '1 voo feito deixou de contar',
+    en: '1 flight done no longer counts',
+  },
+  'flownLost.limit.vlosM': {
+    pt: 'Na Configuração, a distância VLOS era {was} m e agora é {now} m.',
+    en: 'In the settings, the VLOS range was {was} m and is now {now} m.',
+  },
+  'flownLost.limit.zoneRadiusM': {
+    pt: 'Na Configuração, o raio da zona de descolagem era {was} m e agora é {now} m.',
+    en: 'In the settings, the take-off zone radius was {was} m and is now {now} m.',
+  },
+  'flownLost.limit.zoneMaxReliefM': {
+    pt: 'Na Configuração, o desnível máximo da zona de descolagem era {was} m e agora é {now} m.',
+    en: 'In the settings, the maximum relief of the take-off zone was {was} m and is now {now} m.',
+  },
+  'flownLost.why.dem': {
+    pt: 'O projecto usava o relevo «{name}», que não está carregado. Se o importar, estes voos podem voltar a contar.',
+    en: 'The project used the terrain file “{name}”, which is not loaded. If you import it, these flights may count again.',
+  },
+  'flownLost.why.relief': {
+    pt: 'O relevo descarregado muda estes voos.',
+    en: 'The downloaded terrain changes these flights.',
+  },
+  'flownLost.why.other': {
+    pt: 'O plano de agora divide a missão de outra maneira.',
+    en: 'The current plan splits the mission differently.',
+  },
+  'flownLost.kept': {
+    pt: 'O registo de voos fica guardado.',
+    en: 'The flight log is kept.',
+  },
+  'flownLost.restore': { pt: 'Repor {was} m', en: 'Restore {was} m' },
+  'flownLost.restoreAll': { pt: 'Repor os valores', en: 'Restore the values' },
+  'flownLost.terrain': { pt: 'Importar o relevo', en: 'Import the terrain' },
+  'flownLost.close': { pt: 'Fechar', en: 'Close' },
   'flownMarks.what.poi': { pt: 'Mudar o POI', en: 'Changing the POI' },
   'flownMarks.what.baseMove': { pt: 'Mover a base', en: 'Moving the base' },
   'flownMarks.what.baseAdd': { pt: 'Marcar outra base', en: 'Setting another base' },
@@ -407,6 +455,10 @@ export default {
   'flownMarks.hint': {
     pt: 'As linhas desses voos mudam. O registo de voos fica guardado: se a área voltar ao que estava, voltam a contar como feitos. O mapa continua a mostrar o que já se voou.',
     en: 'The lines of those flights change. The flight log is kept: if the area goes back to what it was, they count as done again. The map keeps showing what was already flown.',
+  },
+  'flownMarks.hintRelief': {
+    pt: 'O registo de voos fica guardado: com o relevo de antes, voltam a contar como feitos.',
+    en: 'The flight log is kept: with the previous terrain, they count as done again.',
   },
   'flownMarks.confirm': { pt: 'Continuar', en: 'Continue' },
   'flownMarks.cancel': { pt: 'Cancelar', en: 'Cancel' },

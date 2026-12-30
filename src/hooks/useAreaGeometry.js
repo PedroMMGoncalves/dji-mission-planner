@@ -90,7 +90,7 @@ const numbersIn = (split, holes) =>
  * @param {import('./areaGeometry/useAutoSlack.js').FlightInputs|null} [args.flightInputs] as
  *   bases, o relevo e o equipamento, de que a folga automática da «Bateria» depende
  * @param {Pick<ReturnType<typeof import('./useFlownGuard.js').useFlownGuard>['guard'],
- *   'ask'|'endRun'>} [args.guard] pergunta antes de uma mudança que ponha voos feitos por voar
+ *   'ask'|'watch'|'endRun'>} [args.guard] pergunta antes de uma mudança que ponha voos feitos por voar
  * @param {Pick<ReturnType<typeof import('./useImportCheck.js').useImportCheck>['check'],
  *   'ask'|'withoutBases'|'dropBases'>} [args.importCheck] pergunta antes de uma importação que não pareça certa
  */
@@ -500,8 +500,8 @@ export function useAreaGeometry({
     }),
     [setMode, setParams],
   )
-  /** O Ctrl+Z, que diz o que desfez: pode não ser a última coisa em que se mexeu. */
-  const undoEdit = useCallback(() => {
+  /** Desfaz um passo, e diz o que desfez: pode não ser a última coisa em que se mexeu. */
+  const stepBack = useCallback(() => {
     guard.endRun()
     const capture = () => ({
       ring: ringSnapshotRef.current,
@@ -517,13 +517,42 @@ export function useAreaGeometry({
     setUndoNote(what && { undone: true, ...what })
     showRedo()
   }, [restorers, guard, showRedo])
-  /** Refaz o que o Ctrl+Z desfez (Ctrl+Y ou Ctrl+Shift+Z), enquanto não se mudar nada. */
-  const redoEdit = useCallback(() => {
+  const stepForward = useCallback(() => {
     guard.endRun()
     const what = redoStep(restorers)
     if (what) setUndoNote({ undone: false, ...what })
     showRedo()
   }, [restorers, guard, showRedo])
+  /**
+   * O Ctrl+Z. Se com ele algum voo feito deixa de contar, pergunta-se (useFlownGuard), e com
+   * «Cancelar» o passo volta ao histórico. O projecto inteiro reposto («Repor tudo», «Abrir
+   * projecto») é outra missão: não se conta contra esta.
+   */
+  const undoEdit = useCallback(() => {
+    const top = editHistoryRef.current[editHistoryRef.current.length - 1]
+    if (!top || top.undoAll) stepBack()
+    else
+      guard.watch(
+        stepBack,
+        () => {
+          stepForward()
+          setUndoNote(null)
+        },
+        'undo',
+      )
+  }, [guard, stepBack, stepForward])
+  /** Refaz o que o Ctrl+Z desfez (Ctrl+Y ou Ctrl+Shift+Z), enquanto não se mudar nada. */
+  const redoEdit = useCallback(() => {
+    if (redoRef.current.length === 0) return
+    guard.watch(
+      stepForward,
+      () => {
+        stepBack()
+        setUndoNote(null)
+      },
+      'redo',
+    )
+  }, [guard, stepBack, stepForward])
 
   // A selecção fica guardada no mosaico em que foi feita (#192): refeito o
   // mosaico, só muda o que se calcula dela (disabledTiles, acima). A área

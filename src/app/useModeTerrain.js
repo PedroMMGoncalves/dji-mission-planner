@@ -47,6 +47,7 @@ export function useModeTerrain({
   hw,
   safety,
   altitude,
+  guard,
 }) {
   const { bases } = basesState
   const { corridorBbox } = corridor
@@ -131,6 +132,7 @@ export function useModeTerrain({
     activeBbox: terrainActive,
     rememberedDem: demMemory,
     store: terrainStore,
+    guard,
   })
   const { terrain } = terrainState
   // o local da missão aberta, a um centésimo de grau, para a janela de sol (#187)

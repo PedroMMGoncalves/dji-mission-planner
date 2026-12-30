@@ -28,6 +28,8 @@ export function useAppSession({
   area,
   circular,
   fileLog,
+  flownMarks = null,
+  setFlownMarks,
 }) {
   const {
     drone,
@@ -128,6 +130,7 @@ export function useAppSession({
       demFileLabel,
       demSurface,
       demMemory,
+      flownMarks,
     },
     setters: {
       setModeMemory,
@@ -157,6 +160,7 @@ export function useAppSession({
       openProjectTerrain,
       setSafety,
       openWpmlVersion,
+      setFlownMarks,
     },
     equipment,
     onLoaded: fitToArea,

@@ -93,7 +93,17 @@ export function modeMission({
       lengthM: facts.distanceM,
       photoCount: info.photoCount ?? shots,
       facts,
-      flownMission: { ...mission, modo: mode, rota: Math.round(facts.distanceM) },
+      flownMission: {
+        ...mission,
+        modo: mode,
+        rota: Math.round(facts.distanceM),
+        // a face e a órbita sobem na vertical, e o relevo não lhes muda a rota
+        ...(mode === 'corridor' || mode === 'circular'
+          ? {
+              planta: Math.round(routeLengthM(waypoints.map(([lon, lat]) => [lon, lat]))),
+            }
+          : {}),
+      },
     }
   })
   const sum = (f) => blocks.reduce((n, b) => n + (f(b) ?? 0), 0)

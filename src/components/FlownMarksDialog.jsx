@@ -5,7 +5,7 @@
  */
 import { useState } from 'react'
 import { useT } from '../i18n.jsx'
-import { flightNames, tCount } from '../i18n/format.js'
+import { flightNames, flightsByMode, tCount } from '../i18n/format.js'
 import { AskDialog } from './ui/AskDialog.jsx'
 
 /**
@@ -44,11 +44,33 @@ function RenameQuestion({ question, onAnswer }) {
         {has.length > 0 && ` ${t('flownMarks.rename.has', { ...names, list: has.join(', ') })}`}
         {taken && lost > 0 && ` ${t('flownMarks.rename.lost', { m: lost, n: total })}`}
       </p>
+      <Changed question={question} />
       <p className="m-0 text-[13px] leading-normal wrap-anywhere text-slate-300">
         {t('flownMarks.rename.hint', names)}
       </p>
     </AskDialog>
   )
+}
+
+/** A lista não é a que se leu ao abrir a pergunta: marcou-se um voo noutro separador. */
+function Changed({ question }) {
+  const t = useT()
+  return (
+    <div role="status">
+      {question.changed && (
+        <p className="m-0 text-[13px] leading-normal text-amber-200">{t('flownMarks.changed')}</p>
+      )}
+    </div>
+  )
+}
+
+/** O que fica guardado, e como os voos voltam a contar. */
+function hintOf({ labels, what }) {
+  // o Ctrl+Z não repõe um relevo
+  if (what === 'relief') return 'flownMarks.hintRelief'
+  // o mapa só mostra o que já se voou na área
+  if (labels.length === 0) return 'flownMarks.hintModes'
+  return what && what !== 'undo' ? 'flownMarks.hintSettings' : 'flownMarks.hint'
 }
 
 /** Os voos feitos que uma mudança põe por voar. */
@@ -58,12 +80,7 @@ function LossQuestion({ question, onAnswer }) {
   const [all, setAll] = useState(false)
   /** Os da área e, com o nome do modo, os dos outros. */
   const names = (/** @type {(labels: string[]) => string} */ of) =>
-    [
-      ...(labels.length ? [of(labels)] : []),
-      ...modes.map((m) =>
-        t('flownMarks.ofMode', { flights: of(m.labels), mode: t(`mode.${m.mode}`) }),
-      ),
-    ].join('; ')
+    flightsByMode(t, [{ mode: 'area', labels }, ...modes], of)
   const short = names((list) => flightNames(t, list))
   const whole = names((list) => tCount(t, 'flights.named', list.length, { list: list.join(', ') }))
   return (
@@ -88,6 +105,7 @@ function LossQuestion({ question, onAnswer }) {
           : `${tCount(t, 'flownMarks.done', total, { n: total })} ${tCount(t, 'flownMarks.loses', lost, { m: lost })}`}{' '}
         {t('flownMarks.continue')}
       </p>
+      <Changed question={question} />
       {/* quais: numa campanha grande, os primeiros, e o resto a pedido */}
       <p
         data-testid="flown-marks-list"
@@ -105,12 +123,7 @@ function LossQuestion({ question, onAnswer }) {
           </button>
         )}
       </p>
-      <p className="m-0 text-[13px] leading-normal text-slate-300">
-        {/* o mapa só mostra o que já se voou na área */}
-        {labels.length === 0
-          ? t('flownMarks.hintModes')
-          : t(what ? 'flownMarks.hintSettings' : 'flownMarks.hint')}
-      </p>
+      <p className="m-0 text-[13px] leading-normal text-slate-300">{t(hintOf(question))}</p>
     </AskDialog>
   )
 }

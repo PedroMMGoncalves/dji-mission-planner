@@ -3651,7 +3651,10 @@ uma linha com hora é do mesmo bloco, voado com a mesma missão:
 
 Cada voo do registo é de um modo (`missao.modo` no bloco, `modo` numa linha por fazer; sem nenhum, da
 Área). `matchFlightLog` só compara as linhas do modo do plano: as dos outros ficam no registo como
-estão. Fora da Área, o comprimento da rota também tem de ser o mesmo (2 %).
+estão. Fora da Área, o comprimento da rota também tem de ser o mesmo (2 %). No corredor e no
+circular compara-se em planta (`planta`), que outro relevo não muda: as subidas de um MDS alongavam a
+rota no ar e tiravam a marca. Um registo sem `planta`, de uma versão anterior, compara-se com o
+comprimento de então (`rota`).
 
 O painel do dia diz quantos registos feitos não têm voo no plano, e quais;
 nenhum se apaga.
@@ -3676,7 +3679,10 @@ desenhar outra vez (também o rectângulo), importar, limpar, alinhar com um lad
 do painel (`planMissionFromProject`, com o mesmo relevo, bases e divisão), e compara o registo com
 ele pelas regras de cima. Os voos feitos que deixam de o estar são os que a pergunta conta; nenhum,
 e a mudança faz-se logo. Antes de perguntar, a aplicação vê se fixar os voos feitos (§4.5) os salva. Cancelada, nem a área nem o histórico mudam. Um arrasto pergunta ao
-largar; setas seguidas, uma vez, até se mexer noutra coisa ou se marcar outro voo.
+largar. Setas seguidas, ou um campo escrito tecla a tecla, são uma sequência: volta a perguntar só
+quando a tecla seguinte tira voos a que ainda não se respondeu, e nunca duas vezes pelo mesmo. Ao
+carregar em «Continuar» conta-se outra vez; se a lista mudou (um voo marcado noutro separador), a
+pergunta mostra a nova antes de avançar.
 
 Tudo o mais que muda os voos do plano pergunta da mesma maneira, com a mesma conta, e a frase diz o
 que se muda, com o rótulo que o campo tem no painel («Mudar «Altura acima da descolagem» põe 12 dos
@@ -3706,11 +3712,30 @@ campo volta ao valor que tinha e ao foco. O Ctrl+Z com o foco num campo é do ca
 escreve nele (`src/hooks/areaGeometry/typedField.js`); logo a seguir a «Continuar» é o da aplicação. O que se confirma num parâmetro fica num passo do Ctrl+Z,
 para as marcas poderem voltar; uma mudança que não perde voos não entra no histórico.
 
-Não perguntam o Ctrl+Z e o Ctrl+Y (são a maneira de voltar atrás, e a outra tecla repõe), abrir um
-projecto, «Repor tudo» (tem a sua pergunta), nem o relevo carregado. O corredor, a face, a órbita, o
-circular e a inspecção não têm voos marcados; o que partilham com a área (a aeronave, a bateria, as
-bases, a segurança) pergunta também nos painéis deles. Os registos ficam sempre, e repor o que
-estava volta a dá-los por feitos.
+O Ctrl+Z e o Ctrl+Y fazem a mesma pergunta quando tiram marcas (`watch`, em
+`src/hooks/useFlownGuard.js`). O que um passo repõe só se sabe depois de o dar: conta-se logo a seguir,
+e «Cancelar» dá o passo contrário, com as pilhas de desfazer e de refazer como estavam. Desfazer uma
+mudança a que se disse «Continuar» devolve as marcas, e não pergunta.
+
+Um relevo novo conta-se com os voos feitos antes de entrar (`putTerrain`, em `src/hooks/useTerrain.js`).
+Se algum se perdesse e os voos se puderem fixar (§4.5), ficam fixos. Senão, um ficheiro importado ou o
+relevo global a pedido do operador perguntam, e «Cancelar» fica com o relevo de antes; uma descarga
+automática não pára o trabalho: entra, e um aviso no topo diz os voos. Não se fixam os quadrados da
+«Bateria» com câmara ou LiDAR nem os voos da L3, gravados linha a linha.
+
+**O que muda sem ninguém o pedir** (`src/hooks/useFlownMarks.js`, `src/mission/flownMarks.js`). O
+projecto guarda as linhas do registo que contavam e os valores da Configuração com que se planeou
+(`flownMarks`: a distância VLOS, o raio e o desnível da zona de descolagem). Ao abrir, o que contava e
+já não conta compara-se com o plano que esses valores davam. Se os voos se puderem fixar, ficam como se
+voaram; senão, um aviso no topo diz quais e porquê: o valor que mudou, com um botão que o repõe, o
+ficheiro de relevo que falta (não vai no projecto), ou o relevo descarregado. Por resolver, o aviso
+volta ao reabrir; fechado, não. Um projecto sem o campo compara-se com os valores de origem da
+Configuração, e só se diz o que eles expliquem. As linhas que se aceitou perder numa pergunta não se
+repetem no aviso.
+
+Não perguntam abrir um projecto nem «Repor tudo», que têm a sua pergunta. Os voos do corredor, da face,
+da órbita e do circular contam-se com o plano de cada modo (`otherModesLoss`); a inspecção não tem voos
+marcados. Os registos ficam sempre, e repor o que estava volta a dá-los por feitos.
 
 ## 14. Preflight
 
@@ -5111,6 +5136,7 @@ O que se abre de um ficheiro de projecto (secção 13.1).
 | `PROJECT_VERTICES` | 50 000 | vértices | todos os contornos juntos, no máximo |
 | `PROJECT_ANCHOR_SIDE_M` | 50 000 | m | lado de uma área da âncora, no máximo |
 | `FIXED_LABEL_CHARS` | 40 | caracteres | rótulo de um voo feito fixo |
+| `PROJECT_FLOWN_MARKS_MAX` | 5000 | voos | voos feitos que um projecto diz contar, no máximo |
 
 #### `limits/planSize.js`
 

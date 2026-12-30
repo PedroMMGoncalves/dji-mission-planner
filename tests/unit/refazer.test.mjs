@@ -337,16 +337,17 @@ describe('a pilha', () => {
     expect(s.params.altitude).toBe(77)
   })
 
-  test('o relevo por refazer não pergunta pelos voos feitos', async () => {
+  test('refazer o que tira voos feitos pergunta, e «Cancelar» deixa-o por refazer', async () => {
     await s.abrir(projecto())
     await s.act(() => s.dia.mark(s.dia.log.plan[0].label))
     await mover(200, 0)
     await s.act(() => s.flown.answer(true))
     await undo()
-    await redo()
     expect(s.flown.question).toBeNull()
-    await undo()
-    expect(s.dia.done.size).toBe(1)
+    await redo()
+    expect(s.flown.question).toMatchObject({ what: 'redo', lost: 1 })
+    await s.act(() => s.flown.answer(false))
+    expect([s.dia.done.size, ha()]).toEqual([1, true])
   })
 })
 

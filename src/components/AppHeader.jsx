@@ -34,6 +34,7 @@ import {
 } from './Icons.jsx'
 import { focusMap } from '../hooks/useDraftEntry.js'
 import { useMedia } from './MapOverlay.jsx'
+import FlownLostNotice from './FlownLostNotice.jsx'
 import { ResetNotice } from './ResetDialog.jsx'
 import { PreflightList, PreflightPill } from './PreflightBar.jsx'
 import { MISSION_NAME_MAX } from '../mission/missionName.js'
@@ -495,6 +496,9 @@ export default function AppHeader({
   // «Repor tudo»: a pergunta, e o aviso com «Desfazer» (useProjectReset)
   reset,
   onReset,
+  // os voos feitos que deixaram de contar (useFlownMarks)
+  lostMarks,
+  onLoadTerrain,
   missionName,
   setMissionName,
   overlayOpen = false,
@@ -764,6 +768,7 @@ export default function AppHeader({
       </header>
 
       <SaveNotice session={session} />
+      <FlownLostNotice {...lostMarks} onLoadTerrain={onLoadTerrain} />
       <DensePlanNotice dense={dense} onAccept={onAcceptDense} />
       {exportError && (
         <div role="alert" className={ALERT_STRIP}>

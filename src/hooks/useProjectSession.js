@@ -87,6 +87,7 @@ export function useProjectSession({
     demFileLabel,
     demSurface,
     demMemory,
+    flownMarks = null,
   } = values
   const {
     setModeMemory,
@@ -116,6 +117,7 @@ export function useProjectSession({
     openProjectTerrain,
     setSafety,
     openWpmlVersion,
+    setFlownMarks = () => {},
   } = setters
   // o projecto em curso: outro número a cada projecto aberto ou reposto, para o
   // que é dele mas não se grava (os passos do guia saltados e confirmados, o
@@ -212,6 +214,8 @@ export function useProjectSession({
       setDemMemory(n.demFile ?? null)
       // o ficheiro de relevo do projecto que estava aberto não é deste
       openProjectTerrain(n.demFile ?? null)
+      // os voos feitos que contavam: quando o relevo chegar, vê-se se ainda contam
+      setFlownMarks(n.flownMarks ?? null)
       // projectos anteriores às acções de segurança abrem com as omissões
       setSafety(n.safety ?? { ...DEFAULT_SAFETY })
       // por escolher, a versão do WPML é a da aeronave
@@ -245,6 +249,7 @@ export function useProjectSession({
       openProjectTerrain,
       setSafety,
       openWpmlVersion,
+      setFlownMarks,
       equipment,
     ],
   )
@@ -306,6 +311,7 @@ export function useProjectSession({
       wpmlVersion,
       wpmlChosen,
       demFile: projectDemFile,
+      flownMarks,
     }),
     [
       missionName,
@@ -342,6 +348,7 @@ export function useProjectSession({
       wpmlVersion,
       wpmlChosen,
       projectDemFile,
+      flownMarks,
     ],
   )
 

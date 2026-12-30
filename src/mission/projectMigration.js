@@ -452,7 +452,7 @@ const KNOWN = {
     ...['blockBaseLayout', 'disabledTiles', 'disabledTilesLayout', 'confirmChoices'],
     ...['divisionNote', 'terrainFollow', 'modeMemory', 'overlapMemory'],
     ...['gcpConfig', 'obstacleHeightM', 'safety'],
-    ...['wpmlVersion', 'wpmlChosen', 'demFile', 'checklist', 'autosave'],
+    ...['wpmlVersion', 'wpmlChosen', 'demFile', 'flownMarks', 'checklist', 'autosave'],
   ]),
   // a linha de referência do magnetómetro já não se voa
   params: new Set([...Object.keys(PARAM_RULES), 'magReferenceLine']),
