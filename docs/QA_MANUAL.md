@@ -92,6 +92,15 @@ gaveta).
   sobreposição lateral no pior ponto, depois o bloqueio do chão por varrer, com
   «Seguir o terreno» e «Reduzir o espaçamento para N m (…)». O botão tira o item, o
   número de voos fica o do botão, e o Ctrl+Z repõe.
+- ☐ Com a L3 a 100 m, uma tira de cerca de 400 × 30 m a 45° das linhas e 20 % de sobreposição lateral.
+  **Esperado:** bloqueio com os hectares e a percentagem por varrer no limite da área; o botão («Linhas a
+  N° (…)», uma margem ou menos espaçamento) tira-o, e o Ctrl+Z repõe. Uma área grande a 50 % não avisa.
+- ☐ L3 numa área de 900 × 134 m, 80 m, 10 m/s e 50 %, varrimento linear. **Esperado:** cerca de 391 pts/m²
+  de média e 209 de mínima, iguais no cartão, nas métricas e no relatório.
+- ☐ Altura 33.3 m e velocidade 7.25 m/s. **Esperado:** os mesmos valores no cartão, no preflight, no
+  relatório, na ficha de campo, na checklist e no KMZ; com 33 m e 7 m/s, sem casas decimais.
+- ☐ Geofísica, área de 2000 × 1500 m com linhas a 0°, «Bateria»: fichas de campo. **Esperado:** «linhas a
+  0°/180°» em todos os voos, também nos que têm linhas de controlo mais compridas.
 - ☐ Divisão «Bateria» com prolongamento 30 m, linha transversal de amarração e margem 10 %.
   **Esperado:** blocos mais pequenos do que sem esses extras (com o lado
   limitado pela bateria e não pelo tecto de 500 m); cada bloco cabe no tempo

@@ -141,10 +141,12 @@ describe('preflightAction', () => {
   test('a cobertura do LiDAR tem dois botões, e só os que agora se podem fazer (#175)', () => {
     const all = (code, c = {}) =>
       preflightActionsFor({ code }, { missionMode: 'area', ...c }).map((a) => a.do)
-    const both = { canFollowTerrain: true, canTightenLines: true }
+    const both = { canFollowTerrain: true, canTightenLines: true, canCoverEdge: true }
     expect(all('lidar-gap', both)).toEqual(['follow-terrain', 'tighten-lines'])
     expect(all('lidar-overlap-low', both)).toEqual(['follow-terrain', 'tighten-lines'])
-    expect(all('lidar-gap-edge', both)).toEqual(['tighten-lines', 'follow-terrain'])
+    for (const code of ['lidar-gap-edge', 'lidar-gap-edge-no-line', 'lidar-edge-low'])
+      expect(all(code, both)).toEqual(['cover-edge', 'follow-terrain'])
+    expect(all('lidar-edge-low', {})).toEqual(['open'])
     expect(all('lidar-gap', { canTightenLines: true })).toEqual(['tighten-lines'])
     expect(all('lidar-gap', { canFollowTerrain: true })).toEqual(['follow-terrain'])
     // nenhum resolve: leva aos parâmetros de voo

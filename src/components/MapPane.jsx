@@ -100,8 +100,7 @@ export default function MapPane({
     triggerWarn,
   } = areaParams
   const { corridorTriggerWarn, corridorFlight, corridorSpeed, corridorPlan } = corridor
-  const passStats = corridorPlan?.stats
-  const corridorPasses = passStats ? passStats.passCount - passStats.droppedPasses : null
+  const corridorStats = corridorPlan?.stats ?? null
   const { corridorPreview } = corridorOnTerrain
   const { orbitPreview, handleOrbitPoiDrag } = orbit
   const { facePreview } = face
@@ -207,7 +206,7 @@ export default function MapPane({
         payload: activePayload,
         corridorFlight,
         corridorSpeed,
-        corridorPasses,
+        corridorStats,
         circularFlight: { altitude: circularAltitude },
         circularPitch,
         circularStats: circularPlan && !circularPlan.error ? circularPlan.stats : null,
@@ -231,7 +230,7 @@ export default function MapPane({
       activePayload,
       corridorFlight,
       corridorSpeed,
-      corridorPasses,
+      corridorStats,
       circularAltitude,
       circularPitch,
       circularPlan,

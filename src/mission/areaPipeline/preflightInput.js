@@ -4,6 +4,7 @@
  * mínima do LiDAR e as zonas a não sobrevoar. preflightFor.js junta-o ao resto do
  * estado do separador. Lógica pura, chamada por usePreflight.
  */
+import { controlStarts } from './surveyLines.js'
 import * as turf from '@turf/turf'
 import { coordinatedTurnAt } from '../../utils/exporters.js'
 import { distanceToArea } from '../../utils/geo.js'
@@ -236,33 +237,9 @@ export function magnetometerInput({
 }
 
 /**
- * Em que linha de cada voo começa o controlo. Os voos que cortam as linhas de controlo
- * trazem-no (`controlFrom`); os da divisão por área e o das linhas a seguir ao voo de
- * calibração, em «Voo único», são o plano cortado por ordem, e conta-se a partir dele.
- * @param {any} plan
- * @param {any[]|null} blocks
- * @returns {{of: Map<number, number>, across: boolean}} `across`: contado do plano, com o
- *   controlo talvez noutro voo do que as linhas que cruza
- */
-function controlStarts(plan, blocks) {
-  /** @type {Map<number, number>} */
-  const of = new Map()
-  const flown = blocks ?? []
-  for (const b of flown) if (Number.isInteger(b.controlFrom)) of.set(b.id, b.controlFrom)
-  const n = flown.reduce((sum, b) => sum + b.lines.length, 0)
-  const across = of.size === 0 && Number.isInteger(plan?.tieStartLine) && n === plan.lines.length
-  let at = 0
-  for (const b of across ? flown : []) {
-    of.set(b.id, Math.min(b.lines.length, Math.max(0, plan.tieStartLine - at)))
-    at += b.lines.length
-  }
-  return { of, across }
-}
-
-/**
  * Os rótulos dos voos por fazer com linhas do levantamento e nenhuma de controlo que as cruze.
  * @param {ReturnType<typeof lineTable>} table
- * @param {Map<number, number>} starts controlStarts
+ * @param {Map<number, number>} starts controlStarts (surveyLines.js)
  */
 function withoutControl(table, blocks, labels, done, starts) {
   if (!(blocks?.length > 1) || !table.length) return []

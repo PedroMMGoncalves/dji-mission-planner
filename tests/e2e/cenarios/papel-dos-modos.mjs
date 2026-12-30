@@ -36,8 +36,8 @@ async function voosDoFicheiro(nome, caminho) {
       km: (num(w, 'distance') / 1000).toFixed(2),
       min: num(w, 'duration') / 60,
       rth: `${Math.round(num(w, 'globalRTHHeight'))} m`,
-      lo: Math.round(Math.min(...alturas)),
-      hi: Math.round(Math.max(...alturas)),
+      lo: Math.min(...alturas),
+      hi: Math.max(...alturas),
       pontos: alturas.length,
     })
   }
@@ -46,7 +46,9 @@ async function voosDoFicheiro(nome, caminho) {
 
 /** «−5 a 109 m» ou «80–120 m» em números. */
 const alturasDe = (txt) => {
-  const n = [...txt.replaceAll('−', '-').matchAll(/(^|[^\d])(-?\d+)/g)].map((m) => Number(m[2]))
+  const n = [...txt.replaceAll('−', '-').matchAll(/(^|[^\d.])(-?\d+(?:\.\d+)?)/g)].map((m) =>
+    Number(m[2]),
+  )
   return [Math.min(...n), Math.max(...n)]
 }
 

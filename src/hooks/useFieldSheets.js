@@ -7,6 +7,7 @@
  */
 import { timeModelFor } from '../mission/magnetometer.js'
 import { useCallback, useMemo } from 'react'
+import { surveyLinesByFlight } from '../mission/areaPipeline/surveyLines.js'
 import { buildBasesKML } from '../mission/basesKml.js'
 import { blocksKmlAll, blocksKmlByBase } from '../mission/blocksKml.js'
 import {
@@ -107,6 +108,8 @@ export function useFieldSheets({
   const { baseRows } = baseActions
   const { view3d } = routeView
   const { rthInfo } = safetyChecks
+  // de que linhas a ficha diz o rumo
+  const surveyLines = useMemo(() => surveyLinesByFlight(planOk, blocks), [planOk, blocks])
   // os parâmetros que o piloto confere no Pilot 2, na ficha (M3-U10)
   // (no corredor, a altura e as sobreposições que o corredor usa: as suas ou as da área)
   const areaSpec = useMemo(
@@ -246,7 +249,10 @@ export function useFieldSheets({
       rthM: rthInfo?.maxM ?? null,
       takeoffM: rthInfo?.takeoffM ?? DEFAULT_TAKEOFF_SECURITY_HEIGHT_M,
       heights: heightsOfWaypoints(view3d?.waypoints, params.altitude),
-      way: missionMode === 'area' ? { waypoints: view3d?.waypoints, lines: planOk?.lines } : null,
+      way:
+        missionMode === 'area'
+          ? { waypoints: view3d?.waypoints, lines: surveyLines.get(null) }
+          : null,
       zones: missionMode === 'area' ? areaZones : null,
       usefulS: batteryMin > 0 ? batteryMin * 60 : null,
       params: sheetParams,
@@ -257,6 +263,7 @@ export function useFieldSheets({
     })
   }, [
     perBlockBases,
+    surveyLines,
     missionMode,
     refBase,
     zones,
@@ -311,8 +318,10 @@ export function useFieldSheets({
             },
             wayOf: (id) => {
               const src = (!terrainResult?.error && terrainResult?.blocks3) || blocks
-              const lines = blocks?.find((b) => b.id === id)?.lines
-              return { waypoints: src?.find((b) => b.id === id)?.waypoints ?? [], lines }
+              return {
+                waypoints: src?.find((b) => b.id === id)?.waypoints ?? [],
+                lines: surveyLines.get(id),
+              }
             },
             zones: areaZones,
             usefulS: batteryMin > 0 ? batteryMin * 60 : null,
@@ -336,6 +345,7 @@ export function useFieldSheets({
       t,
       rthInfo,
       terrainResult,
+      surveyLines,
       params.altitude,
       batteryMin,
       sheetParams,

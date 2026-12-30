@@ -94,6 +94,21 @@ export function usePreflightActions({
           onClick: () => lidar.apply(p.patch),
         }
       }
+      case 'cover-edge': {
+        const p = lidar.advice.edge()
+        const said = proposalCost(p)
+        const cost = t(said.key, said.params)
+        const { bufferPct, angle } = p.patch
+        return {
+          label:
+            bufferPct != null
+              ? t('preflight.act.coverMargin', { pct: bufferPct, cost })
+              : angle != null
+                ? t('preflight.act.coverAngle', { deg: angle, cost })
+                : t('preflight.act.tightenLines', { s: p.spacingM.toFixed(1), cost }),
+          onClick: () => lidar.apply(p.patch),
+        }
+      }
       case 'block-slack': {
         const p = slack()
         const counts = { n: p.flights, now: p.flightsNow }
@@ -181,12 +196,14 @@ export function usePreflightActions({
   }
   return (item) => {
     // os itens da cobertura só oferecem o que os tira, verificado com o plano
-    const cover = /^lidar-(gap|overlap)/.test(item.code) ? lidar.advice : null
+    const cover = /^lidar-(gap|overlap|edge-low)/.test(item.code) ? lidar.advice : null
     const c = cover
       ? {
           ...context,
           canFollowTerrain: context.canFollowTerrain && cover.follows(),
-          canTightenLines: Boolean(cover.tighten()),
+          ...(/edge/.test(item.code)
+            ? { canCoverEdge: Boolean(cover.edge()) }
+            : { canTightenLines: Boolean(cover.tighten()) }),
         }
       : /^battery-block/.test(item.code) && missionMode === 'area'
         ? { ...context, canBlockSlack: Boolean(slack()) }

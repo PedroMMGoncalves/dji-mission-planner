@@ -68,6 +68,24 @@ describe('cobertura', () => {
     expect(notas(99)).toBe(0)
     expect(notas(101)).toBe(1)
   })
+  test('EDGE_LEFT_WARN_FRAC e EDGE_LEFT_BLOCK_FRAC: 5 % avisa, 20 % bloqueia', () => {
+    // uma linha com 200 m de faixa a varrer do limite: falta o resto da largura, bem menos do
+    // que espaçamento²/2
+    const orla = (largura) => {
+      const c = mede({
+        ys: [100],
+        x1: 200,
+        x0: -5,
+        ring: rect(0, 0, 195, largura),
+        opts: { spacingM: 190 },
+      })
+      return [c.edgeLow, c.gap]
+    }
+    expect(orla(200 / 0.955)).toEqual([false, false])
+    expect(orla(200 / 0.945)).toEqual([true, false])
+    expect(orla(200 / 0.81)).toEqual([true, false])
+    expect(orla(200 / 0.79)).toEqual([false, true])
+  })
   test('SAME_ROW_M: duas linhas a menos de 2 m são a mesma passagem', () => {
     // a segunda, muito mais baixa, é que fazia par com a vizinha
     const baixa = (d) =>
@@ -133,13 +151,15 @@ describe('propostas', () => {
   }
   const { plan } = planLidar(contexto)
   const faixaM = plan.footprint.across
+  /** A maior densidade a que se chega: 90 % de sobreposição, à velocidade mínima. */
+  const maior = planLidar(contexto, { sideOverlap: 90, speed: plan.aircraft.speedRange.min }).plan
+    .densityMeanPerM2
   /** A densidade (pontos/m²) a uma velocidade e um espaçamento. */
   const densidade = (v, spacingM) => (plan.passes * plan.maxPrr) / (v * spacingM)
 
   test('MAX_PROPOSED_OVERLAP_PCT: não se propõe mais de 90 % de sobreposição', () => {
-    const limite = densidade(plan.aircraft.speedRange.min, 0.1 * faixaM)
-    expect(densityProposal(contexto, 0.98 * limite).error).not.toBe('unreachable')
-    expect(densityProposal(contexto, 1.02 * limite).error).toBe('unreachable')
+    expect(densityProposal(contexto, 0.98 * maior).error).not.toBe('unreachable')
+    expect(densityProposal(contexto, 1.02 * maior).error).toBe('unreachable')
   })
   test('FASTER_RATE_FRAC: outra taxa só abaixo de 95 % do que a velocidade máxima daria', () => {
     // a máxima é a que dá as fotos pedidas: 0,4 × 0,82214 × 50 m em 2 s

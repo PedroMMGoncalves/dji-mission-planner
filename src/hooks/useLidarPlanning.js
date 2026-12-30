@@ -7,7 +7,12 @@
  */
 import { useCallback, useMemo } from 'react'
 import { positioningError } from '../data/drones.js'
-import { areaLidarCoverage, groundGrid } from '../mission/lidarCoverage.js'
+import {
+  areaLidarCoverage,
+  groundGrid,
+  plannedAreas,
+  recordedTrimM,
+} from '../mission/lidarCoverage.js'
 import { areaDensity } from '../mission/lidarDensity.js'
 import { coverageAdvice, densityProposalAsync } from '../mission/lidarProposal.js'
 import { NO_GUARD } from './useFlownGuard.js'
@@ -175,10 +180,25 @@ export function useLidarPlanning({
             spacingM: spacing,
             params,
             plan: planOk,
+            areas: plannedAreas({ ring: planRing, holes: planHoles, cells: activeCells }),
+            trimM: recordedTrimM(sensor, params),
             swathM: coverage?.swathM ?? null,
           })
         : null,
-    [isLidar, activePayload, speed, footprint, spacing, params, planOk, coverage],
+    [
+      isLidar,
+      activePayload,
+      sensor,
+      speed,
+      footprint,
+      spacing,
+      params,
+      planOk,
+      planRing,
+      planHoles,
+      activeCells,
+      coverage,
+    ],
   )
 
   return { coverage, advice, context, propose, apply, pointDensity }

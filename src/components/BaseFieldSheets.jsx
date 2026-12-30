@@ -8,6 +8,7 @@ import { sheetHeights, zoneNotice } from '../mission/fieldSheet.js'
 import { APP_BUILD } from '../mission/project.js'
 import { qrSvg } from '../utils/qrCode.js'
 import { paginateSheet } from '../utils/sheetPages.js'
+import { fileNumber } from '../utils/units.js'
 import { IconWarning } from './Icons.jsx'
 import SheetMap, { SHEET_MAP_H } from './SheetMap.jsx'
 
@@ -130,7 +131,7 @@ const calText = (t, s, f) =>
     flight: f.flightLabel,
     x: [
       calibrationSpecText(t, s.params),
-      t('spec.speed', { v: String(Number(s.params.speedMS.toFixed(1))) }),
+      t('spec.speed', { v: fileNumber(s.params.speedMS) }),
     ].join(' · '),
   })
 /** Os voos do levantamento, e os que só levam a figura (com os parâmetros dela). */

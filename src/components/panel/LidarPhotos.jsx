@@ -2,6 +2,7 @@
 import { useId, useRef } from 'react'
 import { pointCloudPhotos } from '../../mission/pointCloud.js'
 import { PARAM_LIMITS } from '../../mission/defaults.js'
+import { fileNumber } from '../../utils/units.js'
 import { SelectChevron, selectInput } from '../Cards.jsx'
 import NumberInput from '../NumberInput.jsx'
 import { Button } from '../ui/Button.jsx'
@@ -94,7 +95,7 @@ export default function LidarPhotos({
             {photos &&
               (photos.short
                 ? t(reachable ? 'cp.acq.photoReached' : 'cp.acq.photoReachedOnly', {
-                    v: Number(speed.toFixed(1)),
+                    v: fileNumber(speed),
                     pct: Math.round(photos.overlapPct),
                     asked: Math.round(params.frontOverlap),
                     max: slower,
@@ -135,7 +136,7 @@ export default function LidarPhotos({
           <Segmented
             caption
             testId="l3-photo-speeds"
-            label={t('cp.acq.photoSpeeds', { h: Number(params.altitude.toFixed(1)) })}
+            label={t('cp.acq.photoSpeeds', { h: fileNumber(params.altitude) })}
             help={t('cp.acq.photoSpeedsHelp')}
             value={params.frontOverlap}
             onChange={(pct) => setParam('frontOverlap', pct)}

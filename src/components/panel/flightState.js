@@ -73,6 +73,15 @@ export function photoStep(pace, { params, steps = null }) {
   return { minM, maxM, minPct: pct(maxM), maxPct: pct(minM), atMost: perPoint && !steps }
 }
 
+/** Abaixo desta sobreposição frontal (%), pedida ou de um intervalo escrito à mão, avisa-se. */
+const LOW_FRONT_PCT = 60
+
+/** A sobreposição frontal, como o cartão a escreve, fica abaixo do recomendado? */
+export function lowFrontOverlap(pace, o) {
+  const pct = pace ? photoStep(pace, o).minPct : null
+  return pct != null && Math.round(pct) < LOW_FRONT_PCT
+}
+
 /**
  * O que sai dos campos: a distância entre linhas e, com câmara, entre fotografias (a que ela
  * consegue: `pace.stepM`), ou a densidade do LiDAR. Com um valor escrito à mão, a sobreposição

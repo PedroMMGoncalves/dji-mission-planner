@@ -5,6 +5,7 @@
  * escolha entre a chave do singular e a do plural de uma contagem («1
  * necessários»). Lógica pura; os componentes só chamam.
  */
+import { fileNumber } from '../utils/units.js'
 
 /**
  * «150–180», ou «150» quando as duas pontas, já formatadas por `fmt`, são
@@ -32,15 +33,15 @@ const WITH_UNIT =
 export const unitParts = (text) => text.split(WITH_UNIT)
 
 /**
- * As alturas de um voo: «80–120», ou «−5 a 109» quando desce abaixo do ponto de descolagem
+ * As alturas de um voo, com as casas do ficheiro: «80–120», ou «−5 a 109» quando desce abaixo do ponto de descolagem
  * («-5–109» lia-se mal).
  * @param {(key: string, vars?: Record<string, any>) => string} t
  * @param {number} lo
  * @param {number} hi
  */
 export function heightRange(t, lo, hi) {
-  const n = (v) => String(Math.round(v)).replace(/^-/, '−').replace(/^−0$/, '0')
-  return Math.round(lo) < 0 && Math.round(lo) !== Math.round(hi)
+  const n = (v) => String(fileNumber(v)).replace(/^-/, '−')
+  return fileNumber(lo) < 0 && fileNumber(lo) !== fileNumber(hi)
     ? t('spec.range', { a: n(lo), b: n(hi) })
     : rangeText(lo, hi, n)
 }

@@ -27,7 +27,7 @@ import {
   stripRouteStats,
 } from '../utils/geo.js'
 import { sensorCaps } from '../data/sensorTypes.js'
-import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
+import { fileNumber, M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { pointCloudParams } from './pointCloud.js'
 import { reciprocalInCells } from './reciprocalCells.js'
 import {
@@ -222,7 +222,12 @@ export function magVerdict({ altitudeM, spacingM, objective, minSourceM = 0 }) {
   const a = magAssessment({ altitudeM, spacingM })
   if (!a) return null
   const says = (ok, key, vars = {}) => ({ ok, ratio: Math.round(a.ratio * 100) / 100, key, vars })
-  const over = (key, k) => says(false, key, { h: round1(altitudeM), max: round1(k * altitudeM) })
+  // o do botão do preflight: escrito no campo, serve
+  const over = (key, k) =>
+    says(false, key, {
+      h: fileNumber(altitudeM),
+      max: magMaxSpacingM({ objective, altitudeM }) ?? round1(k * altitudeM),
+    })
   // o máximo é o do objectivo, também acima de 2 × a altura
   if (objective === 'derivatives' && !a.derivatives)
     return over('cp.mag.fitOverDerivatives', MAG_OBJECTIVES.derivatives)
@@ -632,7 +637,7 @@ export function lineTable(
 /**
  * A tabela das linhas em CSV (separador vírgula, ponto decimal, UTF-8 com
  * cabeçalho): coordenadas em graus WGS84 com 7 casas (cerca de 1 cm), rumo
- * e comprimentos com uma casa. `height_agl_m` é a altura média planeada sobre
+ * e comprimentos com uma casa, a velocidade com as do KMZ. `height_agl_m` é a altura média planeada sobre
  * o relevo no troço útil, com a mínima, a máxima e a pedida nas últimas colunas.
  * @param {ReturnType<typeof lineTable>} rows
  */
@@ -651,16 +656,17 @@ export function lineTableCsv(rows) {
       r.startLat.toFixed(7),
       r.endLon.toFixed(7),
       r.endLat.toFixed(7),
-      r.bearingDeg.toFixed(1),
+      // 359.98° arredonda a 360.0, que é o mesmo rumo que 0.0
+      (Number(r.bearingDeg.toFixed(1)) % 360).toFixed(1),
       r.flownM.toFixed(1),
       r.usefulM.toFixed(1),
       esc(String(r.mission ?? '')),
       esc(String(r.kmz ?? '')),
       num(r.heightAglM),
-      num(r.speedMs),
+      Number.isFinite(r.speedMs) ? String(fileNumber(r.speedMs)) : '',
       num(r.heightMinM),
       num(r.heightMaxM),
-      num(r.heightReqM),
+      Number.isFinite(r.heightReqM) ? String(fileNumber(r.heightReqM)) : '',
     ].join(','),
   )
   return [head, ...body].join('\n') + '\n'

@@ -91,6 +91,14 @@ export default {
     pt: 'Reduzir o espaçamento para {s} m ({cost})',
     en: 'Reduce the spacing to {s} m ({cost})',
   },
+  'preflight.act.coverMargin': {
+    pt: 'Margem de {pct} % à volta da área ({cost})',
+    en: '{pct} % margin around the area ({cost})',
+  },
+  'preflight.act.coverAngle': {
+    pt: 'Linhas a {deg}° ({cost})',
+    en: 'Lines at {deg}° ({cost})',
+  },
   'preflight.act.linkControl': {
     pt: 'linhas de controlo a cada {n} espaçamentos',
     en: 'control lines every {n} spacings',
@@ -1003,16 +1011,20 @@ export default {
     en: 'The times include {turn} s per line change, {fixed} min for take-off and landing, and the travel to the base. Each line is extended {over} m ({cut} s) at each end.',
   },
   'preflight.lidar-gap': {
-    pt: 'Falta cobertura LiDAR entre linhas: {area}. A maior falha tem {w} m de largura, em {lat}, {lon}, onde a rota passa a {agl} m do solo. Reduza o espaçamento.',
-    en: 'LiDAR coverage is missing between lines: {area}. The largest gap is {w} m wide, at {lat}, {lon}, where the route passes {agl} m above ground. Reduce the spacing.',
+    pt: 'Falta cobertura LiDAR entre linhas: {area} ({pct} % da área). A maior falha tem {w} m de largura, em {lat}, {lon}, onde a rota passa a {agl} m do solo. Reduza o espaçamento.',
+    en: 'LiDAR coverage is missing between lines: {area} ({pct} % of the area). The largest gap is {w} m wide, at {lat}, {lon}, where the route passes {agl} m above ground. Reduce the spacing.',
   },
   'preflight.lidar-gap-edge': {
-    pt: 'Falta cobertura LiDAR no limite da área: {area}. A maior falha tem {w} m de largura, em {lat}, {lon}, onde a rota passa a {agl} m do solo.',
-    en: 'LiDAR coverage is missing at the area boundary: {area}. The largest gap is {w} m wide, at {lat}, {lon}, where the route passes {agl} m above ground.',
+    pt: 'Falta cobertura LiDAR no limite da área: {area} ({pct} %). A maior falha tem {w} m de largura, em {lat}, {lon}, onde a rota passa a {agl} m do solo.',
+    en: 'LiDAR coverage is missing at the area boundary: {area} ({pct} %). The largest gap is {w} m wide, at {lat}, {lon}, where the route passes {agl} m above ground.',
   },
   'preflight.lidar-gap-edge-no-line': {
-    pt: 'Falta cobertura LiDAR no limite da área: {area}. A maior falha tem {w} m de largura, em {lat}, {lon}, onde não passa nenhuma linha.',
-    en: 'LiDAR coverage is missing at the area boundary: {area}. The largest gap is {w} m wide, at {lat}, {lon}, where no line passes.',
+    pt: 'Falta cobertura LiDAR no limite da área: {area} ({pct} %). A maior falha tem {w} m de largura, em {lat}, {lon}, onde não passa nenhuma linha.',
+    en: 'LiDAR coverage is missing at the area boundary: {area} ({pct} %). The largest gap is {w} m wide, at {lat}, {lon}, where no line passes.',
+  },
+  'preflight.lidar-edge-low': {
+    pt: 'Ficam {ha} ha ({pct} % da área) sem cobertura LiDAR no limite da área.',
+    en: '{ha} ha ({pct} % of the area) are left without LiDAR coverage at the area boundary.',
   },
   'preflight.lidar-edge-left': {
     pt: 'Ficam {ha} ha ({pct} %) sem cobertura no limite da área. Para os reduzir, aumente a sobreposição lateral ou active a margem.',

@@ -122,10 +122,10 @@ export function workingPrr(payload) {
  *
  * `passes`: as grelhas voadas (lidarPasses): a média soma-as todas (#176).
  *
- * `runs`: por grelha, os grupos de linhas vizinhas que o plano tem (lineRuns). Num
- * sítio nunca passam mais faixas de uma grelha do que linhas ela lá tem: uma missão
- * de uma só linha leva uma passagem, seja qual for a sobreposição. Sem plano (null),
- * contas para uma área com linhas de sobra.
+ * `swept`: o que as linhas do plano varrem da área (sweptByPlan). A média é a das faixas que
+ * passam dentro dela, e num sítio nunca passam mais faixas de uma grelha do que linhas ela lá
+ * tem: uma missão de uma só linha leva uma passagem, seja qual for a sobreposição. Sem plano
+ * (null), contas para uma área com linhas de sobra.
  *
  * `minimum`: o menos que leva o chão entre linhas, longe da orla da área: as
  * faixas de cada grelha que lá passam sempre (`sweeps`), vezes `single`,
@@ -135,7 +135,7 @@ export function workingPrr(payload) {
  * distribuem na faixa), 'overlap' (menos de 20 % de sobreposição lateral) ou 'terrain'
  * (a sobreposição só desce de 20 % no relevo, lidarDensityOverTerrain).
  * @param {{prr: any, speed: any, swathM: any, spacingM?: any, passes?: number,
- *   minimumShare?: any, runs?: LineRun[][]|null}} o
+ *   minimumShare?: any, swept?: Swept|null}} o
  */
 export function lidarPointDensity({
   prr,
@@ -144,20 +144,18 @@ export function lidarPointDensity({
   spacingM = null,
   passes = 1,
   minimumShare = null,
-  runs = null,
+  swept = null,
 }) {
   if (!(prr > 0) || !(speed > 0) || !(swathM > 0)) return null
   const single = prr / (speed * swathM)
   const spaced = Number.isFinite(spacingM) && spacingM > 0
-  const grids = runs ?? Array(passes).fill(ENDLESS)
   // a média da área: cada ponto do chão é varrido por faixa/espaçamento passagens
-  // (M2-G11: a «dupla» entre parênteses só coincide com ela a 50 %), até às linhas que há
-  const mean = spaced
-    ? single * grids.reduce((s, grid) => s + meanSweeps(grid, swathM / spacingM), 0)
-    : null
+  // (M2-G11: a «dupla» entre parênteses só coincide com ela a 50 %), menos junto da orla
+  const mean = spaced ? single * (swept?.mean ?? (passes * swathM) / spacingM) : null
   const everywhere = spaced ? sweepsEverywhere(swathM, spacingM) : null
   const known = minimumShare > 0 && everywhere != null
-  const sweeps = grids.map((grid) => Math.min(everywhere ?? 0, ...grid.map((r) => r.lines)))
+  const lines = swept?.lines ?? Array(passes).fill(Infinity)
+  const sweeps = lines.map((n) => Math.min(everywhere ?? 0, n))
   return {
     single,
     overlap: 2 * single,
@@ -168,15 +166,11 @@ export function lidarPointDensity({
   }
 }
 
-/** @typedef {{lines: number, lengthM: number}} LineRun linhas vizinhas, lado a lado, e o que medem */
-/** Uma grelha com linhas de sobra. */
-const ENDLESS = [{ lines: Infinity, lengthM: 1 }]
-
-/** As passagens de uma grelha em média, com os grupos pesados pelo que as linhas medem. */
-function meanSweeps(grid, ratio) {
-  const total = grid.reduce((s, r) => s + r.lengthM, 0)
-  return grid.reduce((s, r) => s + r.lengthM * Math.min(ratio, r.lines), 0) / total
-}
+/**
+ * O que um plano varre: `mean`, as faixas que passam em média em cada ponto da área, com as
+ * grelhas todas; `lines`, por grelha, as linhas lado a lado onde são menos.
+ * @typedef {{mean: number, lines: number[]}} Swept
+ */
 
 /**
  * Quantas faixas de uma grelha passam em todo o chão entre linhas: 1 até 50 %
@@ -207,7 +201,7 @@ const swathForSweeps = (n, spacingM) =>
  * nominal.
  * @param {any} nominal lidarPointDensity
  * @param {{prr: any, speed: any, swathM: number[]|null, spacingM: any, passes?: number,
- *   minimumShare?: any, runs?: LineRun[][]|null}} o os dados de `nominal`, com as duas
+ *   minimumShare?: any, swept?: Swept|null}} o os dados de `nominal`, com as duas
  *   faixas em `swathM`
  */
 export function lidarDensityOverTerrain(nominal, { swathM, ...o }) {

@@ -235,6 +235,7 @@ describe('o que os avisos dizem', () => {
     low: false,
     innerM2: 0,
     edgeM2: 9000,
+    areaM2: 20_000,
     worst: null,
     gapAt: { widthM: 40, aglM, at: LL },
   })
@@ -244,7 +245,7 @@ describe('o que os avisos dizem', () => {
         .filter((i) => i.code.startsWith('lidar-gap'))
         .map((i) => pt(`preflight.${i.code}`, i.params))
     const [sem] = textos(cobertura(null))
-    expect(sem).toMatch(/limite da área/)
+    expect(sem).toMatch(/limite da área: 0\.9 ha \(45\.0 %\)/)
     expect(sem).not.toMatch(/— m|null|NaN|\{/)
     expect(textos(cobertura(82.4))[0]).toContain('82 m do solo')
   })

@@ -1,5 +1,6 @@
 // O que o ficheiro leva, em texto (planSpec): a linha dos parâmetros da ficha de campo,
 // do relatório e da checklist, e cada valor dela.
+import { fileNumber } from '../utils/units.js'
 import { heightRange, tCount } from './format.js'
 
 /** @typedef {(key: string, vars?: Record<string, any>) => string} T */
@@ -27,8 +28,8 @@ export function triggerSpecText(t, trigger) {
 /** A altura: sobre o terreno, com a tolerância, ou acima da descolagem. @param {T} t */
 export const heightSpecText = (t, spec) =>
   spec.followM != null
-    ? t('spec.heightFollow', { m: Math.round(spec.altitudeM), tol: spec.followM })
-    : t('spec.height', { m: Math.round(spec.altitudeM) })
+    ? t('spec.heightFollow', { m: fileNumber(spec.altitudeM), tol: spec.followM })
+    : t('spec.height', { m: fileNumber(spec.altitudeM) })
 
 /**
  * O que se voa num separador que não é o da Área: passagens, níveis, linhas ou círculos.
@@ -70,7 +71,7 @@ export const imuText = (t, a) => {
 /** O voo de calibração do magnetómetro. @param {T} t */
 export const calibrationSpecText = (t, spec) =>
   spec.calibration
-    ? t('spec.cal', { side: spec.calibration.sideM, h: Math.round(spec.calibration.heightM) })
+    ? t('spec.cal', { side: spec.calibration.sideM, h: fileNumber(spec.calibration.heightM) })
     : t(spec.calibrationOff ? 'spec.calOff' : 'spec.calNoPoint')
 
 /** O controlo: «a cada 150 m», ou nenhum. @param {T} t */
@@ -97,7 +98,7 @@ export function specLine(t, spec) {
   const parts = [
     spec.shape ? shapeSpecText(t, spec.shape) : null,
     target ? null : heightSpecText(t, spec),
-    t('spec.speed', { v: trim(spec.speedMS, 1) }),
+    t('spec.speed', { v: fileNumber(spec.speedMS) }),
     spec.spacingM != null ? t('spec.spacing', { m: spec.spacingM.toFixed(1) }) : null,
   ]
   // (o controlo é das linhas da área: um corredor não o tem)

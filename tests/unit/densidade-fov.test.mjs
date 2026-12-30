@@ -46,14 +46,18 @@ describe('densidade com o FOV de trabalho', () => {
       expect(meio.spacingM).toBeLessThan(cheio.spacingM)
       // uma passagem deixa no chão os mesmos pontos por metro quadrado
       expect(meio.densityPerM2).toBeCloseTo(cheio.densityPerM2, 6)
-      // e à mesma sobreposição passam tantas faixas como antes
-      expect(meio.densityMeanPerM2).toBeCloseTo(cheio.densityMeanPerM2, 6)
+      // e à mesma sobreposição passam tantas faixas como antes, a menos do que muda na orla
+      const ganho = meio.densityMeanPerM2 / cheio.densityMeanPerM2
+      expect(Math.abs(ganho - 1)).toBeLessThan(0.02)
     })
   test('à mesma distância entre linhas, a média perde os pontos de fora da faixa', () => {
     const params = { spacingMode: 'manual', manualSpacing: 20 }
     const cheio = plano({ params })
     const estreito = plano({ params, fov: 60 })
-    expect(estreito.densityMeanPerM2 / cheio.densityMeanPerM2).toBeCloseTo(tan(60) / tan(80), 9)
+    // a orla tira menos à faixa mais estreita
+    const parte = estreito.densityMeanPerM2 / cheio.densityMeanPerM2 / (tan(60) / tan(80))
+    expect(parte).toBeGreaterThan(1)
+    expect(parte).toBeLessThan(1.03)
   })
   test('a parte dos impulsos nunca passa de 1, e sem taxa não há densidade', () => {
     const l3 = withAcquisition(PAYLOADS.L3, {})
@@ -103,11 +107,12 @@ describe('densidade pretendida', () => {
     expect(p.density).toBeCloseTo(obtida, 6)
   })
   test('o máximo que se diz também conta só a faixa de trabalho', () => {
-    // à mesma sobreposição, a faixa mais estreita não chega mais longe
+    // à mesma sobreposição, a faixa mais estreita só ganha o que a orla não lhe tira
     const cheio = proposta(null, 1e6)
     const estreito = proposta(40, 1e6)
     expect(cheio.error).toBe('unreachable')
-    expect(Math.abs(estreito.maxDensity - cheio.maxDensity)).toBeLessThanOrEqual(1)
+    expect(estreito.maxDensity / cheio.maxDensity).toBeGreaterThan(0.99)
+    expect(estreito.maxDensity / cheio.maxDensity).toBeLessThan(1.05)
   })
 })
 

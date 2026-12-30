@@ -18,6 +18,7 @@ import { flownRoutes, surveyWaypoints } from './reliefTimes.js'
 import { DEFAULT_ZONE_RADIUS_M, MIN_FLIGHT_RADIUS_M } from './takeoffZones.js'
 import { loweredText, paceText, tightPhotoLines } from './photoPace.js'
 import { selfTransitM } from '../utils/geo.js'
+import { fileNumber } from '../utils/units.js'
 import {
   DEFAULT_WPML_VERSION,
   MAX_TRANSITIONAL_SPEED_MS,
@@ -125,7 +126,7 @@ const speedItems = (c) =>
   Number.isFinite(c.speed) && c.speed > MAX_TRANSITIONAL_SPEED_MS
     ? [
         item('warn', 'speed-above-documented', {
-          v: String(round1(c.speed)),
+          v: String(fileNumber(c.speed)),
           max: MAX_TRANSITIONAL_SPEED_MS,
         }),
       ]
@@ -218,7 +219,7 @@ function lowClearance(c, minM) {
     return [
       item('warn', 'clearance-low-mag', {
         m: round1(minM),
-        h: round1(mag.altitudeM),
+        h: fileNumber(mag.altitudeM),
         tol: round1(toleranceM),
       }),
     ]
@@ -1442,7 +1443,7 @@ function magnetometerItems(c, tf) {
   if (!tf) out.push(item('block', 'mag-needs-terrain-follow'))
   // a baixa altura segue-se um MDS: o relevo global não chega, na resolução e
   // no erro, e um MDT não tem árvores nem linhas eléctricas (#157)
-  const low = { h: round1(m.altitudeM), min: COARSE_TERRAIN_MIN_AGL_M }
+  const low = { h: fileNumber(m.altitudeM), min: COARSE_TERRAIN_MIN_AGL_M }
   if (c.terrainRoute?.covered && m.altitudeM < COARSE_TERRAIN_MIN_AGL_M) {
     if (c.terrainRoute.source !== 'file') out.push(item('info', 'mag-coarse-terrain', low))
     else if (c.terrainRoute.surface !== 'dsm') out.push(item('info', 'mag-bare-terrain', low))
@@ -1464,7 +1465,7 @@ function magnetometerItems(c, tf) {
     )
   if (m.speed > MAG_VALIDATED_SPEED + 1e-9)
     out.push(
-      item('warn', 'mag-speed-unvalidated', { v: round1(m.speed), max: MAG_VALIDATED_SPEED }),
+      item('warn', 'mag-speed-unvalidated', { v: fileNumber(m.speed), max: MAG_VALIDATED_SPEED }),
     )
   if (m.crossingHeights?.n > 0)
     out.push(
@@ -1516,7 +1517,11 @@ function magDesignItems(m) {
   const a = magAssessment({ altitudeM: m.altitudeM, spacingM: m.spacingM })
   if (!a) return []
   const out = []
-  const said = { s: round1(m.spacingM), h: round1(m.altitudeM), r: Math.round(a.ratio * 100) / 100 }
+  const said = {
+    s: round1(m.spacingM),
+    h: fileNumber(m.altitudeM),
+    r: Math.round(a.ratio * 100) / 100,
+  }
   // o máximo é o do objectivo, também acima de 2 × a altura: é o que o botão põe, e arredonda
   // para baixo, para o valor da frase tirar o aviso
   const max = (objective, k) =>
@@ -1574,7 +1579,7 @@ function magDesignItems(m) {
   else if (cal?.on && !cal.applied) {
     if (cal.planned !== false) out.push(item('warn', m.asFlown ? 'mag-cal-kept' : 'mag-cal-cells'))
   } else if (cal?.on) {
-    const figure = { side: round1(cal.sideM), h: round1(cal.heightM) }
+    const figure = { side: round1(cal.sideM), h: fileNumber(cal.heightM) }
     out.push(cal.apart ? item('info', 'mag-cal-apart', figure) : item('info', 'mag-cal', figure))
     // com o ponto longe das linhas, a figura não cabe à vista com nenhuma
     if (cal.alone) out.push(item('warn', 'mag-cal-alone'))
@@ -1585,15 +1590,15 @@ function magDesignItems(m) {
 /**
  * O que o LiDAR varre sobre o relevo (#175, lidarCoverage.js): chão por varrer
  * dentro da área bloqueia, entre linhas ou só na orla; sem falhas, a
- * sobreposição lateral abaixo do mínimo no pior ponto avisa, e uma nota diz a
- * orla que se tolera por varrer quando passa de 1 % da área.
+ * sobreposição lateral abaixo do mínimo no pior ponto avisa, e diz-se a orla que
+ * se tolera por varrer: numa nota acima de 1 % da área, num aviso a partir de 5 %.
  */
 function lidarCoverageItems(c) {
   const v = c.lidarCoverage
   const left =
     v && !v.gap && v.edgeM2 > EDGE_LEFT_NOTE_FRAC * v.areaM2
       ? [
-          item('info', 'lidar-edge-left', {
+          item(v.edgeLow ? 'warn' : 'info', v.edgeLow ? 'lidar-edge-low' : 'lidar-edge-left', {
             ha: (v.edgeM2 / 10000).toFixed(2),
             pct: ((100 * v.edgeM2) / v.areaM2).toFixed(1),
           }),
@@ -1627,6 +1632,7 @@ function lidarCoverageItems(c) {
   const gap = {
     ...where,
     area: m2 < 1000 ? `${Math.round(m2)} m²` : `${(m2 / 10000).toFixed(1)} ha`,
+    pct: ((100 * m2) / v.areaM2).toFixed(1),
     w: Math.round(v.gapAt.widthM),
   }
   if (v.inner) return [item('block', 'lidar-gap', { ...gap, agl })]
@@ -1696,7 +1702,7 @@ function blurItems(c) {
 function lidarRangeItems(c) {
   const r = c.lidarRange
   if (!r || !(r.altitudeM < r.minRangeM)) return []
-  return [item('warn', 'lidar-too-low', { min: r.minRangeM, alt: round1(r.altitudeM) })]
+  return [item('warn', 'lidar-too-low', { min: r.minRangeM, alt: fileNumber(r.altitudeM) })]
 }
 
 /**
@@ -1758,7 +1764,7 @@ function pointCloudItems(c) {
   if (p.photos?.short) {
     const vmax = Math.floor(p.photos.maxSpeed * 10) / 10
     const said = {
-      v: Number(p.photos.speed.toFixed(1)),
+      v: fileNumber(p.photos.speed),
       pct: Math.round(p.photos.overlapPct),
       asked: Math.round(p.photos.askedPct),
     }
@@ -1767,7 +1773,7 @@ function pointCloudItems(c) {
     out.push(
       vmax < min
         ? item('warn', 'pointcloud-photo-overlap-min', { ...said, min })
-        : item('warn', 'pointcloud-photo-overlap', { ...said, vmax: vmax.toFixed(1) }),
+        : item('warn', 'pointcloud-photo-overlap', { ...said, vmax }),
     )
   }
   if (p.wpmlReference && p.wpmlVersion && p.wpmlVersion !== p.wpmlReference)
