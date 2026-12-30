@@ -132,8 +132,9 @@ export function workingPrr(payload) {
  * vezes `minimumShare`, a parte de `single` que fica no pior sítio (na L3, das
  * curvas da DJI; docs/METODOS.md, secção 2). É uma estimativa. null quando não se sabe,
  * e `minimumWhy` diz porquê: 'profile' (o fabricante não diz como os pontos se
- * distribuem na faixa), 'overlap' (menos de 20 % de sobreposição lateral) ou 'terrain'
- * (a sobreposição só desce de 20 % no relevo, lidarDensityOverTerrain).
+ * distribuem na faixa), 'overlap' (menos de 20 % de sobreposição lateral), 'edge' (nenhuma grelha
+ * varre a área toda) ou 'terrain' (a sobreposição só desce de 20 % no relevo,
+ * lidarDensityOverTerrain).
  * @param {{prr: any, speed: any, swathM: any, spacingM?: any, passes?: number,
  *   minimumShare?: any, swept?: Swept|null}} o
  */
@@ -153,22 +154,24 @@ export function lidarPointDensity({
   // (M2-G11: a «dupla» entre parênteses só coincide com ela a 50 %), menos junto da orla
   const mean = spaced ? single * (swept?.mean ?? (passes * swathM) / spacingM) : null
   const everywhere = spaced ? sweepsEverywhere(swathM, spacingM) : null
-  const known = minimumShare > 0 && everywhere != null
   const lines = swept?.lines ?? Array(passes).fill(Infinity)
   const sweeps = lines.map((n) => Math.min(everywhere ?? 0, n))
+  const atLeast = sweeps.reduce((s, n) => s + n, 0)
+  const known = minimumShare > 0 && atLeast > 0
+  const why = everywhere == null ? 'overlap' : 'edge'
   return {
     single,
     overlap: 2 * single,
     mean,
-    minimum: known ? sweeps.reduce((s, n) => s + n, 0) * minimumShare * single : null,
-    minimumWhy: known ? null : minimumShare > 0 ? 'overlap' : 'profile',
+    minimum: known ? atLeast * minimumShare * single : null,
+    minimumWhy: known ? null : minimumShare > 0 ? why : 'profile',
     sweeps: known ? Math.min(...sweeps) : null,
   }
 }
 
 /**
  * O que um plano varre: `mean`, as faixas que passam em média em cada ponto da área, com as
- * grelhas todas; `lines`, por grelha, as linhas lado a lado onde são menos.
+ * grelhas todas; `lines`, por grelha, as linhas lado a lado onde são menos (0: deixa chão por varrer).
  * @typedef {{mean: number, lines: number[]}} Swept
  */
 

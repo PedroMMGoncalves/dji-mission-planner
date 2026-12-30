@@ -11,7 +11,7 @@ import {
 } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
 import { insideAt } from './lidarCoverage.js'
-import { FEWEST_LINES_FRAC, GAP_MIN_WIDTH_M } from './limits/lidar.js'
+import { EDGE_LEFT_WARN_FRAC, FEWEST_LINES_FRAC, GAP_MIN_WIDTH_M } from './limits/lidar.js'
 
 /** @typedef {import('../utils/geo/sensor.js').Swept} Swept */
 /** @typedef {{w: number, from: number, to: number}} Row */
@@ -33,6 +33,7 @@ function sweptGrid(rows, areas, halfM, spacingM) {
   }
   let areaM2 = 0
   let sweptM2 = 0
+  let bareM2 = 0
   /** @type {Map<number, number>} */
   const ground = new Map()
   cuts.forEach((lines, k) => {
@@ -40,16 +41,26 @@ function sweptGrid(rows, areas, halfM, spacingM) {
       areaM2 += (b - a) * du
       for (const { w, part } of lines)
         sweptM2 += Math.max(0, Math.min(b, w + halfM) - Math.max(a, w - halfM)) * part * du
-      const n = abreast(
-        lines.filter((r) => r.part >= 0.5).map((r) => r.w),
-        [a, b],
-        halfM,
-        spacingM,
-      )
+      const ws = lines.filter((r) => r.part >= 0.5).map((r) => r.w)
+      bareM2 += bareM(ws, [a, b], halfM) * du
+      const n = abreast(ws, [a, b], halfM, spacingM)
       if (n > 0) ground.set(n, (ground.get(n) ?? 0) + (b - a) * du)
     }
   })
-  return { areaM2, sweptM2, lines: fewestAbreast(ground) }
+  // com tanto por varrer como o que o preflight avisa, há sítios sem uma única faixa
+  const bare = bareM2 >= EDGE_LEFT_WARN_FRAC * areaM2
+  return { areaM2, sweptM2, lines: bare ? 0 : fewestAbreast(ground) }
+}
+
+/** O que nenhuma das linhas `ws`, por ordem, varre de um corte de `a` a `b` (m). */
+function bareM(ws, [a, b], halfM) {
+  let left = 0
+  let at = a
+  for (const w of ws) {
+    left += Math.max(0, Math.min(b, w - halfM) - at)
+    at = Math.max(at, w + halfM)
+  }
+  return left + Math.max(0, b - at)
 }
 
 /**

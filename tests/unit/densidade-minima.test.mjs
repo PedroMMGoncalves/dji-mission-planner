@@ -377,6 +377,39 @@ describe('as faixas são no máximo as linhas que o plano tem', () => {
     expect(mp.densityMeanPerM2 / mp.densityPerM2 / real).toBeCloseTo(1, 1)
     expect(real).toBeLessThan(1.4)
   })
+  test('com chão por varrer no limite não há mínima, e nunca passa a média', () => {
+    const tira = (l, w) => {
+      const c = Math.SQRT1_2
+      return [
+        [0, 0],
+        [l, 0],
+        [l, w],
+        [0, w],
+      ].map(([x, y]) => em((x - y) * c, (x + y) * c))
+    }
+    // 64 % por varrer: dizia «média de 72 pts/m², mínima de 86»
+    const p = missao(tira(400, 30), { altitude: 100, angle: 0, sideOverlap: 20 })
+    expect(p.densityMeanPerM2).toBeGreaterThan(0)
+    expect(p.densityMinPerM2).toBeNull()
+    let comMinima = 0
+    for (const [l, w] of [
+      [400, 30],
+      [200, 50],
+      [900, 60],
+      [900, 134],
+      [600, 400],
+    ])
+      for (const angle of [0, 20, 45, 90])
+        for (const sideOverlap of [20, 35, 50, 70])
+          for (const crosshatch of [false, true]) {
+            const q = missao(tira(l, w), { altitude: 100, angle, sideOverlap, crosshatch })
+            if (q.densityMinPerM2 == null) continue
+            comMinima++
+            const caso = JSON.stringify([l, w, angle, sideOverlap, crosshatch])
+            expect(q.densityMinPerM2, caso).toBeLessThan(q.densityMeanPerM2)
+          }
+    expect(comMinima).toBeGreaterThan(80)
+  })
   test('no corredor, a mínima conta as tiras da berma, e nunca passa a média', () => {
     const faixa = 160 * Math.tan((40 * Math.PI) / 180)
     for (const lateral of [20, 50, 70])
