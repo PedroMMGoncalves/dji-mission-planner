@@ -24,6 +24,7 @@ import {
   templatesToJson,
 } from '../mission/missionTemplates.js'
 import { splitOf, switchKind } from '../mission/modeMemory.js'
+import { OVERLAP_KEYS, overlapKind, swapOverlaps } from '../mission/sensorOverlaps.js'
 import { followWpml } from '../mission/wpmlChoice.js'
 import { errorInfo } from '../utils/appError.js'
 import { browserStorage } from '../utils/browserStorage.js'
@@ -257,6 +258,10 @@ export function useMissionTemplates({
     )
     now.hw.setMissionBattery(back('missionBattery'))
     if (own) own.set((c) => redoFields(c, was.configs[mode], after.configs[mode]))
+    // as sobreposições do corredor, que a troca de sensor leva consigo
+    if (mode !== 'corridor' && !sameValue(was.configs.corridor, after.configs.corridor))
+      corridor.setCorridorConfig((c) => redoFields(c, was.configs.corridor, after.configs.corridor))
+    now.hw.setOverlapMemory(back('overlapMemory'))
     setParams((p) => redoFields(p, was.rawParams, after.rawParams))
     setTerrainFollow(redoFields(now.terrainFollow, was.terrainFollow, after.terrainFollow))
     if (now.split.mode === after.split.mode)
@@ -266,6 +271,19 @@ export function useMissionTemplates({
     showMode(was.mode)
     setApplied(was.last)
   }
+
+  /**
+   * As sobreposições que a aeronave e o sensor do modelo levam consigo, como na troca à
+   * mão (sensorOverlaps.js); null sem mudar de tipo. As que o modelo traz ficam as dele.
+   */
+  const overlapsWith = (next) =>
+    swapOverlaps({
+      from: overlapKind(hw.drone, hw.custom),
+      to: overlapKind(next.drone, next.custom),
+      params: rawParams,
+      corridor: corridor.corridorConfig,
+      memory: hw.overlapMemory,
+    })
 
   /** Aplica um modelo; o que ele muda de uma vez pergunta-se de uma vez. */
   const apply = (tpl) => {
@@ -283,11 +301,13 @@ export function useMissionTemplates({
       hw.equipment,
     )
     const { drone, custom, payloadTuning, battery } = next
+    const swapped = overlapsWith(next)
     const change = {
       ...{ drone, custom, payloadTuning, missionBattery: battery, safety: next.safety },
-      // o de um modo com configuração própria não mexe nos parâmetros da área
+      // o de um modo com configuração própria só mexe, nos parâmetros da área, nas
+      // sobreposições, e só ao mudar o tipo de sensor
       ...(own
-        ? {}
+        ? swapped && { params: swapped.params }
         : { params: tpl.params, split: tpl.split, terrainFollow: { ...tpl.terrainFollow } }),
     }
     guard.ask(change, () => applyNow(tpl, next), { what: 'template' })
@@ -305,6 +325,8 @@ export function useMissionTemplates({
       wpmlChoice: followWpml(hw.wpmlChoice, next.drone.aircraftId),
     }
     const config = own?.config ?? rawParams
+    const swapped = overlapsWith(next)
+    const lane = corridor.corridorConfig
     const token = applySettings(tpl.split ?? null, () => {
       const now = live.current
       /** @type {Record<string, any>} */
@@ -355,6 +377,17 @@ export function useMissionTemplates({
         setParams((p) => undoFields(p, config, tpl.params))
         setTerrainFollow(undoFields(was.terrainFollow, before.terrainFollow, tpl.terrainFollow))
       }
+      // o sensor de antes volta com as sobreposições dele; trocado à mão depois, não
+      if (
+        swapped &&
+        overlapKind(was.drone, was.custom) === overlapKind(next.drone, next.custom) &&
+        overlapKind(hwBack.drone, hwBack.custom) === overlapKind(hw.drone, hw.custom)
+      ) {
+        setParams((p) => ({ ...p, ...pickKeys(rawParams, OVERLAP_KEYS) }))
+        if (swapped.corridor || mode === 'corridor')
+          corridor.setCorridorConfig((c) => ({ ...c, ...pickKeys(lane, OVERLAP_KEYS) }))
+        now.hw.setOverlapMemory(hw.overlapMemory)
+      }
       setSafety((s) => undoFields(s, safety, tpl.safety))
       showMode(mode)
       setApplied(null)
@@ -372,6 +405,12 @@ export function useMissionTemplates({
     else {
       setParams((p) => ({ ...p, ...tpl.params }))
       setTerrainFollow({ ...tpl.terrainFollow })
+    }
+    if (swapped) {
+      hw.setOverlapMemory(swapped.memory)
+      if (own) setParams((p) => ({ ...p, ...swapped.params }))
+      if (swapped.corridor && mode !== 'corridor')
+        corridor.setCorridorConfig((c) => ({ ...c, ...swapped.corridor }))
     }
     setSafety(next.safety)
     setApplied({
