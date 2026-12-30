@@ -38,13 +38,13 @@ import { createViewshedRun, viewshedsByBlock } from './viewshedPlan.js'
 export const LINK_WARNINGS = [
   ['lines', /^mag-few-lines$/],
   ['battery', /^(battery(-block(-base)?)?|mag-cal(-file)?-battery)$/],
-  ['control', /^(mag-flight-no-control|mag-control-few)$/],
+  ['control', /^(mag-flight-no-control|mag-control-(few|wide))$/],
   ['short', /^(mag-short-lines|route-long-segment)$/],
   ['crossing', /^mag-crossing-height$/],
   ['climb', /^route-(climb|descent)-rate$/],
   [
     'sight',
-    /^(block-vlos(-zone|-detour)?|route-vlos|vlos-(no-base|zone-short)|mag-cal-(base-)?vlos)$/,
+    /^(block-vlos(-zone|-detour|-split)?|route-vlos(-split)?|vlos-(no-base|zone-short)|mag-cal-(base-)?vlos)$/,
   ],
   ['view', /^block-viewshed$/],
   ['radio', /^block-radio$/],
@@ -82,8 +82,18 @@ function angleTries(project, params, spacingM) {
     .map((angle) => ({ angle }))
 }
 
+/**
+ * O mesmo aviso num grau mais leve: trocar o pior por ele é uma melhoria, e não um aviso novo.
+ * @type {Record<string, string>}
+ */
+const MILDER = {
+  'mag-control-few': 'mag-control-wide',
+  'block-vlos': 'block-vlos-split',
+  'route-vlos': 'route-vlos-split',
+}
+
 /** Os itens do preflight de um nível que `next` tem a mais do que `now`, pelo código. */
-function newCodes(level, now, next) {
+export function newCodes(level, now, next) {
   const count = (items) => {
     /** @type {Map<string, number>} */
     const n = new Map()
@@ -91,7 +101,9 @@ function newCodes(level, now, next) {
     return n
   }
   const had = count(now)
-  return [...count(next)].filter(([code, n]) => n > (had.get(code) ?? 0)).map(([code]) => code)
+  const has = count(next)
+  const upTo = (n, code) => (n.get(code) ?? 0) + (n.get(MILDER[code]) ?? 0)
+  return [...has.keys()].filter((code) => upTo(has, code) > upTo(had, code))
 }
 
 /** Os itens de um plano, com as bacias de visão, que se calculam em fatias. */

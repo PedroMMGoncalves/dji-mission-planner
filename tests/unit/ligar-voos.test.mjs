@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import DICT from '../../src/i18n/dict.preflight.js'
 import { magnetometerInput } from '../../src/mission/areaPipeline/preflightInput.js'
-import { linkFlights } from '../../src/mission/linkFlights.js'
+import { linkFlights, newCodes } from '../../src/mission/linkFlights.js'
 import { angleToStrike } from '../../src/mission/magnetometer.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { preflightArea } from '../../src/mission/preflight.js'
@@ -106,6 +106,19 @@ describe('voos por ligar com as duas ligações activas', () => {
     expect(linkFlights(projecto(quadrado(0, 0, 900), {}), OPTS)).toBeNull()
     expect(linkFlights(com(casos[0], { magControlEvery: 0 }), OPTS)).toBeNull()
     expect(linkFlights(com(casos[0], { magOverlapLines: 0 }), OPTS)).toBeNull()
+  })
+
+  it('um aviso que fica mais leve não conta como novo, e o que se agrava conta', () => {
+    const w = (...codes) => codes.map((code) => ({ level: 'warn', code }))
+    const novos = (antes, depois) => newCodes('warn', w(...antes), w(...depois))
+    for (const [leve, pior] of [
+      ['mag-control-few', 'mag-control-wide'],
+      ['block-vlos', 'block-vlos-split'],
+    ]) {
+      expect(novos([pior], [leve])).toEqual([])
+      expect(novos([leve], [pior])).toEqual([pior])
+      expect(novos([pior], [leve, leve])).toEqual([leve])
+    }
   })
 
   it('o botão existe só com proposta; senão abre os parâmetros de voo', () => {

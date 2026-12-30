@@ -338,6 +338,10 @@ export default {
     pt: 'O voo {flight} dura {min} min e excede o tempo útil da bateria ({usable} min). Divida a missão em mais voos ou aumente a velocidade.',
     en: 'Flight {flight} takes {min} min and exceeds the usable battery time ({usable} min). Split the mission into more flights or increase the speed.',
   },
+  'preflight.battery-block-grid': {
+    pt: 'O voo {flight} dura {min} min e excede o tempo útil da bateria ({usable} min). Na grelha de blocos, cada célula é um voo: use células mais pequenas, ou só o contorno da área com a divisão «Bateria». Também pode aumentar a velocidade.',
+    en: 'Flight {flight} takes {min} min and exceeds the usable battery time ({usable} min). In the block grid each cell is a flight: use smaller cells, or only the area outline with the “Battery” split. You can also increase the speed.',
+  },
   'preflight.battery-block-base': {
     pt: 'O voo {flight} (bloco {id}) dura {min} min, dos quais {transit} min em deslocação à base {base}, e excede o tempo útil da bateria ({usable} min). Aproxime a base ou reduza o bloco.',
     en: 'Flight {flight} (block {id}) takes {min} min, {transit} min of it travelling to and from base {base}, and exceeds the usable battery time ({usable} min). Move the base closer or reduce the block.',
@@ -361,6 +365,10 @@ export default {
   'preflight.block-vlos-split': {
     pt: 'O voo {flight} (bloco {id}) é maior do que a distância VLOS: chega a {m} m da base {base} e, mesmo com a base no centro, excede os {vlos} m. Mude a divisão para voos mais pequenos.',
     en: 'Flight {flight} (block {id}) is larger than the VLOS range: it reaches {m} m from base {base} and, even with the base at its centre, exceeds {vlos} m. Change the split to get smaller flights.',
+  },
+  'preflight.block-vlos-split-grid': {
+    pt: 'O voo {flight} (bloco {id}) é maior do que a distância VLOS: chega a {m} m da base {base} e, mesmo com a base no centro, excede os {vlos} m. Na grelha de blocos, cada célula é um voo: use células mais pequenas, ou só o contorno da área com a divisão «Bateria».',
+    en: 'Flight {flight} (block {id}) is larger than the VLOS range: it reaches {m} m from base {base} and, even with the base at its centre, exceeds {vlos} m. In the block grid each cell is a flight: use smaller cells, or only the area outline with the “Battery” split.',
   },
   'preflight.block-vlos-detour': {
     pt: 'O voo {flight} (bloco {id}) excede a distância VLOS ao contornar uma zona a não sobrevoar: chega a {m} m da base {base} e o limite é {vlos} m. Mude a base ou reduza a distância à zona.',
@@ -627,9 +635,17 @@ export default {
     pt: '{n} de {total} voos excedem a distância VLOS, mesmo com a base no centro do voo. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Use a divisão «Bateria» ou «Quadrícula», ou reparta a área por vários projectos.',
     en: '{n} of {total} flights exceed the VLOS range, even with the base at the centre of the flight. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Use the “Battery” or “Tiles” split, or divide the area into several projects.',
   },
+  'preflight.vlos-no-base-grid': {
+    pt: '{n} de {total} voos excedem a distância VLOS, mesmo com a base no centro do voo. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Na grelha de blocos, cada célula é um voo: use células mais pequenas, ou só o contorno da área com a divisão «Bateria».',
+    en: '{n} of {total} flights exceed the VLOS range, even with the base at the centre of the flight. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. In the block grid each cell is a flight: use smaller cells, or only the area outline with the “Battery” split.',
+  },
   'preflight.vlos-no-baseOne': {
     pt: '1 voo excede a distância VLOS, mesmo com a base no centro. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Use a divisão «Bateria» ou «Quadrícula», ou reparta a área por vários projectos.',
     en: '1 flight exceeds the VLOS range, even with the base at its centre. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Use the “Battery” or “Tiles” split, or divide the area into several projects.',
+  },
+  'preflight.vlos-no-base-gridOne': {
+    pt: '1 voo excede a distância VLOS, mesmo com a base no centro. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Na grelha de blocos, cada célula é um voo: use células mais pequenas, ou só o contorno da área com a divisão «Bateria».',
+    en: '1 flight exceeds the VLOS range, even with the base at its centre. Flight {flight} reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. In the block grid each cell is a flight: use smaller cells, or only the area outline with the “Battery” split.',
   },
   'preflight.vlos-no-base-corridor': {
     pt: '{n} de {total} voos excedem a distância VLOS, mesmo com a base no centro do voo. O voo {flight} chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Reparta o corredor por vários projectos.',
@@ -1377,9 +1393,17 @@ export default {
     pt: '{count} voos maiores do que a distância VLOS',
     en: '{count} flights larger than the VLOS range',
   },
+  'preflight.group.block-vlos-split-grid': {
+    pt: '{count} voos maiores do que a distância VLOS',
+    en: '{count} flights larger than the VLOS range',
+  },
   'preflight.groupNote.block-vlos-split': {
     pt: 'O limite definido para a aeronave é {vlos} m, e estes voos não se vêem inteiros de nenhuma base. Mude a divisão para voos mais pequenos.',
     en: 'The limit set for the aircraft is {vlos} m, and no base sees these flights entirely. Change the split to get smaller flights.',
+  },
+  'preflight.groupNote.block-vlos-split-grid': {
+    pt: 'O limite definido para a aeronave é {vlos} m, e estes voos não se vêem inteiros de nenhuma base. Na grelha de blocos, cada célula é um voo: use células mais pequenas, ou só o contorno da área com a divisão «Bateria».',
+    en: 'The limit set for the aircraft is {vlos} m, and no base sees these flights entirely. In the block grid each cell is a flight: use smaller cells, or only the area outline with the “Battery” split.',
   },
   'preflight.group.block-vlos-detour': {
     pt: '{count} voos excedem a distância VLOS ao contornar uma zona',
@@ -1409,9 +1433,17 @@ export default {
     pt: '{count} voos excedem o tempo útil da bateria',
     en: '{count} flights exceed the usable battery time',
   },
+  'preflight.group.battery-block-grid': {
+    pt: '{count} voos excedem o tempo útil da bateria',
+    en: '{count} flights exceed the usable battery time',
+  },
   'preflight.groupNote.battery-block': {
     pt: 'O limite é {usable} min. Divida a missão em mais voos ou aumente a velocidade.',
     en: 'The limit is {usable} min. Split the mission into more flights or increase the speed.',
+  },
+  'preflight.groupNote.battery-block-grid': {
+    pt: 'O limite é {usable} min. Na grelha de blocos, cada célula é um voo: use células mais pequenas, ou só o contorno da área com a divisão «Bateria». Também pode aumentar a velocidade.',
+    en: 'The limit is {usable} min. In the block grid each cell is a flight: use smaller cells, or only the area outline with the “Battery” split. You can also increase the speed.',
   },
   'preflight.group.block-viewshed': {
     pt: '{count} voos com troços tapados pelo relevo',
@@ -1458,6 +1490,10 @@ export default {
     pt: 'O voo {flight} chega a {m} m da base {base}.',
     en: 'Flight {flight} reaches {m} m from base {base}.',
   },
+  'preflight.worst.block-vlos-split-grid': {
+    pt: 'O voo {flight} chega a {m} m da base {base}.',
+    en: 'Flight {flight} reaches {m} m from base {base}.',
+  },
   'preflight.worst.block-vlos-detour': {
     pt: 'O voo {flight} chega a {m} m da base {base}.',
     en: 'Flight {flight} reaches {m} m from base {base}.',
@@ -1467,6 +1503,10 @@ export default {
     en: 'In the worst case, flight {flight} reaches {m} m from base {base}.',
   },
   'preflight.worst.battery-block': {
+    pt: 'O voo {flight} dura {min} min.',
+    en: 'Flight {flight} takes {min} min.',
+  },
+  'preflight.worst.battery-block-grid': {
     pt: 'O voo {flight} dura {min} min.',
     en: 'Flight {flight} takes {min} min.',
   },

@@ -22,7 +22,7 @@ import {
   IconWarning,
 } from './Icons.jsx'
 import { Section } from './ui/Section.jsx'
-import { Button } from './ui/Button.jsx'
+import { Button, buttonWrap } from './ui/Button.jsx'
 import { Field, fieldBox, fieldInput } from './ui/Field.jsx'
 import { Help } from './ui/Help.jsx'
 import { Table } from './ui/Table.jsx'
@@ -549,7 +549,7 @@ export default function CorridorPanel({
           <div className="flex flex-col gap-1.5">
             <Button
               size="md"
-              className="w-full"
+              className={`${buttonWrap} w-full`}
               onClick={onLoadTerrain}
               disabled={!axis || terrain?.status === 'loading'}
               icon={<IconMountain className="h-3.5 w-3.5" />}
@@ -560,7 +560,7 @@ export default function CorridorPanel({
             </Button>
             <Button
               size="md"
-              className="w-full"
+              className={`${buttonWrap} w-full`}
               onClick={() => demFileRef.current?.click()}
               disabled={!axis || terrain?.status === 'loading'}
               title={t('cp.terrain.importDemTitle')}

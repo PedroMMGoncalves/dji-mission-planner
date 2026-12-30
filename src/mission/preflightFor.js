@@ -71,6 +71,8 @@ export function preflightFor(missionMode, s) {
     // os voos já feitos com linhas fora do contorno de agora (flownNow)
     flownOutside = [],
     partsLeftOut = 0,
+    // as células de uma grelha de blocos, cada uma um voo
+    grid = false,
     flightOverheadS = null,
     pointCloud = null,
     lidarRange = null,
@@ -141,6 +143,7 @@ export function preflightFor(missionMode, s) {
       zoneRadiusM,
       flownOutside,
       partsLeftOut,
+      grid,
       speed,
       batteryMin,
       reservePct,

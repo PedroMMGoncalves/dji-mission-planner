@@ -85,6 +85,12 @@ export const PREFLIGHT_TABLES = {
     note: true,
     worst: true,
   },
+  'block-vlos-split-grid': {
+    cols: ['flight', 'block', 'base', 'distance'],
+    sort: 'm',
+    note: true,
+    worst: true,
+  },
   'block-vlos-detour': {
     cols: ['flight', 'block', 'base', 'distance'],
     sort: 'm',
@@ -104,6 +110,7 @@ export const PREFLIGHT_TABLES = {
     worst: true,
   },
   'battery-block': { cols: ['flight', 'time'], sort: 'min', note: true, worst: true },
+  'battery-block-grid': { cols: ['flight', 'time'], sort: 'min', note: true, worst: true },
   'block-viewshed': {
     cols: ['flight', 'base', 'hidden', 'hiddenAt'],
     sort: 'pct',

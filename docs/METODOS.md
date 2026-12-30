@@ -3823,6 +3823,9 @@ de cada voo nem a sobreposição. Verificações novas:
   a divisão corta (`flightsOutOfSight`, 1 m de folga). Aviso. Era o alcance
   inteiro mais 1 %: com 500 m e uma zona de 100 m, um voo de 400 a 505 m de raio
   passava calado.
+- `vlos-no-base-grid`, `block-vlos-split-grid` e `battery-block-grid`: os mesmos avisos numa grelha de
+  blocos, onde cada célula é um voo e a «Divisão em voos» não conta: o que resolve são células mais
+  pequenas, ou só o contorno da área com a «Bateria».
 - `vlos-no-base-corridor`, `-circular`, `-face` e `-orbit`: a mesma conta nos
   outros modos, sobre os voos que saem em cada ficheiro. Até aqui só a área se
   verificava sem base, e a face e a órbita nem com ela (`route-vlos-face`,
