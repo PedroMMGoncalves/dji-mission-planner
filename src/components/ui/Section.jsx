@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { IconChevronDown, IconChevronRight } from '../Icons.jsx'
+import { Units } from './Units.jsx'
 
 /**
  * Secção que fecha (o cartão do painel no desenho): o número do passo, o
@@ -72,7 +73,7 @@ export function Section({
                 id={`${id}-summary`}
                 className="mt-0.5 block text-[12.5px] font-normal leading-snug text-slate-400 wrap-anywhere"
               >
-                {summary}
+                <Units>{summary}</Units>
               </span>
             )}
           </span>
@@ -151,7 +152,7 @@ export function MoreButton({
             id={`${id}-summary`}
             className="mt-0.5 block text-xs font-normal leading-snug text-slate-400 wrap-anywhere"
           >
-            {summary}
+            <Units>{summary}</Units>
           </span>
         </span>
       ) : (

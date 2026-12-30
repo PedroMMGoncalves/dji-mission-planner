@@ -19,12 +19,13 @@ import { SelectChevron, selectInput } from '../Cards.jsx'
 import { IconReset } from '../Icons.jsx'
 import MissionTemplates from '../MissionTemplates.jsx'
 import NumberInput from '../NumberInput.jsx'
-import { Button, buttonClass } from '../ui/Button.jsx'
+import { Button, buttonClass, buttonWrap } from '../ui/Button.jsx'
 import { Field, fieldInput } from '../ui/Field.jsx'
 import { Help } from '../ui/Help.jsx'
 import { Notice } from '../ui/Notice.jsx'
 import { Section } from '../ui/Section.jsx'
 import { Switch } from '../ui/Switch.jsx'
+import { Units } from '../ui/Units.jsx'
 import { BOX, SMALL } from '../ui/boxes.js'
 import { useHeldEdit } from '../ui/editGesture.js'
 import LidarPhotos from './LidarPhotos.jsx'
@@ -205,7 +206,7 @@ export default function MissionCard({
             type="button"
             onClick={onProjectExport}
             title={t('cp.mission.saveTitle')}
-            className={`${buttonClass('secondary', 'md')} px-2!`}
+            className={`${buttonClass('secondary', 'md')} ${buttonWrap}`}
           >
             {t('cp.mission.save')}
           </button>
@@ -213,7 +214,7 @@ export default function MissionCard({
             type="button"
             onClick={() => projectFileRef.current?.click()}
             title={t('cp.mission.openTitle')}
-            className={`${buttonClass('secondary', 'md')} px-2!`}
+            className={`${buttonClass('secondary', 'md')} ${buttonWrap}`}
           >
             {t('cp.mission.open')}
           </button>
@@ -477,7 +478,7 @@ export default function MissionCard({
           </div>
           <Help about={t('cp.acq.title')} text={t('cp.acq.help')} className="col-span-2 -mt-1">
             <p className="text-xs leading-relaxed text-slate-300">
-              {t('cp.acq.hint', { agl: acquisition.maxAglM })}
+              <Units>{t('cp.acq.hint', { agl: acquisition.maxAglM })}</Units>
             </p>
           </Help>
         </div>
