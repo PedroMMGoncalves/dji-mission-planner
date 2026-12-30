@@ -7,13 +7,12 @@
  */
 import { useCallback, useMemo } from 'react'
 import { sensorCaps } from '../data/sensorTypes.js'
-import { convexHull } from '../mission/baseLayout.js'
 import { flightsInOrder, splitIntoDays } from '../mission/batteryPlan.js'
 import { flightsVsSets } from '../mission/equipment.js'
 import { inspectSight } from '../mission/inspectSight.js'
 import { nearestBase } from '../mission/bases.js'
 import { batteriesFor, opsSummary } from '../mission/opsSummary.js'
-import { blockWorstTransitM, blockWorstVlosM } from '../mission/takeoffZones.js'
+import { routeOpsOf } from '../mission/routeOps.js'
 import { timeModelFor } from '../mission/magnetometer.js'
 import { aggregatePlans, distanceToArea, selfTransitM } from '../utils/geo.js'
 import { orbitLevelTimes, orbitLevelsToBlocks } from '../utils/orbit.js'
@@ -66,24 +65,10 @@ export function useMissionOps({
     () => (areaBasePoint && ring ? distanceToArea(areaBasePoint, ring) : null),
     [areaBasePoint, ring],
   )
-  // Trânsito e alcance visual das rotas únicas (M2-T4/G5): do pior ponto da
-  // zona da base de referência ao 1.º waypoint e do último de volta, e o
-  // vértice mais afastado da rota — a régua dos blocos; a distância à
-  // fronteira da área dava 0 com a base dentro e o VLOS não era verificado
+  // Trânsito e alcance visual das rotas únicas, do pior ponto da zona da base (routeOps.js)
   const routeOpsFor = useCallback(
-    (base, waypoints, v, transit = null) => {
-      if (!base || !Array.isArray(waypoints) || waypoints.length === 0) return null
-      const z = zones[base.id]
-      const zone =
-        z && !z.error ? z : { point: base.point, radiusM: base.radiusM ?? equipment.zoneRadiusM }
-      const transitM =
-        transit?.transitM ?? blockWorstTransitM(zone, waypoints[0], waypoints[waypoints.length - 1])
-      return {
-        transitM,
-        transitS: v > 0 ? transitM / v : 0,
-        vlosWorstM: blockWorstVlosM(zone, convexHull(waypoints)),
-      }
-    },
+    (base, waypoints, v, transit = null) =>
+      routeOpsOf(base, waypoints, v, { zones, radiusM: equipment.zoneRadiusM, transit }),
     [zones, equipment.zoneRadiusM],
   )
   const areaRouteOps = useMemo(

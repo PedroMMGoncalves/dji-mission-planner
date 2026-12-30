@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
+import { LINK_WARNINGS } from '../../src/mission/linkFlights.js'
 import { inspectRelief } from '../../src/mission/inspectRelief.js'
 import DICT, { LangContext, translate } from '../../src/i18n.jsx'
 import * as dicts from '../../src/i18n/dict.bases.js'
@@ -245,6 +246,8 @@ const FAMILIES = {
   'guide.*.first': [],
   'guide.*.pick': [],
   'guide.*.skip': [],
+  // os avisos que a mudanca que liga os voos traz (linkFlights.js)
+  'preflight.act.linkWarn.*': LINK_WARNINGS.map(([name]) => name),
   'guide.obj.*': ['map', 'derivatives', 'modelling'],
   'guide.side.*': ['left', 'right'],
   // o que o Ctrl+Z desfez (undoText.js, e o que cada passo diz de si)

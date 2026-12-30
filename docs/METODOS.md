@@ -4222,7 +4222,13 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   `mag-flights-unlinked-active`, e o botão propõe o que liga os voos (`linkFlights`,
   `src/mission/linkFlights.js`): linhas de controlo mais apertadas, com ou sem os troços dos
   cantos, ou, onde nenhuma chega, a direcção óptima ou a perpendicular, nunca a menos de 60° das
-  estruturas quando estão indicadas. Cada proposta planeia-se antes de se mostrar, até 1500 linhas.
+  estruturas quando estão indicadas. Cada proposta planeia-se antes de se mostrar, até 1500 linhas, e
+  passa pelo preflight (`areaTrial`, `src/mission/areaTrial.js`), que se compara com o do plano de
+  agora: a que traz um bloqueio não se mostra; mostra-se a primeira que não traz avisos ou, se todas
+  os trouxerem, a que traz menos, com o nome deles no botão. O tempo é o de todos os voos, com as
+  manobras, as deslocações e as descolagens. A procura começa com o aviso à vista e faz-se por etapas,
+  sem prender a lista. Em 500 missões ao acaso, 75 com o aviso: 57 propostas, nenhuma com bloqueio
+  novo, 46 sem nenhum aviso novo e 11 com ele no botão.
   Em 1329 missões ao acaso (7 formas, rectangulares, côncavas e estreitas), 168 ficavam por ligar: o controlo resolve 120, a
   direcção 47 e nada resolve 1. O tempo de voo sobe 10 % na mediana e até 101 %. Mais linhas de
   sobreposição não resolveram nenhuma de 60.

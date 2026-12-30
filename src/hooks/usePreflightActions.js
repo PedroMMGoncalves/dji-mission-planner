@@ -39,7 +39,11 @@ export function usePreflightActions({
     canUseSpacing: spacing.wanted != null,
     canProposeBases: missionMode === 'area' && proposal.ready && !proposal.running,
   }
-  /** @returns {{label: string, onClick: () => void, leaves?: 'map'|'panel', link?: boolean}|null} */
+  /**
+   * @returns {{label: string, onClick?: () => void, leaves?: 'map'|'panel', link?: boolean,
+   *   busy?: boolean, onShow?: () => (() => void)|undefined}|null} `busy`: ainda não se pode
+   *   carregar; `onShow`: o que se faz com o botão à vista, e devolve o que o pára
+   */
   const button = (a) => {
     switch (a.do) {
       case 'open': {
@@ -130,11 +134,20 @@ export function usePreflightActions({
         // pergunta antes pelos voos feitos que se perdem, como no cartão da divisão
         return { label: t('cp.split.linkFlights'), onClick: geom.linkFlights }
       case 'link-flights': {
-        const p = links.find()
-        const time =
+        const p = links.found
+        // ainda por procurar: procura-se com o botão à vista
+        if (!p) return { label: t('preflight.act.linkSearch'), busy: true, onShow: links.search }
+        const cost = [
           p.timePct > 0
             ? t('preflight.act.linkTime', { pct: p.timePct })
-            : t('preflight.act.linkNoTime')
+            : t('preflight.act.linkNoTime'),
+          p.warns.length > 0 &&
+            t('preflight.act.linkWarns', {
+              warns: p.warns.map((w) => t(`preflight.act.linkWarn.${w}`)).join(', '),
+            }),
+        ]
+          .filter(Boolean)
+          .join('; ')
         const what =
           p.angle != null
             ? t('preflight.act.linkAngle', { deg: p.angle })
@@ -145,7 +158,7 @@ export function usePreflightActions({
                 .filter(Boolean)
                 .join(t('preflight.act.linkAnd'))
         return {
-          label: `${what[0].toUpperCase()}${what.slice(1)} (${time})`,
+          label: `${what[0].toUpperCase()}${what.slice(1)} (${cost})`,
           onClick: () => links.apply(p.patch),
         }
       }
@@ -208,7 +221,7 @@ export function usePreflightActions({
       : /^battery-block/.test(item.code) && missionMode === 'area'
         ? { ...context, canBlockSlack: Boolean(slack()) }
         : item.code === 'mag-flights-unlinked-active'
-          ? { ...context, canLinkFlights: Boolean(links.find()) }
+          ? { ...context, canLinkFlights: links.found !== null }
           : context
     return preflightActionsFor(item, c).map(button).filter(Boolean)
   }

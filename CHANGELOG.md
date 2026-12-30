@@ -33,6 +33,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   Uma colisão impede a exportação, e o aviso diz onde se resolve.
 - **Sem base, o aviso do desnível conta também o terreno entre os voos**, onde se pode descolar, e diz a
   cota abaixo da qual não se deve descolar. Um vale entre dois braços da área passava por terreno plano.
+- **O botão que liga os voos do magnetómetro já não troca o aviso por outro problema.** Uma mudança que
+  traga um bloqueio não se propõe; se todas trouxerem um aviso, o botão diz qual. O tempo de voo que
+  mostra conta também as deslocações e as descolagens, e a lista abre sem esperar pela procura.
 
 ### Corrigido (distância VLOS em todos os modos e avisos do magnetómetro)
 
