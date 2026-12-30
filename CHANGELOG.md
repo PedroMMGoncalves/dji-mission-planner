@@ -6,6 +6,14 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (fotografias da L3)
+
+- **A sobreposição das fotografias e a velocidade andam ligadas**: escolher uma calcula a outra. A 50 m, 80 %
+  dá 4,2 m/s e 8 m/s dá 61 %. Mudar a altura mantém a sobreposição. O cartão «Parâmetros de voo» diz a
+  sobreposição que sai.
+- **O M400 aceita até 25 m/s**, a velocidade máxima da aeronave. Acima de 15 m/s o preflight avisa que o Pilot 2
+  pode reduzi-la. As propostas de densidade não passam dos 15 m/s.
+
 ### Documentação
 
 - **Guia de levantamento LiDAR** (`docs/guia/levantamento-lidar.md`): densidade, taxa de impulsos, formas de

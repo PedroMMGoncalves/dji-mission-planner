@@ -8,6 +8,7 @@
  * Lógica pura, sem React.
  */
 import { LINE_CALIBRATION_M, legM, turnCostS } from '../utils/geo.js'
+import { PARAM_LIMITS } from './defaults.js'
 import {
   CALIBRATIONS_PER_FLIGHT,
   PC_MAX_LINE_S,
@@ -52,6 +53,60 @@ export function pointCloudPhotos({ altitudeM, speed, frontOverlapPct }) {
     // meio ponto de folga, para o arredondamento da velocidade
     short: overlapPct < frontOverlapPct - PC_SHORT_TOL_PCT,
   }
+}
+
+/** À décima, para baixo: a sobreposição chega mesmo. */
+export const photoSpeedDown = (/** @type {number} */ v) => Math.floor(v * 10) / 10
+
+/**
+ * A velocidade que dá a sobreposição pedida às fotografias da L3: a mais alta com que ela
+ * ainda sai, dentro da aeronave.
+ * @param {{altitude: number, frontOverlap: number}} params
+ * @param {{min: number, max: number}} range
+ * @returns {number|null}
+ */
+export function photoSpeed({ altitude, frontOverlap }, { min, max }) {
+  const photos = pointCloudPhotos({
+    altitudeM: altitude,
+    speed: min,
+    frontOverlapPct: frontOverlap,
+  })
+  return photos && Math.min(max, Math.max(min, photoSpeedDown(photos.maxSpeed)))
+}
+
+/**
+ * A sobreposição que uma velocidade dá às fotografias da L3, com o intervalo mínimo entre
+ * elas (%, inteira).
+ * @param {{altitude: number, speed: number}} params
+ * @returns {number|null}
+ */
+export function photoOverlap({ altitude, speed }) {
+  // a 95 % o intervalo é sempre o mínimo, ou fica-se por esses 95
+  const most = PARAM_LIMITS.frontOverlap[1]
+  const photos = pointCloudPhotos({ altitudeM: altitude, speed, frontOverlapPct: most })
+  return photos && Math.round(photos.overlapPct)
+}
+
+/**
+ * Os parâmetros `next` com a velocidade e a sobreposição das fotografias da L3 de acordo uma
+ * com a outra: escolher uma calcula a outra. Mudar a altura mantém a sobreposição e recalcula a
+ * velocidade, se a de agora era a calculada ou deixou de chegar.
+ * @template {{altitude: number, frontOverlap: number, speed: number}} P
+ * @param {P} now os de antes
+ * @param {P} next já com `patch`
+ * @param {Record<string, any>} patch
+ * @param {{min: number, max: number}} range as velocidades da aeronave
+ * @returns {P}
+ */
+export function linkPhotoSpeed(now, next, patch, range) {
+  const [bySpeed, byOverlap] = ['speed' in patch, 'frontOverlap' in patch]
+  if (bySpeed && byOverlap) return next
+  if (bySpeed) return { ...next, frontOverlap: photoOverlap(next) ?? next.frontOverlap }
+  const speed = photoSpeed(next, range)
+  if (speed == null) return next
+  const follows =
+    'altitude' in patch && (photoSpeed(now, range) === now.speed || next.speed > speed)
+  return byOverlap || follows ? { ...next, speed } : next
 }
 
 /**

@@ -3,6 +3,7 @@
 // magnetómetro, MagFlightCard.jsx.
 import { useEffect, useMemo, useRef } from 'react'
 import { flownPhotoSteps } from '../../mission/photoPace.js'
+import { pointCloudPhotos } from '../../mission/pointCloud.js'
 import LidarDensity from '../LidarDensity.jsx'
 import NumberInput from '../NumberInput.jsx'
 import { Button } from '../ui/Button.jsx'
@@ -140,6 +141,14 @@ export default function FlightCard({
     steps,
     density: isLidar ? pointDensity : null,
     varies,
+    // a velocidade daqui muda a sobreposição das fotografias, que está no cartão 1
+    l3PhotoPct: payload?.acquisition?.photoSizes
+      ? pointCloudPhotos({
+          altitudeM: params.altitude,
+          speed: params.speed,
+          frontOverlapPct: params.frontOverlap,
+        })?.overlapPct
+      : null,
   })
   const manualSide = params.spacingMode === 'manual'
   const manualFront = !isLidar && params.intervalMode === 'manual'

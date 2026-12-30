@@ -150,9 +150,10 @@ export const AIRCRAFT = {
     // RTK 1 cm + 1 ppm (H), 1.5 cm + 1 ppm (V).
     id: 'M400',
     label: 'DJI Matrice 400',
-    // 15, as on the M300: the WPML transitional and flight speeds are bounded
-    // to 15 m/s by the spec, whatever the airframe can do.
-    speedRange: { min: 1, max: 15 },
+    // the airframe's 25 m/s, not the 15 of the WPML tables: DJI plans its own L3
+    // coverage figure at 17 m/s (enterprise.dji.com/zenmuse-l3/faq). Above 15 the
+    // preflight warns (speed-above-documented); no route above 15 has been seen here.
+    speedRange: { min: 1, max: 25 },
     batteryMin: 59,
     // same conservative GNSS figures as the M300 (route following, not hover)
     positioning: {

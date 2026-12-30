@@ -8,12 +8,13 @@
  */
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, afterAll, beforeAll } from 'vitest'
 import LidarPhotos from '../../src/components/panel/LidarPhotos.jsx'
 import { correctedField } from '../../src/components/panel/correctedField.js'
 import { droneForAircraft } from '../../src/data/drones.js'
 import { translate } from '../../src/i18n.jsx'
 import { DEFAULT_PARAMS } from '../../src/mission/defaults.js'
+import { photoOverlap, pointCloudPhotos } from '../../src/mission/pointCloud.js'
 import { preflightAction } from '../../src/mission/preflightActions.js'
 import { normalizeProject } from '../../src/mission/project.js'
 import { OVERLAP_DEFAULTS, overlapKind, swapOverlaps } from '../../src/mission/sensorOverlaps.js'
@@ -225,6 +226,71 @@ describe('a memória lida de um ficheiro', () => {
   })
 })
 
+describe('a velocidade e a sobreposição das fotografias da L3 andam ligadas', () => {
+  let s
+  beforeAll(async () => {
+    s = await abrirSessao()
+  })
+  afterAll(() => s.fechar())
+  const escreve = (o) => s.act(() => s.painel.areaParams.setParam(o))
+  const abre = (drone, params) =>
+    s.abrir(projecto({ drone, params: { ...DEFAULT_PARAMS, altitude: 50, speed: 8, ...params } }))
+  const agora = () => [s.areaParams.rawParams.speed, s.areaParams.rawParams.frontOverlap]
+
+  test('a sobreposição dá a velocidade: a 50 m, 80 % são 4,2 m/s e 70 % são 6,2', async () => {
+    await abre(L3, par(70, 70))
+    expect(agora()).toEqual([8, 70])
+    await escreve({ frontOverlap: 80 })
+    expect(agora()).toEqual([4.2, 80])
+    await escreve({ frontOverlap: 70 })
+    expect(agora()).toEqual([6.2, 70])
+  })
+  test('a velocidade dá a sobreposição: a 50 m, 8 m/s são 61 %, 4,2 são 80 %', async () => {
+    await abre(L3, par(70, 70))
+    await escreve({ speed: 8 })
+    expect(agora()).toEqual([8, 61])
+    await escreve({ speed: 4.2 })
+    expect(agora()).toEqual([4.2, 80])
+    await escreve({ speed: 1 })
+    expect(agora()).toEqual([1, 95])
+  })
+  test('escrever qualquer velocidade nunca deixa a sobreposição abaixo da pedida', () => {
+    for (const altitude of [5, 20, 50, 83, 120, 300])
+      for (let d = 10; d <= 250; d++) {
+        const speed = d / 10
+        const frontOverlapPct = photoOverlap({ altitude, speed })
+        const p = pointCloudPhotos({ altitudeM: altitude, speed, frontOverlapPct })
+        expect(p.short, `${altitude} m, ${speed} m/s`).toBe(false)
+      }
+  })
+  test('a altura mantém a sobreposição e recalcula a velocidade, sem passar a da aeronave', async () => {
+    await abre(L3, par(70, 70))
+    await escreve({ frontOverlap: 80 })
+    await escreve({ altitude: 80 })
+    expect(agora()).toEqual([6.7, 80])
+    await escreve({ altitude: 500 })
+    expect(agora()).toEqual([s.hw.speedRange.max, 80])
+    await escreve({ altitude: 50 })
+    expect(agora()).toEqual([4.2, 80])
+  })
+  test('uma velocidade abaixo da máxima fica ao subir, e baixa quando deixa de chegar', async () => {
+    await abre(L3, { ...par(70, 70), altitude: 80 })
+    await escreve({ altitude: 100 })
+    expect(agora()).toEqual([8, 70])
+    await escreve({ altitude: 50 })
+    expect(agora()).toEqual([6.2, 70])
+  })
+  test('a sobreposição lateral não muda nenhuma das duas, nem as de uma câmara se ligam', async () => {
+    await abre(L3, par(70, 70))
+    await escreve({ sideOverlap: 60 })
+    expect(agora()).toEqual([8, 70])
+    await abre(P1, par(80, 70))
+    await escreve({ frontOverlap: 70 })
+    await escreve({ speed: 5 })
+    expect(agora()).toEqual([5, 70])
+  })
+})
+
 describe('as fotografias da L3', () => {
   const html = (mais) =>
     renderToStaticMarkup(
@@ -243,7 +309,7 @@ describe('as fotografias da L3', () => {
   // o que se lê: o número e a unidade vão num elemento seu
   const texto = (mais) => html(mais).replace(/<[^>]*>/g, '')
   test('a 70 %, 80 m e 10 m/s: o intervalo e a sobreposição, sem aviso', () => {
-    expect(texto()).toContain('Uma fotografia a cada 2.0 s (20.0 m).')
+    expect(texto()).toContain('A 10 m/s, uma fotografia a cada 2.0 s (20.0 m).')
     expect(html()).not.toContain('l3-photo-short')
   })
   test('a 80 %: o que sai e a velocidade que chega', () => {

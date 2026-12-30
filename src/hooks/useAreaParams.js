@@ -19,6 +19,7 @@ import {
   speedWithin,
 } from '../mission/areaPipeline/options.js'
 import { effectiveParams } from '../mission/effectiveParams.js'
+import { linkPhotoSpeed } from '../mission/pointCloud.js'
 import { computeFootprint, computeGSD } from '../utils/geo.js'
 import { useSame } from './useSame.js'
 import { GSD_MIN_PITCH_DEG } from '../mission/limits/preflight.js'
@@ -39,6 +40,8 @@ export function useAreaParams({
 
   // `set`, aqui e nos outros que escolhem o valor: por onde ele entra (os painéis passam
   // o que pergunta antes de perder voos feitos, useGuardedSettings)
+  // com a L3, a velocidade e a sobreposição das fotografias andam ligadas (linkPhotoSpeed)
+  const lapsePhotos = Boolean(sensor.pointCloud)
   /** Um parâmetro, ou vários de uma vez (`key` um objecto). */
   const setParam = useCallback(
     (key, value, set = setParams) => {
@@ -52,10 +55,10 @@ export function useAreaParams({
           // outros parâmetros numéricos aos seus (M3-C9)
           next[k] = clampParam(k, k === 'speed' ? speedWithin(v, speedLimits) : v)
         }
-        return next
+        return lapsePhotos ? linkPhotoSpeed(p, next, patch, speedLimits) : next
       })
     },
-    [aircraftRef],
+    [aircraftRef, lapsePhotos],
   )
 
   // A velocidade gravada pode ficar fora dos limites quando a aeronave muda —

@@ -284,6 +284,10 @@ export default {
     pt: 'uma foto a cada {m} m, no máximo',
     en: 'photos no more than {m} m apart',
   },
+  'cp.flight.resL3Photos': {
+    pt: 'Fotografias da L3 com {pct} % de sobreposição frontal.',
+    en: 'L3 photos with {pct} % forward overlap.',
+  },
   'cp.flight.resBoth': { pt: '{lines} e {photos}.', en: '{lines} and {photos}.' },
   'cp.flight.resAsked': { pt: 'À altura pedida, {text}', en: 'At the requested height, {text}' },
   'cp.flight.resDensity': {
@@ -978,12 +982,12 @@ export default {
     en: 'Wanted overlap',
   },
   'cp.acq.photoOverlapHelp': {
-    pt: 'Sobreposição frontal das fotografias, entre cada uma e a seguinte. 70 % serve para colorir a nuvem e fazer o ortomosaico no mesmo voo. Prefira 80 % para um modelo 3D a partir das fotografias, ou com relevo acentuado. Quanto maior a sobreposição, mais devagar se voa. As linhas e a densidade de pontos não mudam.',
-    en: 'Forward overlap of the photos, between each one and the next. 70 % is enough to colour the point cloud and make the orthomosaic in the same flight. Prefer 80 % for a 3D model from the photos, or over steep terrain. The higher the overlap, the slower the flight. The lines and the point density do not change.',
+    pt: 'Sobreposição frontal das fotografias, entre cada uma e a seguinte. 70 % serve para colorir a nuvem e fazer o ortomosaico no mesmo voo. Prefira 80 % para um modelo 3D a partir das fotografias, ou com relevo acentuado. Anda ligada à velocidade, em «Parâmetros de voo»: escolher uma calcula a outra. Quanto maior a sobreposição, mais devagar se voa e mais densa fica a nuvem. As linhas não mudam.',
+    en: 'Forward overlap of the photos, between each one and the next. 70 % is enough to colour the point cloud and make the orthomosaic in the same flight. Prefer 80 % for a 3D model from the photos, or over steep terrain. It is linked to the speed, in “Flight parameters”: choosing one calculates the other. The higher the overlap, the slower the flight and the denser the point cloud. The lines do not change.',
   },
   'cp.acq.photoResult': {
-    pt: 'Uma fotografia a cada {s} s ({m} m).',
-    en: 'One photo every {s} s ({m} m).',
+    pt: 'A {v} m/s, uma fotografia a cada {s} s ({m} m).',
+    en: 'At {v} m/s, one photo every {s} s ({m} m).',
   },
   'cp.acq.photoReached': {
     pt: 'A {v} m/s, as fotografias ficam com {pct} % de sobreposição. Para {asked} %, voe no máximo a {max} m/s.',
@@ -1007,8 +1011,8 @@ export default {
     en: 'below the aircraft minimum, {v} m/s',
   },
   'cp.acq.photoSpeedsHelp': {
-    pt: 'Entre duas fotografias passam pelo menos 2 s, como nas rotas do Pilot 2. Por isso, cada sobreposição tem uma velocidade máxima, que aumenta com a altura. Carregar num valor muda a sobreposição pretendida, mas não a velocidade. Um traço indica que seria preciso voar mais devagar do que a aeronave permite.',
-    en: 'At least 2 s pass between two photos, as in Pilot 2 routes. Each overlap therefore has a maximum speed, which rises with the height. Pressing a value changes the wanted overlap, but not the speed. A dash means the aircraft cannot fly that slowly.',
+    pt: 'Entre duas fotografias passam pelo menos 2 s, como nas rotas do Pilot 2. Por isso, cada sobreposição tem uma velocidade máxima, que aumenta com a altura. Escolher um valor muda também a velocidade do voo. Um traço indica que seria preciso voar mais devagar do que a aeronave permite.',
+    en: 'At least 2 s pass between two photos, as in Pilot 2 routes. Each overlap therefore has a maximum speed, which rises with the height. Choosing a value also changes the flight speed. A dash means the aircraft cannot fly that slowly.',
   },
   'cp.acq.photoTooSlow': {
     pt: 'Para {asked} % seria preciso voar a menos de {v} m/s, o mínimo da aeronave. Aumente a altura ou reduza a sobreposição.',
@@ -1184,8 +1188,8 @@ export default {
     en: 'That is more than the {w} asked for: {v} m/s is already the highest speed at which the L3 photos, at the minimum interval between them, give the wanted forward overlap. To fly with fewer points, reduce the wanted photo overlap or the pulse rate, or increase the height.',
   },
   'lidar.limit.aircraft': {
-    pt: 'São mais do que os {w} pedidos: {v} m/s já é a velocidade máxima da aeronave. Para voar com menos pontos, suba.',
-    en: 'That is more than the {w} asked for: {v} m/s is already the maximum speed of the aircraft. To fly with fewer points, fly higher.',
+    pt: 'São mais do que os {w} pedidos: {v} m/s já é a velocidade mais alta que a aplicação propõe. Para voar com menos pontos, suba.',
+    en: 'That is more than the {w} asked for: {v} m/s is already the highest speed the app proposes. To fly with fewer points, fly higher.',
   },
   'lidar.faster': {
     pt: 'Com a taxa de {khz} kHz (altura até {cap} m) bastam {v} m/s e linhas a {s} m.',

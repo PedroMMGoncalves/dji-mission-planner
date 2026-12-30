@@ -89,7 +89,7 @@ export function lowFrontOverlap(pace, o) {
  * @param {T} t
  * @param {{params: any, spacingM: number|null|undefined, acrossM?: number|null,
  *   pace?: import('../../mission/photoPace.js').PhotoPace|null,
- *   steps?: {minM: number, maxM: number}|null, density?: Density|null, varies?: boolean}} o
+ *   steps?: {minM: number, maxM: number}|null, density?: Density|null, varies?: boolean, l3PhotoPct?: number|null}} o
  *   `steps`: os passos entre fotografias do plano (flownPhotoSteps);
  *   `acrossM`: a largura da faixa; `varies`: sem seguir o terreno, os valores são os da
  *   altura pedida
@@ -97,7 +97,16 @@ export function lowFrontOverlap(pace, o) {
  */
 export function flightResult(
   t,
-  { params, spacingM, acrossM = null, pace = null, steps = null, density = null, varies = false },
+  {
+    params,
+    spacingM,
+    acrossM = null,
+    pace = null,
+    steps = null,
+    density = null,
+    varies = false,
+    l3PhotoPct = null,
+  },
 ) {
   if (!(spacingM > 0)) return null
   const m = metres(spacingM)
@@ -122,7 +131,11 @@ export function flightResult(
         })
       : every
   const text = photos ? t('cp.flight.resBoth', { lines, photos }) : `${lines}.`
-  return [varies ? t('cp.flight.resAsked', { text }) : text, density && densityText(t, density)]
+  return [
+    varies ? t('cp.flight.resAsked', { text }) : text,
+    density && densityText(t, density),
+    l3PhotoPct != null && t('cp.flight.resL3Photos', { pct: Math.round(l3PhotoPct) }),
+  ]
     .filter(Boolean)
     .join(' ')
 }

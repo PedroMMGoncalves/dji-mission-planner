@@ -70,7 +70,7 @@ Entre duas fotografias passam pelo menos 2 s. Por isso, cada sobreposição tem 
 | 70 % | 10 m/s |
 | 80 % | 6,7 m/s |
 
-O painel mostra os valores para a altura escolhida. As fotografias não mudam as linhas nem a densidade de pontos.
+O painel mostra os valores para a altura escolhida. A sobreposição e a velocidade, em «Parâmetros de voo», andam ligadas: escolher uma calcula a outra. Ao mudar a altura, mantém-se a sobreposição. As linhas não mudam, mas a densidade de pontos sim: mais devagar, a nuvem fica mais densa.
 
 ## 3. Calibração do IMU
 

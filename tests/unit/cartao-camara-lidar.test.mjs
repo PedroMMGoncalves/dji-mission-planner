@@ -95,6 +95,9 @@ describe('a frase do resultado', () => {
       'À altura pedida, 67.1 m entre linhas. Densidade média de 521 pts/m², mínima de 180–300.',
     )
     expect(flightResult(pt, o)).toBe('67.1 m entre linhas.')
+    expect(flightResult(pt, { ...o, l3PhotoPct: 61.1 })).toBe(
+      '67.1 m entre linhas. Fotografias da L3 com 61 % de sobreposição frontal.',
+    )
   })
 
   test('LiDAR sem densidade mínima: só a média, sem explicação', () => {
