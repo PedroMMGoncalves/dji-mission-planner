@@ -272,9 +272,10 @@ export async function abrirSessao({ terrain = null, useExtra = noop, stored = {}
   }
   const root = createRoot(emptyContainer())
   await act(async () => root.render(createElement(App)))
+  // (espera pelo que `fn` devolver: uma promessa por acabar deixava o teste seguir sem ela)
   const later = async (fn) => {
     await act(async () => {
-      fn()
+      await fn()
     })
   }
   return Object.assign(s, {
