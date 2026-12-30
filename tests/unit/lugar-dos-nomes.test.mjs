@@ -43,3 +43,12 @@ test('muitos pontos juntos: os nomes à vista nunca se tapam, e os outros ficam 
     for (const b of postos)
       if (a !== b && a.s === b.s) expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(20)
 })
+
+test('um nome que saia da vista vai para outro lado, ou fica sem lugar', () => {
+  const within = { x0: 0, y0: 0, x1: 200, y1: 100 }
+  const n = { at: [20, 50], w: 60, h: 10, gap: 8, sides: /** @type {any} */ (['w', 'e']) }
+  expect(labelRoom([n], { within })).toEqual(['e'])
+  expect(labelRoom([{ ...n, sides: ['w'] }], { within })).toEqual([null])
+  // e um cartao por cima do mapa tapa como um rotulo
+  expect(labelRoom([n], { within, boxes: [{ x0: 60, y0: 40, x1: 120, y1: 60 }] })).toEqual([null])
+})

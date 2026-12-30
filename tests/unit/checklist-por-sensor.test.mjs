@@ -9,6 +9,7 @@ import ChecklistPage from '../../src/components/ChecklistPage.jsx'
 import { faseInicial, gruposAbertos } from '../../src/components/checklist/estado.js'
 import { fasesDe, fasesPara } from '../../src/components/checklist/fases.js'
 import { groupApplies } from '../../src/data/checklist.js'
+import { PAYLOADS } from '../../src/data/drones.js'
 import { checklistNeeds } from '../../src/data/sensorTypes.js'
 import { translate } from '../../src/i18n.jsx'
 import { planNoteText } from '../../src/i18n/spec.js'
@@ -80,6 +81,20 @@ describe('itens por payload', () => {
 })
 
 describe('a nota do plano e a página', () => {
+  test('Mapper+: o U da YellowScan, à mão, antes e depois das linhas; a L3 não o pede', () => {
+    globalThis.window = /** @type {any} */ ({ localStorage: { getItem: () => null } })
+    try {
+      const { manualImu } = PAYLOADS.MAPPER_PLUS
+      const texto = textOf(ChecklistPage, { sensorType: 'lidar', manualImu })
+      expect(texto.split('U da YellowScan').length - 1).toBe(2)
+      expect(texto).toMatch(/À mão, não vai no KMZ/)
+      expect(PAYLOADS.L3.manualImu).toBeUndefined()
+      expect(textOf(ChecklistPage, { sensorType: 'lidar' })).not.toMatch(/YellowScan/)
+    } finally {
+      delete globalThis.window
+    }
+  })
+
   test('o plano por conferir é o do sensor', () => {
     const t = (k, v) => translate('pt', k, v)
     const mag = specOf(mission({ params: { altitude: 15 } }))

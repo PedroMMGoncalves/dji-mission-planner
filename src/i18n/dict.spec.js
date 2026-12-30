@@ -86,6 +86,10 @@ export default {
     pt: 'mais 1 a meio de uma linha longa, com paragem, na missão toda',
     en: 'plus 1 halfway along a long line, with a stop, over the whole mission',
   },
+  'spec.imuManual': {
+    pt: 'À mão, não vai no KMZ. U da YellowScan: frente, trás e frente sem rodar a aeronave, e volta em U; 120 m a 15 m/s, alinhado com o vento',
+    en: 'By hand, not in the KMZ. YellowScan U pattern: forward, back and forward without turning the aircraft, then a U-turn; 120 m at 15 m/s, aligned with the wind',
+  },
   'spec.imuOff': { pt: 'sem calibração na rota', en: 'no calibration on the route' },
   'spec.control': { pt: 'controlo {x}', en: 'control lines {x}' },
   'spec.controlEvery': { pt: 'a cada {m} m', en: 'every {m} m' },

@@ -130,7 +130,8 @@ gaveta).
   caixa «Dias» no relatório; com um dos campos vazio não se fala em dias.
 - ☐ Checklist (com Mapper+ activo).
   **Esperado:** grupos **LiDAR** no pré-campo e no durante; com um perfil de
-  câmara os grupos desaparecem e as contagens de progresso ajustam.
+  câmara os grupos desaparecem e as contagens de progresso ajustam. As manobras de calibração, antes
+  e depois das linhas, descrevem o U da YellowScan e dizem que não vai no KMZ.
 
 ## 5. Presets e projectos antigos (~1.5 min)
 

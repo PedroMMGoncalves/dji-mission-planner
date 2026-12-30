@@ -351,6 +351,9 @@ export const PAYLOADS = {
     effectiveFov: null, // working cut set in the UI; null = fly the nominal
     maxPrr: 240000, // pts/s, single-return figure (T2.1 density estimator)
     maxAglM: 100, // operational ceiling (T1.3 warning)
+    // The pilot flies the IMU initialisation pattern by hand (YellowScan's U); the
+    // KMZ does not carry it, the field checklist describes it (ChecklistPage)
+    manualImu: true,
     wpml: { payloadEnumValue: 65535, payloadSubEnumValue: 0 },
     wpmlEnumsObserved: true,
   },
