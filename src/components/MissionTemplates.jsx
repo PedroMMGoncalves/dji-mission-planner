@@ -11,7 +11,7 @@ import { batteryLabel } from '../mission/equipment.js'
 import { MAX_NAME_LENGTH, cleanTemplateName, templateKey } from '../mission/missionTemplates.js'
 import { errorText } from '../utils/appError.js'
 import { IconChevronDown, IconClose, IconTrash } from './Icons.jsx'
-import { Button, buttonClass } from './ui/Button.jsx'
+import { Button, buttonClass, buttonWrap } from './ui/Button.jsx'
 import { Field, fieldInput } from './ui/Field.jsx'
 import { Menu, useMenu } from './ui/Menu.jsx'
 
@@ -186,7 +186,7 @@ export default function MissionTemplates({ templates }) {
           {...menu.triggerProps}
           title={t(ownMode ? `tpl.menuTitle.${mode}` : 'tpl.menuTitle')}
           data-testid="template-menu"
-          className={`${buttonClass('secondary', 'md')} gap-1! px-2!`}
+          className={`${buttonClass('secondary', 'md')} ${buttonWrap} gap-1!`}
         >
           {t('tpl.menu')}
           <IconChevronDown className="h-4 w-4 flex-none text-slate-400" />
@@ -198,7 +198,7 @@ export default function MissionTemplates({ templates }) {
           aria-expanded={open === 'save'}
           title={t(ownMode ? 'tpl.saveTitle.mode' : 'tpl.saveTitle')}
           data-testid="template-save"
-          className={`${buttonClass('secondary', 'md')} px-2!`}
+          className={`${buttonClass('secondary', 'md')} ${buttonWrap}`}
         >
           {t('tpl.save')}
         </button>

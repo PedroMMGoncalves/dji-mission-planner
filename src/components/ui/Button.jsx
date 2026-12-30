@@ -39,6 +39,9 @@ export function buttonClass(variant = 'secondary', size = 'md') {
   return `${BASE} ${VARIANT[variant] ?? VARIANT.secondary} ${SIZE[size] ?? SIZE.md}`
 }
 
+/** Num par de botões estreito: o texto passa a duas linhas em vez de sair do botão. */
+export const buttonWrap = 'h-auto! min-h-9 px-2! py-1 leading-tight whitespace-normal!'
+
 /**
  * Botão com uma variante e um tamanho; `icon` vai antes do texto. O resto
  * das propriedades passa ao <button> (onClick, disabled, title, aria-*...).

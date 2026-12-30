@@ -20,6 +20,17 @@ export function rangeText(a, b, fmt = (v) => String(v), sep = '–') {
   return x === y ? x : `${x}${sep}${y}`
 }
 
+/** Um número, ou um intervalo, e a sua unidade: «24.6 m», «150–180 m», «63 %». */
+const WITH_UNIT =
+  /(\d[\d.,]*(?:–[\d.,]+)?\s(?:pts\/m²|cm\/px|m\/s|kHz|km|cm|mm|ha|min|%|m|s))(?![\p{L}\d/²])/u
+
+/**
+ * Um texto partido nos números com unidade, que não se separam ao mudar de linha: os de
+ * índice ímpar (ui/Units.jsx).
+ * @param {string} text
+ */
+export const unitParts = (text) => text.split(WITH_UNIT)
+
 /**
  * As alturas de um voo: «80–120», ou «−5 a 109» quando desce abaixo do ponto de descolagem
  * («-5–109» lia-se mal).

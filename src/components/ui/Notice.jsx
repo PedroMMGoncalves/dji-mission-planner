@@ -1,5 +1,6 @@
 import { IconBlocked, IconWarning } from '../Icons.jsx'
 import { BOX, SMALL } from './boxes.js'
+import { Units } from './Units.jsx'
 
 /**
  * Aviso com o ícone à esquerda (o triângulo, ou o octógono de um bloqueio).
@@ -12,7 +13,9 @@ export function Notice({ tone = 'warn', children = null, testId }) {
       <Icon
         className={`mt-px h-4 w-4 flex-none ${tone === 'error' ? 'text-red-300' : 'text-amber-500'}`}
       />
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="min-w-0 flex-1">
+        <Units>{children}</Units>
+      </div>
     </div>
   )
 }

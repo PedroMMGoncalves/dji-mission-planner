@@ -20,9 +20,10 @@ import { useT } from '../../i18n.jsx'
 
 /** Onde fica o botão (classes inteiras, para o Tailwind as encontrar). */
 const PLACE = {
-  center: '-my-2.5 -mr-2.5',
-  end: '-mr-2.5',
-  top: 'absolute -right-2.5 -top-3',
+  center: 'h-10 items-center -my-1.5 -mr-2.5',
+  end: 'h-10 items-center -mr-2.5',
+  // acaba onde começa a caixa do campo
+  top: 'h-[34px] items-start pt-[9px] absolute -right-2.5 -top-3',
 }
 
 /**
@@ -51,13 +52,16 @@ export function Help({
   const [open, setOpen] = useState(false)
   if (text == null || text === false) return children
   return (
-    <div className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
+    <div
+      className={`flex min-w-0 flex-col gap-1.5 ${align === 'top' ? 'pt-1.5' : ''} ${className}`}
+    >
       <div
         className={`relative flex min-w-0 gap-1.5 ${align === 'end' ? 'items-end' : 'items-center'}`}
       >
         <div className="min-w-0 flex-1">{children}</div>
-        {/* o círculo tem 22 px e o alvo 44 × 40 (no campo, com luvas): as
-            margens negativas estendem-no pelo espaço entre os controlos */}
+        {/* o círculo tem 22 px e o alvo 44 × 40 (no campo, com luvas): as margens
+            negativas estendem-no 6 px para cada lado, metade do espaço entre os
+            controlos, para não ficar por cima do alvo do vizinho */}
         <button
           type="button"
           data-testid={testId}
@@ -65,7 +69,7 @@ export function Help({
           aria-controls={id}
           aria-label={t('ui.explain', { about })}
           onClick={() => setOpen((v) => !v)}
-          className={`group flex h-10 w-11 flex-none items-center justify-center rounded-lg ${PLACE[align]}`}
+          className={`group flex w-11 flex-none justify-center rounded-lg ${PLACE[align]}`}
         >
           <span
             aria-hidden="true"
