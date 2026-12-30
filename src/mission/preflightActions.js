@@ -228,6 +228,8 @@ export const PREFLIGHT_ACTIONS = {
   'battery-orbit': open('split'),
   'battery-orbit-level': open('split'),
   'battery-block': { do: 'block-slack', else: 'split' },
+  // numa grelha de blocos a divisão não conta: as células mudam-se no cartão da área
+  'battery-block-grid': open('areaCard'),
   'battery-block-base': { do: 'block-slack', else: 'bases' },
   'battery-slack-auto': why(NOTE),
   'battery-side-auto': why(NOTE),
@@ -236,6 +238,7 @@ export const PREFLIGHT_ACTIONS = {
   'block-vlos': { do: 'propose-bases', else: 'bases' },
   // maior do que a distância VLOS: nenhuma base o resolve
   'block-vlos-split': open('split'),
+  'block-vlos-split-grid': open('areaCard'),
   'block-vlos-detour': open('bases'),
   'block-vlos-zone': open('split'),
   'block-viewshed': open('bases'),
@@ -264,6 +267,7 @@ export const PREFLIGHT_ACTIONS = {
   'route-vlos-orbit': open('bases'),
   'route-vlos-orbit-near': open('bases'),
   'vlos-no-base': open('split'),
+  'vlos-no-base-grid': open('areaCard'),
   'vlos-no-base-corridor': open('draw'),
   // os círculos vão até onde vai a área, que se desenha no cartão dela
   'vlos-no-base-circular': open('draw'),

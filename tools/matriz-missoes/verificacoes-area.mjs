@@ -61,7 +61,12 @@ function* cadaVoo({ voos }) {
  */
 function* bateria({ c, r, voos, blocos, disposicao, overheadS, preflight }) {
   const limiteS = r.batteryMin * 60
-  const codigos = ['battery-block', 'battery-block-base', 'block-base-unreachable']
+  const codigos = [
+    'battery-block',
+    'battery-block-grid',
+    'battery-block-base',
+    'block-base-unreachable',
+  ]
   for (const { b, rotulo } of voos) {
     const transitoS = disposicao?.hasBases
       ? disposicao.byBlock[b.id].transitS
@@ -93,8 +98,14 @@ const temCalibracao = (b, linhasCal) => b.lines.some((s) => linhasCal.has(s))
  */
 function* cabeNoRaio({ c, plan, voos, preflight, linhasCal }) {
   const figura = new Set(plan.lines.slice(0, plan.calFigure ?? plan.calLines ?? 0))
-  const codigos = ['vlos-no-base', 'vlos-zone-short', 'route-vlos', 'route-vlos-split']
-  const porVoo = ['block-vlos', 'block-vlos-split', 'block-vlos-zone']
+  const codigos = [
+    'vlos-no-base',
+    'vlos-no-base-grid',
+    'vlos-zone-short',
+    'route-vlos',
+    'route-vlos-split',
+  ]
+  const porVoo = ['block-vlos', 'block-vlos-split', 'block-vlos-split-grid', 'block-vlos-zone']
   for (const { b, rotulo, waypoints } of voos) {
     const soFigura = b.lines.every((s) => figura.has(s))
     const maximo = soFigura ? c.vlos : flightRadiusFor(c.vlos, RAIO_ZONA_M)
@@ -144,7 +155,9 @@ function* cabeNoAlcanceVisual({ c, voos, blocos, preflight, linhasCal }) {
     const raio = enclosingRadius(waypoints)
     if (!(raio > c.vlos * 1.01)) continue
     const avisado = preflight.avisos.some(
-      (x) => x.code === 'vlos-no-base' || (x.code.startsWith('block-vlos') && x.params.id === b.id),
+      (x) =>
+        x.code.startsWith('vlos-no-base') ||
+        (x.code.startsWith('block-vlos') && x.params.id === b.id),
     )
     const texto = `${rotulo}: raio ${raio.toFixed(0)} m para ${c.vlos}`
     yield aviso(`vlos-excedido:${c.split}${avisado || !blocos ? '' : ':sem-aviso'}`, texto)

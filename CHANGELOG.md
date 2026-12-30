@@ -54,6 +54,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 - **Fotografias da L3** nas métricas e no relatório: quantas e a que intervalo, como no KMZ.
 - **Ponto de calibração**: escreve-se também em coordenadas; com uma coordenada inválida no ficheiro, sai e
   diz-se; no mapa, o voo de calibração à parte já não se liga à área.
+- **Grelha de blocos**: os avisos de um voo grande de mais já não mandam mudar a divisão, que ali não conta;
+  propõem células mais pequenas, ou só o contorno da área com a «Bateria».
 - **Muitas linhas com menos de dois cruzamentos** pedem um controlo mais apertado, e não a revisão do
   contorno. Um valor acima do limite nunca se escreve igual a ele.
 - **A 360 e a 1280 px**: o guia não tapa as camadas, as tabelas cabem e o cabeçalho fica numa linha.

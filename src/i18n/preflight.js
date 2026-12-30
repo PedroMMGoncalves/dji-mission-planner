@@ -36,6 +36,7 @@ export const COUNTED_ITEMS = [
   'vlos-no-base',
   'vlos-no-base-circular',
   'vlos-no-base-corridor',
+  'vlos-no-base-grid',
   'vlos-zone-short',
 ]
 

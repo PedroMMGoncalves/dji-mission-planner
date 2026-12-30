@@ -395,8 +395,9 @@ function vlosNoBaseItems(c, plan, blocks) {
   const out = flightsOutOfSight(routes, { vlosM: c.vlosM, zoneRadiusM })
   if (!out) return []
   const zoneM = zoneRemedyM(out, c.vlosM)
+  const code = c.grid ? 'vlos-no-base-grid' : 'vlos-no-base'
   return [
-    item('warn', zoneM != null ? 'vlos-zone-short' : 'vlos-no-base', {
+    item('warn', zoneM != null ? 'vlos-zone-short' : code, {
       n: out.n,
       total: out.total,
       flight: routes[out.index].flight,
@@ -826,7 +827,7 @@ function blockBaseItems(c, usable) {
       const centre = e.detourOnly ? null : tooBigFromCentre(c, route ?? b)
       out.push(
         centre != null
-          ? item('warn', 'block-vlos-split', said)
+          ? item('warn', c.grid ? 'block-vlos-split-grid' : 'block-vlos-split', said)
           : item('warn', e.detourOnly ? 'block-vlos-detour' : 'block-vlos', said),
       )
     }
@@ -918,6 +919,7 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  * @param {object} c
  * @param {any} c.plan plano (pode ter `error`) ou null
  * @param {any[]|null} [c.blocks] blocos de voo, quando a missão está dividida
+ * @param {boolean} [c.grid] os blocos são as células de uma grelha de blocos, que a divisão não muda
  * @param {string} [c.photoMode] 'distance' | 'waypoint'
  * @param {string} [c.waypointStops] paragem nos waypoints: 'corners' (omissão) | 'all'
  * @param {{enabled: boolean, tolerance: number}} [c.terrainFollow]
@@ -1089,7 +1091,7 @@ export function preflightArea(c) {
         out.push(
           b.calibrationOnly
             ? calibrationOverTime({ flight, id: b.id }, min, usable)
-            : item('warn', 'battery-block', {
+            : item('warn', c.grid ? 'battery-block-grid' : 'battery-block', {
                 flight,
                 id: b.id,
                 min: round1(min),

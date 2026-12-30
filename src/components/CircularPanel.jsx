@@ -19,7 +19,7 @@ import { fmtDist, fmtTime } from './StatsPanel.jsx'
 import { Icon } from './MapOverlay.jsx'
 import { IconFolder, IconMountain, IconTrash, IconWarning } from './Icons.jsx'
 import { Section } from './ui/Section.jsx'
-import { Button } from './ui/Button.jsx'
+import { Button, buttonWrap } from './ui/Button.jsx'
 import { Field, fieldInput } from './ui/Field.jsx'
 import { Help } from './ui/Help.jsx'
 import {
@@ -555,7 +555,7 @@ export default function CircularPanel({
             <div className="flex flex-col gap-1.5">
               <Button
                 size="md"
-                className="w-full"
+                className={`${buttonWrap} w-full`}
                 onClick={onLoadTerrain}
                 disabled={!hasRing || terrain?.status === 'loading'}
                 icon={<IconMountain className="h-3.5 w-3.5" />}
@@ -566,7 +566,7 @@ export default function CircularPanel({
               </Button>
               <Button
                 size="md"
-                className="w-full"
+                className={`${buttonWrap} w-full`}
                 onClick={() => demFileRef.current?.click()}
                 disabled={!hasRing || terrain?.status === 'loading'}
                 title={t('cp.terrain.importDemTitle')}
