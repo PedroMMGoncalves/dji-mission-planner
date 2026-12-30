@@ -21,6 +21,13 @@
  * nove vezes sem nada que apanhasse um esquecimento. Passam a ter um só sítio.
  */
 
+/**
+ * Uma altura ou uma velocidade como o KMZ a leva, sem zeros inúteis (33, 33.3, 7.25): o que se
+ * confere no comando tem de ser o que lá está.
+ * @param {number} v
+ */
+export const fileNumber = (v) => Number(Number(v).toFixed(3))
+
 /** Raio médio da Terra usado pelo turf (m). */
 export const EARTH_RADIUS_M = 6371008.8
 

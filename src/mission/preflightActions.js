@@ -207,10 +207,11 @@ export const PREFLIGHT_ACTIONS = {
   'lidar-too-low': open('flight'),
   'lidar-gap': { do: 'follow-terrain', also: ['tighten-lines'], else: 'flight' },
   // em terreno plano seguir o relevo não a tira
-  'lidar-gap-edge': { do: 'tighten-lines', also: ['follow-terrain'], else: 'flight' },
-  'lidar-gap-edge-no-line': { do: 'tighten-lines', also: ['follow-terrain'], else: 'flight' },
+  'lidar-gap-edge': { do: 'cover-edge', also: ['follow-terrain'], else: 'flight' },
+  'lidar-gap-edge-no-line': { do: 'cover-edge', also: ['follow-terrain'], else: 'flight' },
   'lidar-overlap-low': { do: 'follow-terrain', also: ['tighten-lines'], else: 'flight' },
   'lidar-overlap-low-spacing': { do: 'follow-terrain', also: ['tighten-lines'], else: 'flight' },
+  'lidar-edge-low': { do: 'cover-edge', also: ['follow-terrain'], else: 'flight' },
   'lidar-edge-left': open('flight'),
   'p1-focus-first': why(NOTE),
   'p1-focus-unset': why(FIELD),
@@ -427,7 +428,7 @@ export function resolvePlace(name, missionMode) {
  * sítio (`else`).
  * @param {{code: string, params?: any}} item
  * @param {{missionMode: string, canFollowTerrain?: boolean, canSplitBattery?: boolean,
- *   canTightenLines?: boolean, canBlockSlack?: boolean, canUseSpacing?: boolean,
+ *   canTightenLines?: boolean, canCoverEdge?: boolean, canBlockSlack?: boolean, canUseSpacing?: boolean,
  *   canProposeBases?: boolean, canLinkFlights?: boolean}} c
  * @returns {PreflightAction|null}
  */
@@ -449,6 +450,7 @@ export function preflightActionsFor(
     canFollowTerrain,
     canSplitBattery,
     canTightenLines,
+    canCoverEdge,
     canBlockSlack,
     canUseSpacing,
     canProposeBases,
@@ -472,6 +474,7 @@ export function preflightActionsFor(
     'follow-terrain': Boolean(canFollowTerrain),
     'split-battery': Boolean(canSplitBattery),
     'tighten-lines': Boolean(canTightenLines),
+    'cover-edge': Boolean(canCoverEdge),
     'block-slack': Boolean(canBlockSlack),
     'use-spacing': Boolean(canUseSpacing),
     'propose-bases': Boolean(canProposeBases),

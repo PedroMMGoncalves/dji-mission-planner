@@ -1303,8 +1303,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
           <p>
             <strong>LiDAR over terrain</strong> — where the ground rises the swath narrows. The
             preflight blocks when ground is left unscanned and warns below 20% side overlap at the
-            worst point; the buttons follow the terrain or tighten the lines. This is not checked in
-            the corridor.
+            worst point; the buttons follow the terrain or tighten the lines. At the area boundary
+            it warns from 5% of the area left unscanned and blocks from 20%, and the button proposes
+            a margin, another line direction or a smaller spacing. This is not checked in the
+            corridor.
           </p>
         </>
       ),

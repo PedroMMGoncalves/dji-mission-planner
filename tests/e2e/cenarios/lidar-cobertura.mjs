@@ -123,9 +123,10 @@ scenario('lidar-cobertura-e-densidade', async () => {
   await closeDrawer(page)
   await page.waitForTimeout(900)
   const dupla = extremos(await densidade('stats-density'))[0]
+  // cada passagem tem a sua média: as faixas caem noutros sítios da área
   check(
     'LiDAR: em dupla grelha a densidade conta as duas',
-    Math.abs(dupla - 2 * media) <= 1,
+    Math.abs(dupla / (2 * media) - 1) < 0.02,
     `${media} → ${dupla}`,
   )
   await openDrawer(page, 'voo')

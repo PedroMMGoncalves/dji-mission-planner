@@ -12,13 +12,19 @@ import { lidarAcquisition } from '../data/drones.js'
 import { carryOverCells } from './cellCarryOver.js'
 import { PARAM_LIMITS } from './defaults.js'
 import { areaDensity } from './lidarDensity.js'
-import { MIN_LIDAR_SIDE_OVERLAP_PCT, areaLidarCoverage } from './lidarCoverage.js'
+import {
+  MIN_LIDAR_SIDE_OVERLAP_PCT,
+  areaLidarCoverage,
+  plannedAreas,
+  recordedTrimM,
+} from './lidarCoverage.js'
 import { timeModelFor } from './magnetometer.js'
 import { flightOwnS } from './opsSummary.js'
 import { planMissionFromProject } from './planFromProject.js'
 import { pointCloudPhotos } from './pointCloud.js'
 import { referenceElevation } from './reference.js'
 import { planTerrainFollow } from './terrainFollow.js'
+import { findOptimalDirection, longestEdgeBearing } from '../utils/geo.js'
 import {
   MAX_PROPOSED_OVERLAP_PCT,
   LIDAR_SPACING_STEP,
@@ -30,6 +36,9 @@ import {
 } from './limits/lidar.js'
 
 export { MAX_PROPOSED_OVERLAP_PCT } from './limits/lidar.js'
+
+/** A área que `p` planeou, sem as zonas a não sobrevoar. */
+const areaOf = (p) => ({ ...(p.noFly ?? { ring: p.ring, holes: p.holes }), cells: p.activeCells })
 
 /** As velocidades propostas ficam à décima, como o ficheiro as leva. */
 const tenth = (v) => Math.floor(v * 10 + 1e-6) / 10
@@ -43,6 +52,7 @@ const tenth = (v) => Math.floor(v * 10 + 1e-6) / 10
  * @property {{enabled: boolean, tolerance: number}} terrainFollow
  * @property {number|null} [refElev] cota da descolagem; null = a mínima debaixo da rota
  * @property {{verticalM: number, horizontalM: number}|null} [posError]
+ * @property {boolean} [edgeLeft] aceita a orla por varrer de que o preflight só avisa
  * @property {number[][][]|null} [tiles] o mosaico a que `project.disabledTiles` se refere
  */
 
@@ -104,15 +114,13 @@ export function planLidar(ctx, patch = {}, { follow = Boolean(ctx.terrainFollow?
       params: p.params,
       spacingM: p.spacingM,
       posError: ctx.posError,
-      ring: p.noFly ? p.noFly.ring : project.ring,
-      holes: p.noFly ? p.noFly.holes : project.holes,
-      cells: p.activeCells,
+      ...areaOf(p),
     })
   }
   return {
     plan: p,
     coverage,
-    ok: !coverage || !(coverage.gap || coverage.low),
+    ok: !coverage || !(coverage.gap || coverage.low || (coverage.edgeLow && !ctx.edgeLeft)),
     flights: p.blocks?.length ?? 1,
     timeS: p.blocks?.length
       ? p.blocks.reduce((s, b) => s + flightOwnS(b), 0)
@@ -211,6 +219,17 @@ function searchWidest(ctx, fromM, extra) {
   return best
 }
 
+/**
+ * O mesmo, mas numa área onde nenhum espaçamento evita o aviso da orla (os bicos de uma área
+ * pequena) fica o que não bloqueia. `edgeLeft` diz se foi preciso.
+ */
+function widestPossible(ctx, fromM, extra = {}) {
+  const best = widestCovering(ctx, fromM, extra)
+  if (best || ctx.edgeLeft) return best
+  const loose = widestCovering({ ...ctx, edgeLeft: true }, fromM, extra)
+  return loose && { ...loose, edgeLeft: true }
+}
+
 /** A missão de agora, e o contexto com a largura da faixa, que as conversões usam. */
 function withSwath(ctx) {
   const now = planLidar(ctx.terrainFollow?.enabled ? ctx : flatOf(ctx))
@@ -222,27 +241,70 @@ function withSwath(ctx) {
  * espaçamento que fica, e os voos e o tempo, de agora e depois. null quando
  * nenhum espaçamento razoável resolve, ou quando já está resolvido.
  * @param {LidarContext} context
- * @param {{gap: boolean, low: boolean, needM: number|null}|null} [known] a cobertura de agora,
+ * @param {{gap: boolean, low: boolean, edgeLow?: boolean, needM: number|null}|null} [known] a cobertura de agora,
  *   se já está medida
  */
 export function tightenLines(context, known = null) {
   const coverage = known ?? planLidar(context)?.coverage
-  if (!coverage?.gap && !coverage?.low) return null
+  if (!coverage?.gap && !coverage?.low && !coverage?.edgeLow) return null
   const { now, ctx } = withSwath(context)
   const { spacingM } = now.plan
   // com as linhas mais afastadas do que a faixa, começa-se já por uma que as junte
   const touchM =
     spacingM > ctx.swathM ? ctx.swathM * (1 - MIN_LIDAR_SIDE_OVERLAP_PCT / 100) : Infinity
-  const best = widestCovering(ctx, Math.min(spacingM * 0.99, coverage.needM ?? Infinity, touchM))
-  if (!best) return null
-  return {
-    patch: best.patch,
-    spacingM: best.spacingM,
-    flights: best.flights,
-    timeS: best.timeS,
-    flightsNow: now.flights,
-    timeNowS: now.timeS,
+  const fromM = Math.min(spacingM * 0.99, coverage.needM ?? Infinity, touchM)
+  const onlyEdge = !coverage.gap && !coverage.low
+  const best = onlyEdge ? widestCovering(ctx, fromM) : widestPossible(ctx, fromM)
+  return best && offer(best, best.patch, now)
+}
+
+/** Uma proposta: o que muda, e os voos e o tempo, de agora e depois. */
+const offer = (res, patch, now) => ({
+  patch,
+  spacingM: res.spacingM ?? res.plan.spacingM,
+  flights: res.flights,
+  timeS: res.timeS,
+  flightsNow: now.flights,
+  timeNowS: now.timeS,
+})
+
+/** A menor margem, em pontos inteiros, com que a orla fica coberta; null se nenhuma chega. */
+function marginCovering(ctx) {
+  const quick = quickOf(ctx)
+  const covers = (bufferPct) => Boolean(planLidar(quick, { bufferPct })?.ok)
+  let failed = Math.floor(ctx.project.params?.bufferPct || 0)
+  let pct = PARAM_LIMITS.bufferPct[1]
+  if (failed >= pct || !covers(pct)) return null
+  while (pct - failed > 1) {
+    const mid = Math.floor((pct + failed) / 2)
+    if (covers(mid)) pct = mid
+    else failed = mid
   }
+  return { bufferPct: pct }
+}
+
+/**
+ * O que tira a falha da orla com menos voos e, em empate, menos tempo: uma margem, as linhas ao
+ * longo do lado maior ou na direcção óptima, ou menos espaçamento. Cada hipótese é verificada
+ * com o plano; null quando nenhuma chega.
+ * @param {LidarContext} context
+ * @param {{gap: boolean, low: boolean, needM: number|null}} coverage a de agora
+ */
+export function coverEdge(context, coverage) {
+  const { now, ctx } = withSwath(context)
+  const { ring, spacingM, params } = now.plan
+  const angles = [longestEdgeBearing(ring), findOptimalDirection(ring, spacingM)]
+    .filter((deg) => deg != null)
+    .map((deg) => Math.round(deg) % 360)
+    .filter((deg, i, all) => all.indexOf(deg) === i && (deg - params.angle) % 180 !== 0)
+  const found = [marginCovering(ctx), ...angles.map((angle) => ({ angle }))].flatMap((patch) => {
+    const res = patch && planLidar(ctx, patch)
+    return res?.ok ? [offer(res, patch, now)] : []
+  })
+  const tight = tightenLines(context, coverage)
+  if (tight) found.push(tight)
+  found.sort((a, b) => a.flights - b.flights || a.timeS - b.timeS)
+  return found[0] ?? null
 }
 
 /**
@@ -250,12 +312,13 @@ export function tightenLines(context, known = null) {
  * linhas, as da orla (que em terreno plano não dependem dele) ou a
  * sobreposição baixa.
  * @param {LidarContext} ctx
- * @param {{gap: boolean, inner: boolean}} coverage a de agora
+ * @param {{gap: boolean, inner: boolean, edgeLow?: boolean}} coverage a de agora
  */
 export function followResolves(ctx, coverage) {
   const c = planLidar(quickOf(ctx), {}, { follow: true })?.coverage
   if (!c) return false
   if (coverage.inner) return !c.inner
+  if (coverage.edgeLow && c.edgeLow) return false
   return !c.gap && (coverage.gap || !c.low)
 }
 
@@ -263,7 +326,8 @@ export function followResolves(ctx, coverage) {
  * O que resolve um item da cobertura, calculado só quando se pergunta e uma
  * só vez: são vários planos, e enquanto se escreve não há quem os leia.
  * @param {LidarContext} ctx
- * @param {{gap: boolean, inner: boolean, low: boolean, needM: number|null}} coverage
+ * @param {{gap: boolean, inner: boolean, low: boolean, edgeLow?: boolean,
+ *   needM: number|null}} coverage
  */
 export function coverageAdvice(ctx, coverage) {
   const once = (f) => {
@@ -273,6 +337,7 @@ export function coverageAdvice(ctx, coverage) {
   return {
     follows: once(() => !ctx.terrainFollow?.enabled && followResolves(ctx, coverage)),
     tighten: once(() => tightenLines(ctx, coverage)),
+    edge: once(() => coverEdge(ctx, coverage)),
   }
 }
 
@@ -326,7 +391,7 @@ function* steps(context, wanted) {
   const base = withSwath(context)
   const prr = base?.now.plan.workingPrr
   if (!(prr > 0)) return null
-  const { now, ctx } = base
+  const { now } = base
   const p = now.plan
   const { altitude } = p.params
   const capM = p.maxAglM
@@ -335,10 +400,15 @@ function* steps(context, wanted) {
   const vMin = p.aircraft.speedRange.min
   const vMax = topSpeed(p)
   yield
-  const widest = widestCovering(quickOf(ctx), ctx.swathM * (1 - MIN_LIDAR_SIDE_OVERLAP_PCT / 100), {
-    speed: Math.min(vMax, p.speed),
-  })
+  const widest = widestPossible(
+    quickOf(base.ctx),
+    base.ctx.swathM * (1 - MIN_LIDAR_SIDE_OVERLAP_PCT / 100),
+    {
+      speed: Math.min(vMax, p.speed),
+    },
+  )
   if (!widest) return { error: 'uncovered' }
+  const ctx = { ...base.ctx, edgeLeft: Boolean(widest.edgeLeft) }
   /** velocidade × espaçamento que dá a densidade pedida, com linhas de sobra */
   const product = (rate) => (p.passes * rate) / wanted
   // numa área de poucas linhas passam menos faixas do que o espaçamento diz: a parte que fica
@@ -349,7 +419,10 @@ function* steps(context, wanted) {
   if (reach < vMin * tight)
     return {
       error: 'unreachable',
-      maxDensity: Math.floor((p.passes * prr) / (vMin * tight)),
+      maxDensity: Math.floor(
+        planLidar(flatOf(ctx), { ...spacingPatch(manual, ctx.swathM, tight).patch, speed: vMin })
+          ?.plan.densityMeanPerM2 ?? 0,
+      ),
       faster: fasterRate(p, wanted / share, vMax, widest.spacingM, tight),
     }
   // do mais largo ao que se voa à velocidade máxima, ou ao mais apertado
@@ -431,6 +504,8 @@ function* steps(context, wanted) {
     spacingM: plan.spacingM,
     params: plan.params,
     plan: plan.planOk,
+    areas: plannedAreas(areaOf(plan)),
+    trimM: recordedTrimM(plan.sensor, plan.params),
     swathM: best.res.coverage?.swathM,
   })
   const density = points.mean

@@ -16,6 +16,7 @@ import {
 } from '../../src/mission/lidarCoverage.js'
 import {
   MAX_PROPOSED_OVERLAP_PCT,
+  coverEdge,
   coverageAdvice,
   densityProposal,
   densityProposalAsync,
@@ -356,7 +357,7 @@ describe('a orla com o espaçamento maior do que a faixa', () => {
     expect(p.spacingM).toBeLessThanOrEqual(134)
     expect(planLidar(ctx, p.patch).ok).toBe(true)
   })
-  test('com linhas que se juntam nada muda: áreas irregulares e pequenas, a 20, 30, 50 e 70 %', () => {
+  test('com linhas que se juntam, só a orla grande bloqueia: áreas irregulares e pequenas, a 20, 30, 50 e 70 %', () => {
     const formas = {
       triangulo: [
         [0, 0],
@@ -405,8 +406,11 @@ describe('a orla com o espaçamento maior do que a faixa', () => {
             const { coverage: c, plan } = de(pts.map(ll), { sideOverlap, angle }, f)
             const canto = Math.max(plan.spacingM ** 2 / 2, 0.001 * c.areaM2)
             const caso = `${nome}, ${sideOverlap} %, ${angle}°`
-            expect(c.gap, caso).toBe(c.inner || c.edgeM2 > canto)
-            if (sideOverlap >= 50 && f === FLAT) expect(c.gap, caso).toBe(false)
+            expect(c.gap, caso).toBe(c.inner || c.edgeM2 > canto || c.edgeM2 >= 0.2 * c.areaM2)
+            expect(c.edgeLow, caso).toBe(!c.gap && c.edgeM2 >= 0.05 * c.areaM2)
+            // (0.6 ha com uma ou duas linhas pode perder um quinto da área)
+            if (sideOverlap >= 50 && f === FLAT && nome !== 'pequena')
+              expect([c.gap, c.edgeLow], caso).toEqual([false, false])
           }
   })
   test('uma linha só, com espaçamento a mais, que cobre a área toda não bloqueia', () => {
@@ -490,7 +494,14 @@ describe('preflight da cobertura', () => {
   const plan = { waypoints: [ll([0, 0]), ll([1, 1])], stats: {} }
   const items = (lidarCoverage) =>
     preflightArea({ plan, lidarCoverage }).filter((i) => i.code.startsWith('lidar-'))
-  const base = { gap: false, inner: false, low: false, innerM2: 0, edgeM2: 0 }
+  const base = {
+    gap: false,
+    inner: false,
+    low: false,
+    innerM2: 0,
+    edgeM2: 0,
+    areaM2: 100_000,
+  }
 
   test('falha entre linhas e na orla bloqueiam; sobreposição baixa avisa; o resto cala-se', () => {
     const gapAt = { widthM: 8.2, aglM: 20.4, at: [-8, 39] }
@@ -498,7 +509,7 @@ describe('preflight da cobertura', () => {
       {
         level: 'block',
         code: 'lidar-gap',
-        params: { agl: 20, lat: '39.00000', lon: '-8.00000', area: '0.7 ha', w: 8 },
+        params: { agl: 20, lat: '39.00000', lon: '-8.00000', area: '0.7 ha', pct: '7.3', w: 8 },
       },
     ])
     const orla = items({ ...base, gap: true, edgeM2: 640, gapAt: { ...gapAt, aglM: null } })
@@ -627,6 +638,88 @@ describe('tightenLines: apertar resolve de facto', () => {
   })
 })
 
+describe('coverEdge: o que tira a falha da orla com menos custo', () => {
+  /** Uma tira de `w` × `h` m a 45° das linhas, que vão a leste. */
+  const tira = (w, h) =>
+    [
+      [0, 0],
+      [w, 0],
+      [w, h],
+      [0, h],
+    ].map(([x, y]) => ll([(x - y) * Math.SQRT1_2, (x + y) * Math.SQRT1_2]))
+  const de = (ring, params, o = {}) =>
+    context({
+      ...o,
+      project: { ring, params: { altitude: 100, ...params }, split: { mode: 'none' } },
+    })
+
+  test('400 × 30 m com 20 %: bloqueia, com a área e a percentagem, e o botão resolve', () => {
+    const ctx = de(tira(400, 30), { sideOverlap: 20 })
+    const { coverage } = planLidar(ctx)
+    expect(coverage).toMatchObject({ gap: true, inner: false })
+    const [item] = preflightArea({
+      plan: { waypoints: [ll([0, 0]), ll([1, 1])], stats: {} },
+      lidarCoverage: coverage,
+    }).filter((i) => i.code.startsWith('lidar-'))
+    expect(item).toMatchObject({ level: 'block' })
+    expect(Number(item.params.pct)).toBeGreaterThan(40)
+    const p = coverEdge(ctx, coverage)
+    // ao comprido, uma linha cobre a tira toda
+    expect(p.patch).toEqual({ angle: 45 })
+    const depois = planLidar(ctx, p.patch)
+    expect(depois.coverage).toMatchObject({ gap: false, edgeLow: false, low: false })
+    expect([depois.flights, depois.timeS]).toEqual([p.flights, p.timeS])
+    expect(p.timeS).toBeLessThan(planLidar(ctx).timeS)
+  })
+
+  test('entre 5 e 20 % avisa; o que se propõe é o mais barato do que resolve', () => {
+    // já ao longo do lado maior: só a margem ou o espaçamento
+    const ctx = de(rect(600, 187), {
+      sideOverlap: 0,
+      altitude: 100,
+      spacingMode: 'manual',
+      manualSpacing: 170,
+    })
+    const { coverage } = planLidar(ctx)
+    expect(coverage.gap || coverage.edgeLow).toBe(true)
+    const p = coverEdge(ctx, coverage)
+    expect(planLidar(ctx, p.patch).ok).toBe(true)
+    const apertar = tightenLines(ctx, coverage)
+    expect(p.timeS).toBeLessThanOrEqual(apertar.timeS)
+    const [aviso] = preflightArea({
+      plan: { waypoints: [ll([0, 0]), ll([1, 1])], stats: {} },
+      lidarCoverage: { ...coverage, gap: false, edgeLow: true, edgeM2: 700, areaM2: 10_000 },
+    }).filter((i) => i.code.startsWith('lidar-'))
+    expect(aviso).toEqual({
+      level: 'warn',
+      code: 'lidar-edge-low',
+      params: { ha: '0.07', pct: '7.0' },
+    })
+  })
+
+  test('resolve em tiras de vários tamanhos, com linhas a 45°', () => {
+    for (const [w, h] of [
+      [200, 50],
+      [300, 80],
+      [600, 50],
+    ])
+      for (const sideOverlap of [20, 30, 50]) {
+        const ctx = de(tira(w, h), { sideOverlap })
+        const c = planLidar(ctx).coverage
+        if (!c.gap && !c.edgeLow) continue
+        const p = coverEdge(ctx, c)
+        expect(planLidar(ctx, p.patch).ok, `${w} × ${h}, ${sideOverlap} %`).toBe(true)
+      }
+  })
+
+  test('uma área grande com 50 % não avisa em nenhuma direcção', () => {
+    for (const angle of [0, 20, 45, 70, 90]) {
+      const c = planLidar(de(rect(600, 400), { sideOverlap: 50, angle })).coverage
+      expect([c.gap, c.edgeLow], `${angle}°`).toEqual([false, false])
+    }
+  })
+})
+
 describe('followResolves e coverageAdvice', () => {
   const now = (ctx) => planLidar(ctx).coverage
   test('oferece-se quando tira o item, e não numa orla em terreno plano', () => {
@@ -678,17 +771,21 @@ describe('followResolves e coverageAdvice', () => {
 })
 
 describe('densidade: grelhas somadas e intervalo do relevo (#176)', () => {
-  test('o exemplo da issue: Mapper+ a 80 m e 10 m/s, 425 numa grelha e 850 em duas', () => {
+  test('o exemplo da issue: Mapper+ a 80 m e 10 m/s, 425 numa grelha e 850 em duas, menos a orla', () => {
     const d = (params) =>
       planLidar(
         context({
           project: { drone: MAPPER, params: { altitude: 80, speed: 10, ...params } },
         }),
       ).plan.densityMeanPerM2
-    expect(Math.round(d({}))).toBe(425)
-    expect(Math.round(d({ crosshatch: true }))).toBe(851)
+    // 1500 × 800 m: junto da orla passa uma faixa em vez de duas
+    expect(Math.round(d({}))).toBe(423)
+    expect(Math.round(d({ crosshatch: true }))).toBe(843)
     // a passagem nadir do LiDAR é outra igual à primeira: mais pontos
-    expect(d({ crosshatch: true, includeNadir: true })).toBeCloseTo(3 * d({}), 6)
+    expect(d({ crosshatch: true, includeNadir: true })).toBeCloseTo(
+      d({ crosshatch: true }) + d({}),
+      6,
+    )
     // sem dupla grelha não há passagem nadir
     expect(d({ includeNadir: true })).toBeCloseTo(d({}), 6)
     expect(lidarPasses(null)).toBe(1)

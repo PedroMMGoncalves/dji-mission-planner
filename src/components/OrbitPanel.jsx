@@ -3,6 +3,7 @@ import { paceWarning, speedLoweredText } from '../i18n/pace.js'
 import { tCount } from '../i18n/format.js'
 import { orbitExportName } from '../mission/exportParams.js'
 import { planErrorText } from '../mission/planError.js'
+import { fileNumber } from '../utils/units.js'
 import AircraftPicker, { aircraftSummary } from './AircraftPicker.jsx'
 import ShotPitches from './ShotPitches.jsx'
 import NumberInput from './NumberInput.jsx'
@@ -100,7 +101,7 @@ function RingsSketch({ heights, label }) {
           fontSize="11.5"
           fontFamily="Inter Variable, Inter, system-ui, sans-serif"
         >
-          {`${Math.round(h)} m`}
+          {`${fileNumber(h)} m`}
         </text>
       ))}
     </svg>
@@ -188,8 +189,8 @@ export default function OrbitPanel({
       { length: Math.max(1, orbitConfig.levelCount) },
       (_, i) => orbitConfig.levelStartM + i * orbitConfig.levelStepM,
     )
-  const h0 = Math.round(heights[0])
-  const h1 = Math.round(heights[heights.length - 1])
+  const h0 = fileNumber(heights[0])
+  const h1 = fileNumber(heights[heights.length - 1])
   const where = takeoffShort(t, takeoff, t('op.takeoff.poiShort'))
   // gimbal: o intervalo da espiral, ou um por nível; com várias inclinações
   // são as da secção 4, que as mostra (os campos e o resumo)
@@ -432,7 +433,7 @@ export default function OrbitPanel({
                 r: stats.radiusM,
                 list: joinList(
                   t,
-                  stats.heights.map((h) => String(Math.round(h))),
+                  stats.heights.map((h) => String(fileNumber(h))),
                 ),
               })}
             />

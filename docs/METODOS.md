@@ -259,9 +259,8 @@ conservador:
 
 ```
 single  = PRR / (v · across)     uma só passagem
-mean    = single · Σ min(across / spacing, L)   média na área: cada ponto do chão é
-                                 varrido por across/spacing passagens de cada
-                                 grelha, até às L linhas que ela tem
+mean    = single · Σ (faixa_i ∩ área) / área   média na área: as faixas que passam em cada
+                                 ponto, somadas as linhas todas
 minimum = k · single · Σ min(m, L)   o pior sítio entre linhas (ver abaixo)
 overlap = 2 · single             banda de duas passagens (só coincide
                                  com a média a 50 % de sobreposição)
@@ -270,15 +269,29 @@ m = floor((across + min(1 m, 0,75 % · across)) / spacing)   faixas de uma grelh
                                  passam em todo o lado
 ```
 
-Com linhas de sobra (`L` maior do que across/spacing), a média é a conhecida
-`n · PRR / (v · spacing)`. `L` conta-se no plano (`lineRuns`, `src/mission/lidarDensity.js`), uma
-vez por grelha e por grupo de linhas vizinhas: as que distam até um espaçamento e meio, com o que
-as células desligadas e as áreas afastadas deixam. Num grupo de contorno irregular é a mediana das
-linhas lado a lado, pesada por elas; a média pesa os grupos pelo que as linhas medem, e a mínima
-usa o que tem menos. É um limite por cima: junto da orla passam menos faixas do que `L`. Uma área de
-900 × 60 m com a L3 (linear, 350 kHz) a 80 m, 10 m/s e 50 % voa-se com uma linha e leva 261 pts/m² em
-média e 209 no mínimo; até Dezembro de 2026 diziam-se 521 e 420. No corredor `L` são as passagens que
-ele tem (`corridorDensity`), e a taxa e o `k` são os do modo escolhido.
+A média mede-se no plano (`sweptByPlan`, `src/mission/lidarDensity.js`): em 400 cortes por grelha,
+perpendiculares às linhas, soma-se a parte de cada faixa que cai dentro da área, sem zonas a não
+sobrevoar nem células desligadas, e divide-se pela área. Uma linha só conta no troço que grava: na L3
+com calibração do IMU, sem o prolongamento. Longe da orla dá a conhecida `n · PRR / (v · spacing)`;
+junto dela passam menos faixas, o que quase não pesa numa área grande (1 % em 2500 × 1500 m, 5 % em
+900 × 600 m) e pesa muito numa tira. L3 linear, 350 kHz, 80 m, 10 m/s e 50 %, em pts/m²; o real é uma
+contagem à parte, célula a célula:
+
+| Área | Até Dezembro de 2026 | Agora | Real |
+| --- | --- | --- | --- |
+| 900 × 60 m, uma linha | 521 | 261 | 261 |
+| 900 × 60 m, linhas a 45° do lado maior | 521 | 304 | 303 |
+| 900 × 134 m | 521 | 391 | 391 |
+| 900 × 200 m | 521 | 436 | 438 |
+| L com um braço de 1300 × 60 m | 521 | 398 | 398 |
+| 900 × 600 m | 521 | 494 | 494 |
+| 2500 × 1500 m | 521 | 517 | 517 |
+
+`L` são as linhas lado a lado onde são menos. Num corte mais estreito do que a faixa não há chão longe
+da orla, e contam-se as faixas que o varrem todo. Os bicos onde a área acaba, com uma só linha em
+qualquer missão de viés, não contam até 5 % da área (`FEWEST_LINES_FRAC`). No corredor
+(`corridorDensity`) a média é a das passagens voadas, cada uma com a parte da faixa que cai na largura
+pedida, e a mínima conta as tiras junto da berma.
 
 A ficha do Mapper+ (09/2025, página 3) dá `single` ao inteiro: 680, 425 e 340 pts/m² a 50, 80 e 100 m
 e 5 m/s, metade a 10 m/s e um quarto a 20 m/s. Conta 240 000 disparos/s com um retorno; os 720 000
@@ -415,7 +428,9 @@ grava. As células desligadas do mosaico não contam.
 | 100 m² ou mais por varrer entre linhas | bloqueio `lidar-gap` |
 | Por varrer só na orla, acima de max(0,1 % da área, espaçamento²/2), ou de max(0,1 % da área, 100 m²) com as linhas mais afastadas do que a faixa | bloqueio `lidar-gap-edge` (`lidar-gap-edge-no-line` onde nenhuma linha passa: não há altura da rota a dizer) |
 | Sem falhas, sobreposição abaixo de 20 % no pior ponto | aviso `lidar-overlap-low` |
-| Orla por varrer dentro da tolerância, mas acima de 1 % da área | nota `lidar-edge-left`, com os hectares |
+| Por varrer só na orla, 20 % da área ou mais (`EDGE_LEFT_BLOCK_FRAC`) | o mesmo bloqueio |
+| Orla dentro da tolerância, de 5 a 20 % da área (`EDGE_LEFT_WARN_FRAC`) | aviso `lidar-edge-low`, com os hectares e a percentagem |
+| Orla dentro da tolerância, de 1 a 5 % da área | nota `lidar-edge-left`, com os hectares |
 
 As tolerâncias:
 
@@ -431,6 +446,10 @@ As tolerâncias:
   espaçamento passa a faixa média em mais de 1 m, o que falta na orla é uma tira
   inteira, e conta como entre linhas. Com a L3 a 80 m e 400 m entre linhas, numa área
   de 500 × 250 m, ficavam 47,5 % por varrer só com uma nota.
+- Numa área pequena ou estreita, espaçamento²/2 pode ser metade dela: uma tira de 400 × 30 m a 45°
+  das linhas, com a L3 a 100 m e 20 %, ficava com 64 % por varrer e «Pronto a exportar». Por isso a
+  fracção da área também conta. Em 432 polígonos ao acaso com 50 ou 70 % de sobreposição, nenhum com
+  5 ha ou mais avisa, e nenhum bloqueia.
 - 20 % é a omissão da DJI para a sobreposição lateral do laser (manual da
   Zenmuse L2, que a manda aumentar com relevo ou para mais densidade); o guia da
   L1 recomenda 50 % e avisa das falhas em relevo. É o que sobra para ajustar as
@@ -468,6 +487,9 @@ sem o clique, e o Ctrl+Z repõe.
   meio metro). Não se oferece acima de 90 % de sobreposição, cinco vezes as
   linhas de uma missão a 50 %: aí o que está mal é a altura. «Seguir o terreno» só
   se oferece quando também tira o item.
+- **Cobrir a orla**. Para os itens da orla experimentam-se uma margem (a menor, em pontos inteiros), as
+  linhas ao longo do lado maior ou na direcção óptima, e menos espaçamento; oferece-se a hipótese que
+  tira o item com menos voos e, em empate, menos tempo.
 - **Densidade pretendida** `D` (#176). A velocidade e o espaçamento ficam presos
   por `v · spacing = n · PRR / D`. Experimentam-se vários espaçamentos (25, ou 9
   com um mosaico, que custa mais a planear), do maior que cobre o relevo com
@@ -479,7 +501,8 @@ sem o clique, e o Ctrl+Z repõe.
   da aeronave e, na L3, não passa a que dá a sobreposição frontal das fotos com
   2 s entre elas. Numa área de poucas linhas passam menos faixas do que o espaçamento
   diz: a densidade é a do plano de cada hipótese, e voa-se mais devagar até a dar. A
-  proposta diz também a mínima, quando a há. Acima da altura máxima do sensor à taxa de impulsos em uso não
+  proposta diz também a mínima, quando a há. Se numa área pequena nenhum espaçamento evita o aviso da
+  orla, aceita-se uma que não bloqueie. Acima da altura máxima do sensor à taxa de impulsos em uso não
   há proposta. Quando a taxa é que limita, diz-se a taxa mais alta que serve a
   essa altura; mudá-la fica para o operador.
 
@@ -4748,9 +4771,12 @@ LiDAR: cobertura, propostas e gravação da nuvem de pontos.
 | `MIN_LIDAR_SIDE_OVERLAP_PCT` | 20 | % | sobreposição lateral mínima no pior ponto (aviso) |
 | `GAP_MIN_WIDTH_M` | 1 | m | falhas mais estreitas não contam |
 | `SWEEP_TOL_FRAC` | 0,0075 | fracção | densidade mínima: tolerância ao contar as faixas, em fracção da faixa (até `GAP_MIN_WIDTH_M`) |
+| `FEWEST_LINES_FRAC` | 0,05 | fracção | densidade mínima: o chão com menos linhas lado a lado que não conta (os bicos da área), em fracção dela |
 | `GAP_MIN_AREA_M2` | 100 | m² | chão por varrer entre linhas que bloqueia; na orla também, com as linhas mais afastadas do que a faixa |
 | `EDGE_GAP_MAX_FRAC` | 0,001 | fracção | chão por varrer na orla que bloqueia, em fracção da área (ou espaçamento²/2) |
 | `EDGE_LEFT_NOTE_FRAC` | 0,01 | fracção | orla por varrer que se tolera e se diz numa nota, em fracção da área |
+| `EDGE_LEFT_WARN_FRAC` | 0,05 | fracção | a mesma orla, a partir de que fracção da área avisa |
+| `EDGE_LEFT_BLOCK_FRAC` | 0,2 | fracção | e a partir de que fracção bloqueia |
 | `LIDAR_MAX_SAMPLES` | 30 000 | amostras | amostras do relevo nos cortes, no máximo |
 | `SAME_ROW_M` | 2 | m | linhas mais perto são a mesma passagem |
 | `END_SLACK_M` | 1 | m | folga nas pontas das linhas |

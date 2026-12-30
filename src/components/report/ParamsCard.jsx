@@ -15,6 +15,10 @@ import { densityMinimumText, fmtTime } from '../StatsPanel.jsx'
 import { DASH, fin, fmt, fmtInt, fmtKm } from './format.js'
 import { Card } from './shared.jsx'
 import { UI } from './texts.js'
+import { fileNumber } from '../../utils/units.js'
+
+/** Uma altura ou uma velocidade com as casas do ficheiro. */
+const asFlown = (v, unit) => (fin(v) ? `${fileNumber(v)} ${unit}` : DASH)
 
 /** Linhas rótulo / valor, com uma linha fina por cima de cada uma. */
 function KeyRows({ rows }) {
@@ -238,10 +242,10 @@ export default function ParamsCard({
       ? [L(UI.pHeights), `${heightRange(t, shape.minM, shape.maxM)} m`]
       : [
           L(terrainFollowOn ? UI.pAltitudeTf : UI.pAltitudeRel),
-          fmt(shape ? spec.altitudeM : p.altitude, 0, 'm'),
+          asFlown(shape ? spec.altitudeM : p.altitude, 'm'),
           spec.followM != null ? ` ±${spec.followM} m` : null,
         ],
-    [L(UI.pSpeed), fmt(shape ? spec.speedMS : p.speed, 1, 'm/s')],
+    [L(UI.pSpeed), asFlown(shape ? spec.speedMS : p.speed, 'm/s')],
     ...(shape ? shapeRows(spec) : ofKind[spec.kind](spec)),
   ]
   // os textos compridos ocupam a largura toda, por baixo das duas colunas

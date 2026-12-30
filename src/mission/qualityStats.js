@@ -59,7 +59,7 @@ const NONE = Object.freeze({
  *   photoLimited?: boolean, byPoint?: boolean}|null} [c.corridorFlight]
  *   altura, sobreposição lateral e intervalo que o corredor usa (useCorridorMission)
  * @param {number|null} [c.corridorSpeed]
- * @param {number|null} [c.corridorPasses] as passagens que o corredor tem (null sem plano)
+ * @param {any} [c.corridorStats] as stats do plano do corredor (null sem plano): as passagens que tem
  * @param {{altitude: number}|null} [c.circularFlight] altura que o circular usa
  * @param {number} [c.circularPitch] inclinação do gimbal do circular
  * @param {any} [c.circularStats] stats do plano circular (gsdCm, gimbalPitch, chordM)
@@ -75,7 +75,7 @@ export function qualityStatsFor(
     payload = null,
     corridorFlight = null,
     corridorSpeed = null,
-    corridorPasses = null,
+    corridorStats = null,
     circularFlight = null,
     circularPitch = -45,
     circularStats = null,
@@ -129,7 +129,7 @@ export function qualityStatsFor(
               speed: corridorSpeed,
               acrossM: footprint.across,
               spacingM: spacing,
-              passCount: corridorPasses,
+              stats: corridorStats,
             })
           : null,
     }

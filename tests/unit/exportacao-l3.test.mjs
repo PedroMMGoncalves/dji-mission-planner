@@ -499,7 +499,7 @@ describe('L3: so os valores confirmados se exportam', () => {
         photos: { ...fast, askedPct: 70, speed: 10 },
       },
     }).find((i) => i.code === 'pointcloud-photo-overlap')
-    expect(it0.params).toEqual({ v: 10, pct: 51, asked: 70, vmax: '6.2' })
+    expect(it0.params).toEqual({ v: 10, pct: 51, asked: 70, vmax: 6.2 })
   })
 
   test('o preflight nunca propõe uma velocidade abaixo da mínima da aeronave', () => {

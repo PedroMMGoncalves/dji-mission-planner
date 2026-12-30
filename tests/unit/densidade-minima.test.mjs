@@ -6,11 +6,12 @@
 import { describe, expect, test } from 'vitest'
 import { PAYLOADS, withAcquisition } from '../../src/data/drones.js'
 import { DEFAULT_PARAMS, DEFAULT_SPLIT } from '../../src/mission/defaults.js'
-import { areaDensity, corridorDensity, lineRuns } from '../../src/mission/lidarDensity.js'
+import { areaDensity, corridorDensity, sweptByPlan } from '../../src/mission/lidarDensity.js'
 import { planMissionFromProject } from '../../src/mission/planFromProject.js'
 import { lidarDensityOverTerrain, lidarPointDensity, workingPrr } from '../../src/utils/geo.js'
 import { qualityStatsFor } from '../../src/mission/qualityStats.js'
-import { em, rect } from '../lib/limiares.mjs'
+import { passOffsets } from '../../src/utils/corridor.js'
+import { em, paraM, rect } from '../lib/limiares.mjs'
 
 /** Por taxa de impulsos (kHz): altura (m), média, e mínimas linear, estrela e não repetitiva. */
 const DJI = {
@@ -53,6 +54,7 @@ const DJI = {
     [50, 2001.4, 1312.7, 1122.5, 690.4],
   ],
 }
+const tan = (deg) => Math.tan((deg * Math.PI) / 360)
 const MODOS = ['linear', 'star', 'nonRepetitive']
 const l3 = (rateKhz, scanMode, o = {}) => withAcquisition(PAYLOADS.L3, { rateKhz, scanMode, ...o })
 const mapper = withAcquisition(PAYLOADS.MAPPER_PLUS, {})
@@ -261,9 +263,11 @@ describe('as faixas são no máximo as linhas que o plano tem', () => {
     expect(p.planOk.lines).toHaveLength(2)
     perto(contas(p), [2, 2])
   })
-  test('com linhas de sobra nada muda, também cortadas em voos e em células', () => {
-    perto(contas(missao(rect(0, 0, 900, 600))), [2, 2])
-    perto(contas(missao(rect(0, 0, 900, 600), { sideOverlap: 70 })), [1 / 0.3, 3])
+  test('com linhas de sobra só a orla tira à média, também cortadas em voos e em células', () => {
+    const [media, minima] = contas(missao(rect(0, 0, 900, 600)))
+    expect(media).toBeCloseTo(1.895, 2)
+    expect(minima).toBeCloseTo(2, 6)
+    expect(contas(missao(rect(0, 0, 900, 600), { sideOverlap: 70 }))[1]).toBeCloseTo(3, 6)
     for (const mode of ['battery', 'lines', 'blocks']) {
       const p = missao(
         rect(0, 0, 2400, 1200),
@@ -271,23 +275,122 @@ describe('as faixas são no máximo as linhas que o plano tem', () => {
         { split: { ...DEFAULT_SPLIT, mode }, battery: { usefulMin: 14 } },
       )
       expect(p.blocks.length, mode).toBeGreaterThan(1)
-      perto(contas(p), [2, 2])
+      const [m, min] = contas(p)
+      expect(m, mode).toBeGreaterThan(1.94)
+      expect(m, mode).toBeLessThan(2)
+      expect(min, mode).toBeCloseTo(2, 6)
     }
   })
   test('dupla grelha: cada uma com as suas linhas, e a nadir repete a primeira', () => {
-    // 1 linha ao comprido (1) e muitas atravessadas (2)
-    perto(contas(missao(rect(0, 0, 900, 60), { crosshatch: true })), [3, 3])
-    perto(contas(missao(rect(0, 0, 900, 60), { crosshatch: true, includeNadir: true })), [4, 4])
+    // 1 linha ao comprido (1) e muitas atravessadas (2, menos nas duas pontas)
+    const [duas, minDuas] = contas(missao(rect(0, 0, 900, 60), { crosshatch: true }))
+    const [tres, minTres] = contas(
+      missao(rect(0, 0, 900, 60), { crosshatch: true, includeNadir: true }),
+    )
+    expect(duas).toBeCloseTo(2.97, 1)
+    expect(tres).toBeCloseTo(duas + 1, 6)
+    expect([minDuas, minTres].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([3, 4])
   })
   test('duas faixas de terreno afastadas não somam as linhas uma da outra', () => {
     const linha = (y, x0 = 0, x1 = 900) => [em(x0, y), em(x1, y)]
-    const runs = (lines) => lineRuns({ lines }, { params: { angle: 90 }, spacingM: 67 })[0]
-    expect(runs([linha(0), linha(1000)]).map((r) => r.lines)).toEqual([1, 1])
-    expect(runs([linha(0), linha(67), linha(134)]).map((r) => r.lines)).toEqual([3])
+    const passa = (lines, areas, spacingM = 67) =>
+      sweptByPlan(
+        { lines },
+        { params: { angle: 90 }, spacingM, acrossM: 134, areas: areas.map((ring) => ({ ring })) },
+      )
+    const duas = passa([linha(0), linha(1000)], [rect(0, -30, 900, 60), rect(0, 970, 900, 60)])
+    expect(duas.mean).toBeCloseTo(1, 6)
+    expect(duas.lines).toEqual([1])
     // a mesma linha partida em dois voos é uma, e uma célula ao lado, desfasada, não é outra
-    expect(runs([linha(0, 0, 400), linha(0, 400, 900)]).map((r) => r.lines)).toEqual([1])
-    expect(runs([linha(0, 0, 400), linha(25, 400, 900)]).map((r) => r.lines)).toEqual([1])
-    expect(lineRuns(null, { params: {}, spacingM: 67 })).toBeNull()
+    const tira = [rect(0, -30, 900, 60)]
+    for (const y of [0, 25]) {
+      const p = passa([linha(0, 0, 400), linha(y, 400, 900)], tira)
+      expect(p.mean).toBeCloseTo(1, 6)
+      expect(p.lines).toEqual([1])
+    }
+    expect(passa([linha(-20), linha(20)], tira, 40).lines).toEqual([2])
+    expect(sweptByPlan(null, { params: {}, spacingM: 67, acrossM: 134, areas: [] })).toBeNull()
+  })
+
+  /** Quantas faixas passam em cada célula de 5 m da área, contadas uma a uma. */
+  const contadas = (p, anel, extremoM) => {
+    const fora = (r) => r.map(paraM)
+    const poly = fora(anel)
+    const dentro = ([x, y]) =>
+      poly.reduce((c, [x1, y1], i) => {
+        const [x2, y2] = poly[(i + 1) % poly.length]
+        return y1 > y !== y2 > y && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1 ? !c : c
+      }, false)
+    const linhas = p.planOk.lines.map((l) => {
+      const [a, b] = [paraM(l[0]), paraM(l[l.length - 1])]
+      const m = Math.hypot(b[0] - a[0], b[1] - a[1])
+      return { a, m, u: [(b[0] - a[0]) / m, (b[1] - a[1]) / m] }
+    })
+    const [xs, ys] = [0, 1].map((k) => poly.map((q) => q[k]))
+    let [soma, n] = [0, 0]
+    for (let x = Math.min(...xs) + 2.5; x < Math.max(...xs); x += 5)
+      for (let y = Math.min(...ys) + 2.5; y < Math.max(...ys); y += 5) {
+        if (!dentro([x, y])) continue
+        n += 1
+        for (const { a, m, u } of linhas) {
+          const [dx, dy] = [x - a[0], y - a[1]]
+          const s = dx * u[0] + dy * u[1]
+          const d = Math.abs(dy * u[0] - dx * u[1])
+          if (s >= extremoM && s <= m - extremoM && d <= p.footprint.across / 2) soma += 1
+        }
+      }
+    return soma / n
+  }
+  test('a média é a das faixas que passam dentro da área: corredores, viés e braços', () => {
+    const forma = (pts) => pts.map(([x, y]) => em(x, y))
+    const comprido = forma([
+      [0, 0],
+      [1500, 0],
+      [1500, 60],
+      [200, 60],
+      [200, 500],
+      [0, 500],
+    ])
+    // [área, parâmetros, faixas em média, e na mínima]: antes dava sempre 2 e 2
+    for (const [anel, params, media, minima] of [
+      [rect(0, 0, 900, 134), {}, 1.5, 1],
+      [rect(0, 0, 900, 200), {}, 1.67, 2],
+      [rect(0, 0, 900, 60), { angle: 45 }, 1.16, 1],
+      [rect(0, 0, 900, 60), { angle: 30 }, 1.37, 1],
+      [comprido, {}, 1.53, 1],
+    ]) {
+      const p = missao(anel, params)
+      const caso = JSON.stringify([params, media])
+      const [m, min] = contas(p)
+      expect(m, caso).toBeCloseTo(media, 1)
+      expect(Math.abs(m / contadas(p, anel, 30) - 1), caso).toBeLessThan(0.02)
+      expect(min, caso).toBeCloseTo(minima, 6)
+      expect(p.densityMinPerM2, caso).toBeLessThan(p.densityMeanPerM2)
+    }
+    // o Mapper+ grava a linha toda
+    const mp = missao(
+      rect(0, 0, 900, 60),
+      { angle: 45 },
+      { drone: { aircraftId: 'M300RTK', payloadId: 'MAPPER_PLUS' } },
+    )
+    const real = contadas(mp, rect(0, 0, 900, 60), 0)
+    expect(mp.densityMeanPerM2 / mp.densityPerM2 / real).toBeCloseTo(1, 1)
+    expect(real).toBeLessThan(1.4)
+  })
+  test('no corredor, a mínima conta as tiras da berma, e nunca passa a média', () => {
+    const faixa = 160 * Math.tan((40 * Math.PI) / 180)
+    for (const lateral of [20, 50, 70])
+      for (const meia of [40, 60, 80, 100, 150]) {
+        const spacingM = faixa * (1 - lateral / 100)
+        const d = corridorDensity({
+          payload: l3(350, 'linear'),
+          speed: 10,
+          acrossM: faixa,
+          spacingM,
+          stats: { offsets: passOffsets(meia, spacingM, faixa), coveredWidthM: 2 * meia },
+        })
+        expect(d.minimum, `${lateral} %, ${meia} m`).toBeLessThan(d.mean)
+      }
   })
   test('sem plano, contas para linhas de sobra', () => {
     const o = { payload: l3(350, 'linear'), speed: 10, acrossM: 134, spacingM: 67, params: {} }
@@ -295,21 +398,35 @@ describe('as faixas são no máximo as linhas que o plano tem', () => {
     expect(d.mean).toBeCloseTo(2 * d.single, 6)
   })
   test('o corredor usa as passagens, a taxa e o FOV de trabalho que tem', () => {
-    const corredor = (payload, corridorPasses, fov = 80) =>
+    const corredor = (payload, passagens, larguraM, fov = 80) =>
       qualityStatsFor('corridor', {
         area: {},
         sensor: { type: 'lidar', fov },
         payload,
         corridorFlight: { altitude: 80, sideOverlap: 50, photoStepM: null },
         corridorSpeed: 8,
-        corridorPasses,
+        corridorStats: {
+          offsets: Array.from(
+            { length: passagens },
+            (_, i) => (i - (passagens - 1) / 2) * 80 * Math.tan((fov * Math.PI) / 360),
+          ),
+          coveredWidthM: larguraM,
+        },
       }).pointDensity
-    const uma = corredor(l3(1000, 'linear'), 1)
+    const uma = corredor(l3(1000, 'linear'), 1, 120)
     expect(uma.mean).toBeCloseTo((SINGLE * 10 * 1000) / (8 * 350), 6)
     expect(uma.minimum).toBeCloseTo(0.82 * uma.mean, 6)
-    expect(corredor(l3(350, 'linear'), 3).mean).toBeCloseTo((2 * SINGLE * 10) / 8, 6)
+    // três faixas de 134.3 m, a 67.1 m, em 200 m: as de fora só entram com 100 m cada uma
+    const faixa = 160 * Math.tan((40 * Math.PI) / 180)
+    expect(corredor(l3(350, 'linear'), 3, 200).mean).toBeCloseTo(
+      ((SINGLE * 10) / 8) * ((faixa + 2 * 100) / 200),
+      6,
+    )
     const estreito = withAcquisition(PAYLOADS.MAPPER_PLUS, { effectiveFov: 40 })
-    expect(corredor(estreito, 5, 40).mean).toBeCloseTo(corredor(mapper, 5, 70.4).mean, 6)
+    expect(corredor(estreito, 3, 50, 40).mean).toBeCloseTo(
+      corredor(mapper, 3, (50 * tan(70.4)) / tan(40), 70.4).mean,
+      6,
+    )
     expect(corridorDensity({ payload: {}, speed: 8, acrossM: 100, spacingM: 50 })).toBeNull()
   })
 })

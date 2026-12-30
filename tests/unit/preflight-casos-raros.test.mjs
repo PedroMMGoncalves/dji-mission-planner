@@ -84,7 +84,7 @@ describe('outros modos: os mesmos limites da área', () => {
       s: '0.81',
       min: '1.3',
       vmax: '5.6',
-      v: '8.6',
+      v: '8.62',
       pct: '50',
     })
     expect(pt('preflight.shutter', find(corredor, 'shutter').params)).toContain(

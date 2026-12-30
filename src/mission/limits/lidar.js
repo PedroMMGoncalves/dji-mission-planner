@@ -25,6 +25,12 @@ export const GAP_MIN_WIDTH_M = 1
 export const SWEEP_TOL_FRAC = 0.0075
 
 /**
+ * [fracção] Densidade mínima: o chão com menos linhas lado a lado que não conta, em fracção da
+ * área. São os bicos onde a área acaba, com uma só linha em qualquer missão de viés.
+ */
+export const FEWEST_LINES_FRAC = 0.05
+
+/**
  * [m²] Chão por varrer entre linhas que ainda não conta: um quadrado de 10 m.
  */
 export const GAP_MIN_AREA_M2 = 100
@@ -44,6 +50,15 @@ export const EDGE_GAP_MAX_FRAC = 0.001
  * fracção da área uma nota diz quanto fica: numa área pequena pode ser vários por cento.
  */
 export const EDGE_LEFT_NOTE_FRAC = 0.01
+
+/**
+ * [fracção] A partir daqui a orla por varrer já não são os bicos da área: avisa-se, também numa
+ * área pequena, onde o espaçamento²/2 a tolera.
+ */
+export const EDGE_LEFT_WARN_FRAC = 0.05
+
+/** [fracção] E a partir daqui bloqueia, como as falhas entre linhas. */
+export const EDGE_LEFT_BLOCK_FRAC = 0.2
 
 /**
  * [amostras] Tecto de amostras do relevo nos cortes: o custo é este, seja qual

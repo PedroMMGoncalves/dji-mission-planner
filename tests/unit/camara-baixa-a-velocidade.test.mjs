@@ -173,7 +173,7 @@ describe('quando nem a velocidade mínima chega', () => {
     expect(w.level).toBe('warn')
     for (const lang of ['pt', 'en']) {
       const texto = translate(lang, 'preflight.shutter-min', w.params)
-      expect(texto).toContain('1.0 m/s')
+      expect(texto).toContain('1 m/s')
       expect(texto).toContain(`${Math.round(m.pace.overlapPct)} %`)
       expect(texto).not.toMatch(/\{/)
     }

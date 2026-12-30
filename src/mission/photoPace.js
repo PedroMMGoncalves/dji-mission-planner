@@ -12,6 +12,7 @@
  * preciso. Lógica pura.
  */
 import { shortDistM } from '../utils/geo/distance.js'
+import { fileNumber } from '../utils/units.js'
 import { DEFAULT_MIN_TRIGGER_S } from './limits/exporting.js'
 
 /** O intervalo mínimo entre fotos de um payload (s). */
@@ -124,8 +125,8 @@ export const cameraPace = ({ payload, ...o }) =>
 export const paceText = (w) => ({
   s: w.actualS.toFixed(2),
   min: w.minS.toFixed(1),
-  vmax: w.maxSpeed.toFixed(1),
-  v: w.speed.toFixed(1),
+  vmax: String(fileNumber(w.maxSpeed)),
+  v: String(fileNumber(w.speed)),
   m: w.stepM.toFixed(1),
   pct: w.overlapPct == null ? '' : String(Math.round(w.overlapPct)),
 })
@@ -135,8 +136,8 @@ export const paceText = (w) => ({
  * @param {SpeedLowered} l
  */
 export const loweredText = (l) => ({
-  v: l.speed.toFixed(1),
-  asked: String(Math.round(l.asked * 100) / 100),
+  v: String(fileNumber(l.speed)),
+  asked: String(fileNumber(l.asked)),
   min: l.minS.toFixed(1),
 })
 

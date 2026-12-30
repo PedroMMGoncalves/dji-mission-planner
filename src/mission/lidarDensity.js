@@ -10,102 +10,136 @@ import {
   workingPrr,
 } from '../utils/geo.js'
 import { M_PER_DEG_LAT, metersPerDegLon } from '../utils/units.js'
+import { insideAt } from './lidarCoverage.js'
+import { FEWEST_LINES_FRAC, GAP_MIN_WIDTH_M } from './limits/lidar.js'
 
-/** @typedef {import('../utils/geo/sensor.js').LineRun} LineRun */
+/** @typedef {import('../utils/geo/sensor.js').Swept} Swept */
 /** @typedef {{w: number, from: number, to: number}} Row */
 
-/** Cortes em que se contam as linhas lado a lado de um grupo. */
-const STATIONS = 48
+/** Cortes em que se mede o que as faixas varrem dentro da área. */
+const STATIONS = 400
+
+/** Uma grelha nos seus cortes: o chão varrido, o da área, e o que tem cada número de linhas. */
+function sweptGrid(rows, areas, halfM, spacingM) {
+  const us = areas.flatMap(({ ring }) => ring.map((p) => p[0]))
+  const uMin = Math.min(...us)
+  const du = (Math.max(...us) - uMin) / STATIONS
+  /** @type {Array<Array<{w: number, part: number}>>} */
+  const cuts = Array.from({ length: STATIONS }, () => [])
+  for (const r of [...rows].sort((a, b) => a.w - b.w)) {
+    const [from, to] = [(r.from - uMin) / du, (r.to - uMin) / du]
+    for (let k = Math.max(0, Math.floor(from)); k < Math.min(STATIONS, to); k++)
+      cuts[k].push({ w: r.w, part: Math.min(to, k + 1) - Math.max(from, k) })
+  }
+  let areaM2 = 0
+  let sweptM2 = 0
+  /** @type {Map<number, number>} */
+  const ground = new Map()
+  cuts.forEach((lines, k) => {
+    for (const [a, b] of insideAt(areas, uMin + (k + 0.5) * du)) {
+      areaM2 += (b - a) * du
+      for (const { w, part } of lines)
+        sweptM2 += Math.max(0, Math.min(b, w + halfM) - Math.max(a, w - halfM)) * part * du
+      const n = abreast(
+        lines.filter((r) => r.part >= 0.5).map((r) => r.w),
+        [a, b],
+        halfM,
+        spacingM,
+      )
+      if (n > 0) ground.set(n, (ground.get(n) ?? 0) + (b - a) * du)
+    }
+  })
+  return { areaM2, sweptM2, lines: fewestAbreast(ground) }
+}
 
 /**
- * Os grupos de linhas vizinhas de uma grelha, com quantas vão lado a lado: as que distam até
- * um espaçamento e meio e correm ao lado, ou no seguimento, uma da outra. Duas áreas
- * afastadas são dois grupos. A menos de meio espaçamento é a mesma passagem (a nadir, a fiada
- * de amarração, os blocos que se sobrepõem na margem).
- * @param {Row[]} rows
- * @param {number} spacingM
- * @returns {LineRun[]}
+ * As linhas lado a lado num corte da área, de `a` a `b`. Mais estreito do que a faixa, não tem
+ * chão longe da orla: contam-se as que lá passam em todo o lado. A menos de meio espaçamento é a
+ * mesma passagem: a nadir, a fiada de amarração, os blocos que se sobrepõem na margem.
+ * @param {number[]} ws por ordem
  */
-function runsOf(rows, spacingM) {
-  rows.sort((a, b) => a.w - b.w)
-  const parent = rows.map((_, i) => i)
-  const root = (i) => {
-    while (parent[i] !== i) i = parent[i] = parent[parent[i]]
-    return i
-  }
-  for (let i = 0; i < rows.length; i++)
-    for (let j = i + 1; j < rows.length && rows[j].w - rows[i].w <= 1.5 * spacingM; j++)
-      if (rows[j].from <= rows[i].to + spacingM && rows[i].from <= rows[j].to + spacingM)
-        parent[root(j)] = root(i)
-  /** @type {Map<number, Row[]>} */
-  const groups = new Map()
-  rows.forEach((r, i) => groups.set(root(i), [...(groups.get(root(i)) ?? []), r]))
-  return [...groups.values()].map((group) => ({
-    lines: abreast(group, spacingM),
-    lengthM: group.reduce((s, r) => s + r.to - r.from, 0),
-  }))
+function abreast(ws, [a, b], halfM, spacingM) {
+  const rows = []
+  for (const w of ws) if (!rows.length || w - rows[rows.length - 1] > spacingM / 2) rows.push(w)
+  const own = rows.filter((w) => w >= a && w <= b).length
+  if (own === 0 || b - a > 2 * halfM) return own
+  return passesEverywhere(rows, [a, b], halfM)
 }
 
-/** As linhas lado a lado na maior parte do chão do grupo: a mediana, pesada pelas próprias. */
-function abreast(group, spacingM) {
-  const from = Math.min(...group.map((r) => r.from))
-  const step = (Math.max(...group.map((r) => r.to)) - from) / STATIONS
-  const counts = []
-  for (let k = 0; k < STATIONS; k++) {
-    const u = from + (k + 0.5) * step
-    let n = 0
-    let last = -Infinity
-    for (const r of group)
-      if (u >= r.from && u <= r.to && r.w - last > spacingM / 2) {
-        n += 1
-        last = r.w
-      }
-    if (n > 0) counts.push(n)
-  }
-  counts.sort((a, b) => a - b)
-  const half = counts.reduce((s, n) => s + n, 0) / 2
-  let sum = 0
-  return counts.find((n) => (sum += n) >= half) ?? 1
+/** Quantas das linhas `rows` varrem todo o corte de `a` a `b`: as do sítio que menos tem. */
+function passesEverywhere(rows, [a, b], halfM) {
+  const reachM = halfM + GAP_MIN_WIDTH_M / 2
+  const at = [a, b, ...rows.flatMap((w) => [w - reachM - 1e-6, w + reachM + 1e-6])]
+  const passes = at
+    .filter((x) => x >= a && x <= b)
+    .map((x) => rows.filter((w) => Math.abs(w - x) <= reachM).length)
+  return Math.max(1, Math.min(...passes))
 }
 
 /**
- * Os grupos de linhas de cada grelha de um plano de área, pela ordem das passagens
- * (lidarPasses): a primeira, a cruzada e a nadir, igual à primeira. null sem linhas.
+ * As linhas que vão lado a lado no sítio que menos tem: um braço ou uma tira de viés com uma só
+ * linha contam, o bico onde a área acaba (FEWEST_LINES_FRAC) não.
+ */
+function fewestAbreast(ground) {
+  const counts = [...ground.keys()].sort((a, b) => a - b)
+  let left = FEWEST_LINES_FRAC * [...ground.values()].reduce((s, m2) => s + m2, 0)
+  return counts.find((n) => (left -= ground.get(n)) < 0) ?? 1
+}
+
+/**
+ * O que as linhas de um plano varrem da área: quantas faixas passam em média em cada ponto dela
+ * (a soma de faixa ∩ área, a dividir pela área) e, por grelha, as linhas lado a lado onde são
+ * menos, pela ordem das passagens (lidarPasses): a primeira, a cruzada e a nadir, igual à
+ * primeira. Só conta o troço gravado (recordedTrimM). null sem linhas ou sem área.
  * @param {{lines?: number[][][]}|null|undefined} plan
- * @param {{params: any, spacingM: number}} o
- * @returns {LineRun[][]|null}
+ * @param {{params: any, spacingM: number, acrossM: number|null, trimM?: number,
+ *   areas?: Array<{ring: number[][], holes?: number[][][]|null}>|null}} o
+ * @returns {Swept|null}
  */
-export function lineRuns(plan, { params, spacingM }) {
-  if (!plan?.lines?.length || !(spacingM > 0)) return null
+export function sweptByPlan(plan, { params, spacingM, acrossM, areas, trimM = 0 }) {
+  if (!plan?.lines?.length || !areas?.length || !(spacingM > 0) || !(acrossM > 0)) return null
   const [lon0, lat0] = plan.lines[0][0]
   const kx = metersPerDegLon(lat0)
   const rad = ((params.angle ?? 0) * Math.PI) / 180
   const [sin, cos] = [Math.sin(rad), Math.cos(rad)]
+  // ao longo das linhas da primeira grelha, e na perpendicular
+  /** @param {number[]} p */
+  const toUW = ([lon, lat]) => {
+    const [x, y] = [(lon - lon0) * kx, (lat - lat0) * M_PER_DEG_LAT]
+    return [x * sin + y * cos, x * cos - y * sin]
+  }
   /** @type {Row[][]} */
   const grids = [[], []]
   for (const line of plan.lines) {
-    const [a, b] = [line[0], line[line.length - 1]].map(([lon, lat]) => {
-      const [x, y] = [(lon - lon0) * kx, (lat - lat0) * M_PER_DEG_LAT]
-      return [x * sin + y * cos, x * cos - y * sin]
-    })
+    const [a, b] = [toUW(line[0]), toUW(line[line.length - 1])]
     const cross = Math.abs(b[0] - a[0]) < Math.abs(b[1] - a[1]) ? 1 : 0
     const [u, w] = cross ? [1, 0] : [0, 1]
-    grids[cross].push({
-      w: (a[w] + b[w]) / 2,
-      from: Math.min(a[u], b[u]),
-      to: Math.max(a[u], b[u]),
-    })
+    const [from, to] = [Math.min(a[u], b[u]) + trimM, Math.max(a[u], b[u]) - trimM]
+    if (to > from) grids[cross].push({ w: (a[w] + b[w]) / 2, from, to })
   }
-  const [first, second] = grids.map((rows) => (rows.length ? runsOf(rows, spacingM) : null))
-  if (!first) return null
-  return [first, second ?? first, first].slice(0, lidarPasses(params))
+  const measured = grids.map((rows, cross) => {
+    if (!rows.length) return null
+    const own = (r) => r.map((p) => (cross ? toUW(p).reverse() : toUW(p)))
+    const zones = areas.map(({ ring, holes }) => ({
+      ring: own(ring),
+      holes: (holes ?? []).map(own),
+    }))
+    return sweptGrid(rows, zones, acrossM / 2, spacingM)
+  })
+  const [first, second] = measured
+  if (!first?.areaM2) return null
+  return {
+    mean: measured.reduce((s, g) => s + (g?.areaM2 ? g.sweptM2 / g.areaM2 : 0), 0),
+    lines: [first, second ?? first, first].slice(0, lidarPasses(params)).map((g) => g.lines),
+  }
 }
 
 /**
  * A densidade de uma missão de área; null sem LiDAR de taxa conhecida.
  * @param {{payload: any, speed: number, acrossM: number|null, spacingM: number, params: any,
- *   plan?: any, swathM?: number[]|null}} o `plan`: o que se voa (sem ele, linhas de sobra);
- *   `swathM`: as faixas medidas no relevo (lidarCoverage)
+ *   plan?: any, areas?: any[]|null, trimM?: number, swathM?: number[]|null}} o `plan`: o que se
+ *   voa, sobre `areas` e sem os `trimM` das pontas (sem eles, linhas de sobra); `swathM`: as
+ *   faixas medidas no relevo (lidarCoverage)
  */
 export function areaDensity({
   payload,
@@ -114,6 +148,8 @@ export function areaDensity({
   spacingM,
   params,
   plan = null,
+  areas = null,
+  trimM = 0,
   swathM = null,
 }) {
   const o = {
@@ -122,23 +158,39 @@ export function areaDensity({
     spacingM,
     passes: lidarPasses(params),
     minimumShare: payload?.minimumShare,
-    runs: lineRuns(plan, { params, spacingM }),
+    swept: sweptByPlan(plan, { params, spacingM, acrossM, areas, trimM }),
   }
   const nominal = lidarPointDensity({ ...o, swathM: acrossM })
   return nominal && lidarDensityOverTerrain(nominal, { ...o, swathM })
 }
 
 /**
+ * O mesmo num corredor: as passagens voadas (sem as que a curvatura tirou), cada uma com a parte
+ * da faixa que cai na largura do corredor.
+ */
+function sweptByCorridor({ offsets, droppedOffsets = [], coveredWidthM }, acrossM) {
+  const flown = offsets.filter((o) => !droppedOffsets.includes(o))
+  const [half, edge] = [acrossM / 2, coveredWidthM / 2]
+  const inside = (o) => Math.max(0, Math.min(edge, o + half) - Math.max(-edge, o - half))
+  return {
+    mean: flown.reduce((s, o) => s + inside(o), 0) / coveredWidthM,
+    // a berma conta: em toda a extensão do corredor, as tiras de fora levam menos faixas
+    lines: [passesEverywhere(flown, [-edge, edge], half)],
+  }
+}
+
+/**
  * A densidade de um corredor, com as passagens que ele tem (sem plano, passagens de sobra).
  * @param {{payload: any, speed: number|null, acrossM: number|null, spacingM: number,
- *   passCount?: number|null}} o
+ *   stats?: {offsets: number[], droppedOffsets?: number[], coveredWidthM: number}|null}} o
+ *   `stats`: as do plano (generateCorridorPlan)
  */
-export const corridorDensity = ({ payload, speed, acrossM, spacingM, passCount = null }) =>
+export const corridorDensity = ({ payload, speed, acrossM, spacingM, stats = null }) =>
   lidarPointDensity({
     prr: workingPrr(payload),
     speed,
     swathM: acrossM,
     spacingM,
     minimumShare: payload?.minimumShare,
-    runs: passCount > 0 ? [[{ lines: passCount, lengthM: 1 }]] : null,
+    swept: stats?.offsets?.length ? sweptByCorridor(stats, acrossM ?? 0) : null,
   })

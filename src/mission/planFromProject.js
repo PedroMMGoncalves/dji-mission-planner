@@ -35,6 +35,7 @@ import {
   resolveSensor,
   validateRing,
 } from '../utils/geo.js'
+import { plannedAreas, recordedTrimM } from './lidarCoverage.js'
 import { areaDensity } from './lidarDensity.js'
 import { computeZones } from './baseLayout.js'
 import { activeFixed } from './fixedFlights.js'
@@ -312,6 +313,8 @@ export function planMissionFromProject(
           spacingM,
           params,
           plan: planOk,
+          areas: plannedAreas({ ring: planRing, holes: planHoles, cells: activeCells }),
+          trimM: recordedTrimM(sensor, params),
         })
       : null
   return {

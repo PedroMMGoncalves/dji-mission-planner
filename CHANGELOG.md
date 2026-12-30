@@ -6,6 +6,23 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (números do LiDAR, do magnetómetro e das fichas)
+
+- **A densidade média do LiDAR é a que chega à área.** Contava as faixas como se coubessem inteiras lá
+  dentro: em 900 × 134 m dizia 521 pts/m² em vez de 391, e numa tira a 45° das linhas mais 72 %. A
+  mínima conta os braços e as tiras com uma só linha, e a densidade pretendida dá a que se pediu. O
+  corredor também: chegava a dizer mais 56 %.
+- **Área por varrer junto do limite**: avisa a partir de 5 % da área e bloqueia a partir de 20 %, com os
+  hectares e a percentagem. Uma tira de 400 × 30 m com 64 % por varrer dava «Pronto a exportar». O botão
+  propõe o que resolve com menos voos: uma margem, outra direcção das linhas ou menos espaçamento.
+- **Magnetómetro: o cartão recomenda o mesmo espaçamento máximo do aviso e do botão.**
+- **Ficha de campo: o rumo das linhas é o do levantamento**, e não o das linhas de controlo quando são
+  mais compridas.
+- **A altura e a velocidade aparecem com as casas que o KMZ leva**: 33.3 m já não passa a 33 m no
+  relatório, na ficha e na checklist, nem 7.25 m/s a 7.3, também na tabela das linhas (CSV).
+- **Sobreposição frontal abaixo de 60 %**: o cartão avisa também quando se escreve a sobreposição, e já
+  não o diz ao lado de «60 %».
+
 ### Corrigido (distância VLOS em todos os modos e avisos do magnetómetro)
 
 - **Todos os modos avisam quando um voo passa da distância VLOS**, com base e sem ela. A face e a órbita

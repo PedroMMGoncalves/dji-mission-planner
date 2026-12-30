@@ -12,10 +12,7 @@ import { Section } from '../ui/Section.jsx'
 import { Switch } from '../ui/Switch.jsx'
 import { Units } from '../ui/Units.jsx'
 import { FlightNotices, LineDirection, StateText, TerrainNotes } from './flightParts.jsx'
-import { drawerState, flightResult, photoStep } from './flightState.js'
-
-/** Abaixo desta sobreposição frontal, um intervalo escrito à mão leva um aviso (%). */
-const LOW_FRONT_PCT = 60
+import { drawerState, flightResult, lowFrontOverlap } from './flightState.js'
 
 /**
  * Voltar de um valor escrito à mão à sobreposição.
@@ -147,7 +144,7 @@ export default function FlightCard({
   const manualSide = params.spacingMode === 'manual'
   const manualFront = !isLidar && params.intervalMode === 'manual'
   const timed = params.triggerMode === 'time'
-  const frontPct = manualFront && pace ? photoStep(pace, { params, steps }).minPct : null
+  const lowFront = !isLidar && lowFrontOverlap(pace, { params, steps })
   // «Voltar à sobreposição» desaparece ao carregar: o foco passa ao campo que volta, que só
   // existe depois, e não se tira a quem entretanto o tenha
   const frontRef = useRef(/** @type {HTMLInputElement|null} */ (null))
@@ -276,7 +273,7 @@ export default function FlightCard({
           <Units>{result}</Units>
         </p>
       )}
-      {frontPct != null && frontPct < LOW_FRONT_PCT && (
+      {lowFront && (
         <p className="text-xs leading-relaxed text-amber-300" data-testid="interval-overlap-low">
           {t('cp.flight.intervalOverlapLow')}
         </p>

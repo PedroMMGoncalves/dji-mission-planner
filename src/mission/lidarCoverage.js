@@ -21,6 +21,8 @@ import {
   GAP_MIN_WIDTH_M,
   GAP_MIN_AREA_M2,
   EDGE_GAP_MAX_FRAC,
+  EDGE_LEFT_BLOCK_FRAC,
+  EDGE_LEFT_WARN_FRAC,
   LIDAR_MAX_SAMPLES,
   SAME_ROW_M,
   END_SLACK_M,
@@ -54,6 +56,7 @@ export {
  * @property {number} edgeM2 chão por varrer na orla
  * @property {boolean} gap fica chão por varrer acima da tolerância
  * @property {boolean} inner e fica entre linhas, não só na orla
+ * @property {boolean} edgeLow a orla por varrer tolera-se, mas é uma parte grande da área
  * @property {boolean} low a sobreposição desce do mínimo
  * @property {{widthM: number, aglM: number|null, at: number[]}|null} gapAt a falha mais larga (entre
  *   linhas, se as há)
@@ -163,6 +166,21 @@ function minus(list, cuts) {
   }
   return out
 }
+
+/**
+ * Os intervalos de w em que o corte u está dentro das áreas, sem os buracos.
+ * @param {Array<{ring: number[][], holes: number[][][]}>} areas já no referencial das linhas
+ * @param {number} u
+ */
+export const insideAt = (areas, u) =>
+  merged(
+    areas.flatMap(({ ring, holes }) => {
+      const own = ringIntervals(ring, u)
+      if (own.length === 0 || holes.length === 0) return own
+      return minus(own, merged(holes.flatMap((h) => ringIntervals(h, u))))
+    }),
+    0.5,
+  )
 
 /**
  * Até onde chega um dos lados da faixa de uma linha à altura `z`: a distância
@@ -309,14 +327,7 @@ export function lidarCoverage({
   let swathN = 0
   for (let s = 0; s < stations; s++) {
     const u = uMin + (s + 0.5) * du
-    const inside = merged(
-      polys.flatMap(({ ring, holes }) => {
-        const own = ringIntervals(ring, u)
-        if (own.length === 0 || holes.length === 0) return own
-        return minus(own, merged(holes.flatMap((h) => ringIntervals(h, u))))
-      }),
-      0.5,
-    )
+    const inside = insideAt(polys, u)
     if (inside.length === 0) continue
 
     // as cotas do corte, lidas uma só vez e só onde fazem falta
@@ -422,7 +433,10 @@ export function lidarCoverage({
   // maior do que a faixa, o que falta na orla é uma tira inteira, como entre linhas
   const apart = swathN > 0 && spacingM > swathSum / swathN + GAP_MIN_WIDTH_M
   const corners = apart ? GAP_MIN_AREA_M2 : spacingM ** 2 / 2
-  const gap = inner || edgeM2 > Math.max(corners, EDGE_GAP_MAX_FRAC * areaM2)
+  const gap =
+    inner ||
+    edgeM2 > Math.max(corners, EDGE_GAP_MAX_FRAC * areaM2) ||
+    edgeM2 >= EDGE_LEFT_BLOCK_FRAC * areaM2
   return {
     worst,
     needM: Number.isFinite(needM) ? needM : null,
@@ -431,6 +445,7 @@ export function lidarCoverage({
     edgeM2,
     gap,
     inner,
+    edgeLow: !gap && edgeM2 >= EDGE_LEFT_WARN_FRAC * areaM2,
     low: !gap && Boolean(worst && worst.pct < minOverlapPct),
     gapAt: (inner ? widest.inner : null) ?? widest.edge,
     swathM: swathMax > 0 ? [swathMin, swathMax] : null,
@@ -498,6 +513,17 @@ export function flownTracks({
   return trimM > 0 ? tracks.map((l) => trimmed(l, trimM)).filter(Boolean) : tracks
 }
 
+/** As pontas das linhas em que a nuvem não se grava: a L3 com a calibração do IMU só grava entre
+ * o início e o fim úteis. */
+export const recordedTrimM = (sensor, params) =>
+  params.pcCoreMarks && sensor.pointCloud?.imuCalibration !== false
+    ? Math.max(0, params.overshoot || 0)
+    : 0
+
+/** As áreas que se planearam: as células activas, ou a área, com os buracos. */
+export const plannedAreas = ({ ring, holes = null, cells = null }) =>
+  ring ? (cells?.length ? cells : [ring]).map((r) => ({ ring: r, holes: holes ?? [] })) : []
+
 /**
  * A cobertura de uma missão de área com LiDAR; null com outro sensor, ou sem
  * relevo sobre a rota (fica como estava).
@@ -523,9 +549,6 @@ export function areaLidarCoverage({
 }) {
   if (sensor?.type !== 'lidar' || !plan?.lines?.length || !ring) return null
   if (typeof terrain?.elevationAt !== 'function') return null
-  // a L3 com a calibração do IMU só grava entre o início e o fim úteis
-  const coreOnly = Boolean(params.pcCoreMarks && sensor.pointCloud?.imuCalibration !== false)
-  const zones = holes ?? []
   const measured = lidarCoverage({
     tracks: flownTracks({
       plan,
@@ -534,9 +557,9 @@ export function areaLidarCoverage({
       refElev,
       altitudeM: params.altitude,
       terrainResult,
-      trimM: coreOnly ? Math.max(0, params.overshoot || 0) : 0,
+      trimM: recordedTrimM(sensor, params),
     }),
-    areas: (cells?.length ? cells : [ring]).map((r) => ({ ring: r, holes: zones })),
+    areas: plannedAreas({ ring, holes, cells }),
     angleDeg: params.angle,
     spacingM,
     tanHalf: computeFootprint(sensor, 1).across / 2,

@@ -47,9 +47,9 @@ describe('intervalos «a–b»', () => {
 
   test('as alturas de um voo: um só valor quando iguais, e «a» quando desce abaixo de zero', () => {
     expect(heightRange(t, 150, 150)).toBe('150')
-    expect(heightRange(t, 150, 183.6)).toBe('150–184')
+    expect(heightRange(t, 150, 183.6)).toBe('150–183.6')
     expect(heightRange(t, -5, 109)).toBe('−5 a 109')
-    expect(heightRange(t, -0.3, 109)).toBe('0–109')
+    expect(heightRange(t, -0.3, 109)).toBe('−0.3 a 109')
     expect(heightRange(t, -12, -12)).toBe('−12')
   })
 

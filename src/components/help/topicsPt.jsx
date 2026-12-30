@@ -1296,8 +1296,10 @@ export function topicsPt({ onShowDisclaimer, t }) {
           <p>
             <strong>LiDAR sobre o relevo</strong> — onde o terreno sobe a faixa estreita. O
             preflight bloqueia quando fica chão por varrer e avisa abaixo de 20 % de sobreposição
-            lateral no pior ponto; os botões seguem o terreno ou apertam as linhas. No corredor isto
-            não se verifica.
+            lateral no pior ponto; os botões seguem o terreno ou apertam as linhas. No limite da
+            área avisa a partir de 5 % por varrer e bloqueia a partir de 20 %, e o botão propõe uma
+            margem, outra direcção das linhas ou menos espaçamento. No corredor isto não se
+            verifica.
           </p>
         </>
       ),

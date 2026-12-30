@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useT } from '../i18n.jsx'
 import { rangeText } from '../i18n/format.js'
 import { proposalCost } from '../mission/lidarProposal.js'
+import { fileNumber } from '../utils/units.js'
 import NumberInput from './NumberInput.jsx'
 import { Button } from './ui/Button.jsx'
 import { Field, fieldInput } from './ui/Field.jsx'
@@ -87,7 +88,7 @@ export default function LidarDensity({ lidar, acrossM, hasArea }) {
             {p.error
               ? t(`lidar.error.${p.error}`, { cap: p.capM ?? '', max: p.maxDensity ?? '' })
               : t(p.same ? 'lidar.same' : 'lidar.proposal', {
-                  v: p.speed.toFixed(1),
+                  v: fileNumber(p.speed),
                   s: p.spacingM.toFixed(1),
                   pct: Math.round(100 * (1 - p.spacingM / acrossM)),
                   d: Math.round(p.density),
@@ -102,7 +103,7 @@ export default function LidarDensity({ lidar, acrossM, hasArea }) {
           </Units>
           {p.limit && (
             <Units>
-              {` ${t(`lidar.limit.${p.limit}`, { w: asked.wanted, v: p.speed.toFixed(1) })}`}
+              {` ${t(`lidar.limit.${p.limit}`, { w: asked.wanted, v: fileNumber(p.speed) })}`}
             </Units>
           )}
           {p.faster && (
@@ -112,7 +113,7 @@ export default function LidarDensity({ lidar, acrossM, hasArea }) {
                 {t('lidar.faster', {
                   khz: p.faster.khz,
                   cap: p.faster.capM,
-                  v: p.faster.speed.toFixed(1),
+                  v: fileNumber(p.faster.speed),
                   s: p.faster.spacingM.toFixed(1),
                 })}
               </Units>
