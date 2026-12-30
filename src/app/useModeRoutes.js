@@ -5,6 +5,7 @@ import { useBaseViewsheds } from '../hooks/useBaseViewsheds.js'
 import { useMissionOps } from '../hooks/useMissionOps.js'
 import { useLidarPlanning } from '../hooks/useLidarPlanning.js'
 import { useBlockSlack } from '../hooks/useBlockSlack.js'
+import { useFlightLinks } from '../hooks/useFlightLinks.js'
 import { useAreaMission } from '../hooks/useAreaMission.js'
 import { useCorridorRoute } from '../hooks/useCorridorMission.js'
 import { useCircularMission } from '../hooks/useCircularMission.js'
@@ -82,6 +83,7 @@ export function useModeRoutes({
   // LiDAR sobre o relevo: a cobertura, a densidade e as propostas
   const lidar = useLidarPlanning({ hw, areaParams, geom, terrainState, area, bases, guard })
   const slack = useBlockSlack({ hw, areaParams, geom, terrainState, area, basesState })
+  const links = useFlightLinks({ hw, areaParams, geom, terrainState, area, basesState, guard })
 
   /* --------------- Modo circular (circlegrammetry) -------------------- */
   // Sobre o mesmo poligono da area: herda o relevo, a cota de referencia e
@@ -192,6 +194,7 @@ export function useModeRoutes({
     area,
     lidar,
     slack,
+    links,
     circular,
     ops,
     viewshedState,

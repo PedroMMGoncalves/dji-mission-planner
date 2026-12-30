@@ -32,6 +32,16 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   separa da sua unidade e os «?» não ficam por cima uns dos outros. Com o teclado, o foco passa ao
   campo que o botão mudou, e o leitor de ecrã diz o que foi alterado na gaveta.
 
+### Corrigido (alturas sem bases e voos do magnetómetro por ligar)
+
+- **Sem bases marcadas, a cota de referência só conta o chão debaixo dos voos.** Contava também as
+  ligações entre o fim de um voo e o princípio do seguinte, que ninguém voa: um vale ali mudava a altura
+  de todos, e ligar as «Linhas nos dois sentidos» num voo podia mudar a dos outros. Muda
+  só as missões divididas, sem bases e a seguir o terreno, em que o ponto mais baixo estava numa dessas ligações.
+- **O aviso de voos por ligar deixa de mandar activar o que já está activo.** Com a sobreposição e as
+  linhas de controlo ligadas, o botão propõe as linhas de controlo que ligam todos os voos ou, se
+  nenhumas chegarem, outra direcção das linhas, com o tempo de voo que isso custa.
+
 ### Corrigido (densidade mínima do LiDAR)
 
 - **A densidade mínima conta o modo de varrimento e as faixas que passam em todo o lado.** Supunha os

@@ -337,6 +337,8 @@ export const PREFLIGHT_ACTIONS = {
   'mag-control-few': open('magDesign'),
   'mag-flight-no-control': open('split'),
   'mag-flights-unlinked': open('magDesign'),
+  // o que os liga, verificado com o plano (linkFlights); sem nada que resolva, a direcção e o contorno
+  'mag-flights-unlinked-active': { do: 'link-flights', else: 'flight' },
   'mag-flights-unlinked-cells': { do: 'split-battery', else: 'split' },
   'mag-flights-unlinked-kept': { do: 'split-battery', else: 'split' },
   'mag-flights-unlinked-area': open('magDesign'),
@@ -418,7 +420,7 @@ export function resolvePlace(name, missionMode) {
  * @param {{code: string, params?: any}} item
  * @param {{missionMode: string, canFollowTerrain?: boolean, canSplitBattery?: boolean,
  *   canTightenLines?: boolean, canBlockSlack?: boolean, canUseSpacing?: boolean,
- *   canProposeBases?: boolean}} c
+ *   canProposeBases?: boolean, canLinkFlights?: boolean}} c
  * @returns {PreflightAction|null}
  */
 export function preflightAction(item, c) {
@@ -442,6 +444,7 @@ export function preflightActionsFor(
     canBlockSlack,
     canUseSpacing,
     canProposeBases,
+    canLinkFlights,
   },
 ) {
   const rule = PREFLIGHT_ACTIONS[item.code]
@@ -464,6 +467,7 @@ export function preflightActionsFor(
     'block-slack': Boolean(canBlockSlack),
     'use-spacing': Boolean(canUseSpacing),
     'propose-bases': Boolean(canProposeBases),
+    'link-flights': Boolean(canLinkFlights),
     'set-wpml': WPML_VERSIONS.includes(version),
   }
   const can = [rule.do, ...(rule.also ?? [])].filter((d) => possible[d] !== false)

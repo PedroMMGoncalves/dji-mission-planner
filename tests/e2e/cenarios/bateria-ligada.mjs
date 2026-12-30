@@ -194,3 +194,56 @@ scenario('bateria-ligada-projecto-antigo', async () => {
   check('projecto antigo: sem erros', errors.length === 0, errors.join(' | '))
   await page.close()
 })
+
+// Uma faixa estreita, com as linhas em diagonal: as linhas de controlo estão activas e não chegam
+scenario('bateria-ligada-area-estreita', async () => {
+  const faixa = [
+    [600, 600],
+    [2100, 900],
+    [2080, 990],
+    [580, 690],
+  ].map((p) => toLL(...p))
+  const { page, errors } = await comProjecto(
+    { area: fx.rect, dem: false },
+    {
+      drone: { aircraftId: 'M400', payloadId: 'R3' },
+      ring: faixa,
+      params: {
+        ...{ altitude: 40, manualSpacing: 30, speed: 8, angle: 45, magCalibration: false },
+        ...{ magControlEvery: 5, magOverlapLines: 1 },
+      },
+      battery: { usefulMin: 18 },
+      split: { mode: 'battery' },
+      terrainFollow: { enabled: true, tolerance: 5 },
+    },
+  )
+  await exportReady(page)
+  await page.getByTestId('preflight-pill').click()
+  const lista = page.getByTestId('preflight-list')
+  await lista.waitFor({ state: 'visible', timeout: 5000 })
+  const aviso = lista.locator('[data-code="mag-flights-unlinked-active"]')
+  await aviso.waitFor({ timeout: 10000 })
+  const texto = (await aviso.innerText()).replace(/\s+/g, ' ')
+  const botao = aviso.getByRole('button', { name: /^Linhas de controlo a cada \d espaçamentos/ })
+  const rotulo = await botao.innerText()
+  await page.screenshot({ path: join(OUT, 'bateria-ligada-estreita.png') })
+  await botao.click()
+  await aviso.waitFor({ state: 'detached', timeout: 10000 })
+  await exportReady(page)
+  const { params } = await savedProject(page)
+  check(
+    'área estreita: o aviso não manda activar o que está activo, e o botão liga os voos',
+    !/Active /.test(texto) &&
+      rotulo.includes(`a cada ${params.magControlEvery} espaçamentos`) &&
+      params.magControlEvery < 5 &&
+      (await lista.locator('[data-code^="mag-flights-unlinked"]').count()) === 0,
+    `${rotulo}: ${params.magControlEvery}`,
+  )
+  await undo(page)
+  check(
+    'área estreita: o Ctrl+Z repõe as linhas de controlo de antes',
+    (await savedProject(page)).params.magControlEvery === 5,
+  )
+  check('área estreita: sem erros', errors.length === 0, errors.join(' | '))
+  await page.close()
+})

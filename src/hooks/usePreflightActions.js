@@ -16,6 +16,8 @@ export function usePreflightActions({
   lidar,
   // a folga por voo que faz os blocos caber na bateria (useBlockSlack)
   slack,
+  // o que liga os voos do magnetómetro (useFlightLinks)
+  links,
   // o espaçamento que o objectivo do magnetómetro pede (usePreflightChanges)
   spacing,
   // «Propor bases», como no cartão delas (useBaseActions)
@@ -112,6 +114,26 @@ export function usePreflightActions({
       case 'divide-again':
         // pergunta antes pelos voos feitos que se perdem, como no cartão da divisão
         return { label: t('cp.split.linkFlights'), onClick: geom.linkFlights }
+      case 'link-flights': {
+        const p = links.find()
+        const time =
+          p.timePct > 0
+            ? t('preflight.act.linkTime', { pct: p.timePct })
+            : t('preflight.act.linkNoTime')
+        const what =
+          p.angle != null
+            ? t('preflight.act.linkAngle', { deg: p.angle })
+            : [
+                p.patch.magControlEvery && t('preflight.act.linkControl', { n: p.every }),
+                p.corners && t('preflight.act.linkCorners'),
+              ]
+                .filter(Boolean)
+                .join(t('preflight.act.linkAnd'))
+        return {
+          label: `${what[0].toUpperCase()}${what.slice(1)} (${time})`,
+          onClick: () => links.apply(p.patch),
+        }
+      }
       case 'restore-cells':
         return { label: t('preflight.act.restoreCells'), onClick: geom.restoreAllTiles }
       case 'split-battery':
@@ -168,7 +190,9 @@ export function usePreflightActions({
         }
       : /^battery-block/.test(item.code) && missionMode === 'area'
         ? { ...context, canBlockSlack: Boolean(slack()) }
-        : context
+        : item.code === 'mag-flights-unlinked-active'
+          ? { ...context, canLinkFlights: Boolean(links.find()) }
+          : context
     return preflightActionsFor(item, c).map(button).filter(Boolean)
   }
 }

@@ -2027,7 +2027,8 @@ ignoradas) — a protecção lateral que §9 descreve para o corredor vale para
 todas as faixas (M2-T11: §5 só falava do eixo) — e a referência = base
 marcada com relevo, senão a cota **mínima** do
 relevo debaixo da rota (`src/mission/reference.js`), a mesma cota que o
-perfil, o 3D e a folga ao solo usam. Na missão de área com bases (secção
+perfil, o 3D e a folga ao solo usam. Com vários voos sem base, conta-se a rota de cada
+um: a ligação do fim de um ao princípio do seguinte não se voa. Na missão de área com bases (secção
 4.1) a referência é a cota mínima da ZONA: numa rota única, a da base de
 referência; com blocos, a da base de CADA bloco — o bloco é recalculado
 com a sua cota (os mesmos pontos: cada troço é amostrado por si e a
@@ -4167,7 +4168,14 @@ faixa ao longo das linhas e as linhas que cabem numa bateria.
   entra, o aviso é outro, ver adiante). Antes, a faixa de
   depois repetia uma linha da outra, que podia estar a centenas de metros
   (até 812 m para fora do bloco, numa área em U): cada voo fica no seu
-  bloco, mesmo à custa da ligação.
+  bloco, mesmo à custa da ligação. Com a sobreposição e o controlo já activos o aviso é
+  `mag-flights-unlinked-active`, e o botão propõe o que liga os voos (`linkFlights`,
+  `src/mission/linkFlights.js`): linhas de controlo mais apertadas, com ou sem os troços dos
+  cantos, ou, onde nenhuma chega, a direcção óptima ou a perpendicular, nunca a menos de 60° das
+  estruturas quando estão indicadas. Cada proposta planeia-se antes de se mostrar, até 1500 linhas.
+  Em 1329 missões ao acaso (7 formas, rectangulares, côncavas e estreitas), 168 ficavam por ligar: o controlo resolve 120, a
+  direcção 47 e nada resolve 1. O tempo de voo sobe 10 % na mediana e até 101 %. Mais linhas de
+  sobreposição não resolveram nenhuma de 60.
 - *Onde a sobreposição entre voos não entra* (`overlapUnused`). Só há linhas
   repetidas por «Linhas», «Bateria» e «Blocos». Nas outras divisões o campo fica desactivado, com a
   razão, e o aviso diz o que ali resolve. Medido em 1200 × 1200 m, linhas a 25 m, com e sem
@@ -4651,6 +4659,9 @@ Linhas de controlo, blocos e alturas do levantamento magnético; zonas a não so
 | `MIN_BLOCK_LENGTH_M` | 50 | m | comprimento automático mais pequeno de um bloco |
 | `LANE_GAP_K` | 1,6 | espaçamentos | vão entre linhas a partir do qual falta uma |
 | `MAX_CHECKED_LINES` | 8000 | linhas | até aqui verificam-se os cruzamentos e a ligação entre voos |
+| `LINK_CONTROL_STEPS` | 0,8 / 0,6 / 0,4 | fracções | intervalos do controlo que se experimentam para ligar voos |
+| `LINK_MAX_LINES` | 1500 | linhas | até aqui procura-se o que liga os voos |
+| `MIN_STRIKE_ANGLE_DEG` | 60 | ° | ângulo entre as linhas e as estruturas (aviso abaixo) |
 | `NO_FLY_DEFAULT_MARGIN_M` | 10 | m | distância a uma zona a não sobrevoar, por omissão |
 | `NO_FLY_MARGIN_LIMITS_M` | 1 a 500 | m | distância a uma zona a não sobrevoar que se aceita |
 | `OUTER_K` | 1,3 | margens | contorno de uma zona e extremos das linhas |
