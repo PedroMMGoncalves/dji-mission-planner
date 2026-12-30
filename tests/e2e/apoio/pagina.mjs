@@ -150,6 +150,15 @@ async function vigiarPagina(page, c) {
   await page.exposeBinding('__paginaRola', (_, texto) => {
     c.rola ??= texto
   })
+  // o que a política de conteúdo do site recusa (scripts/csp.mjs) partia no site a sério
+  await page.exposeBinding('__cspRecusou', (_, texto) => {
+    c.csp ??= texto
+  })
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) =>
+      window.__cspRecusou(`${e.effectiveDirective}: ${e.blockedURI.slice(0, 120)}`),
+    )
+  })
   await page.addInitScript(() => {
     const ver = () => {
       const d = document.scrollingElement

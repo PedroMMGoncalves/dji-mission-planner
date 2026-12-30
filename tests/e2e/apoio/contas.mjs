@@ -74,5 +74,9 @@ export async function correr({ nome, fn }, browser, escreve) {
     c.fails += 1
     escreve(`FAIL  ${nome}: a página ficou a poder rolar  [${c.rola}]`)
   }
+  if (c.csp) {
+    c.fails += 1
+    escreve(`FAIL  ${nome}: a página carregou o que a CSP não deixa (scripts/csp.mjs)  [${c.csp}]`)
+  }
   return { nome, passes: c.passes, fails: c.fails, s: (performance.now() - t0) / 1000 }
 }
