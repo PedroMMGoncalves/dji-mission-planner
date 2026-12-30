@@ -42,6 +42,7 @@ const NO_FILE_LOG = {
  * @param {() => void} args.onLoaded chamado quando um projecto com área foi carregado
  * @param {any} [args.fileLog] a checklist do ficheiro que se abre (useFileChecklist)
  * @param {(key: string, vars?: object) => string} args.t
+ * @param {() => void} [args.beforeExport] antes de guardar o ficheiro (useProject)
  */
 export function useProjectSession({
   values,
@@ -50,6 +51,7 @@ export function useProjectSession({
   onLoaded,
   fileLog = NO_FILE_LOG,
   t,
+  beforeExport,
 }) {
   const {
     missionName,
@@ -365,6 +367,7 @@ export function useProjectSession({
     hydrated,
   } = useProject({
     state: projectState,
+    beforeExport,
     missionName,
     applyNormalized,
     onLoaded,

@@ -111,11 +111,16 @@ scenario('ficheiro-com-registo', async () => {
   await page.waitForTimeout(700)
   const antes = await cabecalho()
   await marcarVoos(page, 1)
-  await page.waitForTimeout(700)
+  // enquanto grava diz outra coisa, e com a máquina ocupada demora
+  let depois = await cabecalho()
+  for (let i = 0; i < 50 && !/só no browser/.test(depois); i++) {
+    await page.waitForTimeout(100)
+    depois = await cabecalho()
+  }
   check(
     'mais um voo feito: o cabeçalho passa de «em ficheiro» a «só no browser»',
-    /em ficheiro/.test(antes) && /só no browser/.test(await cabecalho()),
-    `${antes} | ${await cabecalho()}`,
+    /em ficheiro/.test(antes) && /só no browser/.test(depois),
+    `${antes} | ${depois}`,
   )
   // «Abrir projecto» diz o mesmo que o cabeçalho: pergunta, e cancelar deixa ficar
   await page.keyboard.press('Escape')

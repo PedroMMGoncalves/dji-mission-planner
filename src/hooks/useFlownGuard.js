@@ -121,6 +121,7 @@ export function useFlownGuard() {
   const relief = useRef(false)
   // quem acompanha a conta depois de cada mudança (useFlownMarks)
   const listener = useRef(/** @type {((c: Counter|null) => void)|null} */ (null))
+  const lookNow = useRef(/** @type {(() => void)|null} */ (null))
 
   // o campo que está a dar a mudança (`from`), e se ainda se está a escrever nele
   const gesture = useRef({
@@ -395,6 +396,11 @@ export function useFlownGuard() {
       busy: () => Boolean(open.current || watched.current),
       follow: (/** @type {((c: Counter|null) => void)|null} */ f) => {
         listener.current = f
+      },
+      /** Vê já que voos contam, sem esperar pelo fim do gesto: antes de guardar o ficheiro. */
+      now: () => lookNow.current?.(),
+      onNow: (/** @type {(() => void)|null} */ f) => {
+        lookNow.current = f
       },
       /** Fixa os voos feitos, e di-lo. */
       fix: (/** @type {import('../mission/fixedFlights.js').FixedFlights} */ fixed) => {

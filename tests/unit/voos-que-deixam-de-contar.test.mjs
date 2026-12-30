@@ -299,6 +299,13 @@ describe('a Configuração mudada com outra missão aberta', () => {
     expect(s.area.fixed.flights).toHaveLength(n)
   })
 
+  test('guardar logo a seguir a marcar: a lista já leva o voo', async () => {
+    await modos('L3', 'battery')
+    await s.registar(s.day.log.plan.map((f) => ({ n: f.label, fim: '10:30', bloco: f.bloco })))
+    await s.act(() => s.flown.marks.now())
+    expect(s.flownMarks.flights).toHaveLength(contam())
+  })
+
   test('os outros dizem-se, com o valor que mudou e o botão que o repõe', async () => {
     await modos('L3', 'battery')
     const n = await marcarArea()
