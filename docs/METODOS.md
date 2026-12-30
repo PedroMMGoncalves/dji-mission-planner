@@ -3226,6 +3226,12 @@ de referência, e o intervalo das fotos calcula-se como o dele.
   dizem quantas são na missão (`midLineCalibrations`). Nas rotas que seguem um modelo do terreno,
   partidas em muitos waypoints, o Pilot 2 não calibra a meio (linhas até
   277 s): aqui também não, quando o relevo parte a linha.
+- **No mapa e em 3D.** Cada calibração vê-se no waypoint que leva a acção, com um círculo a
+  tracejado no raio dela (30 m, à escala; `pointCloudMarks`, `src/mission/imuMarks.js`). O nome do
+  voo fica à vista onde não tapa as linhas nem os rótulos dos voos (`labelRoom`), e aparece ao
+  passar ou tocar em qualquer ponto.
+  Não se desenha para que lado a aeronave parte: o ficheiro leva o ponto, a distância e as vezes,
+  e o significado de `calibrationHeading` não está documentado. Está por ver em voo.
 - **Só na área.** No corredor e na inspecção não há início e fim de linhas
   onde mandar gravar: o preflight bloqueia e a fronteira recusa
   (`pointcloud-no-lines`), até haver uma rota do Pilot 2 com a L3 num

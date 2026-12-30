@@ -6,6 +6,11 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Adicionado (calibração do IMU no mapa)
+
+- **O mapa e a vista 3D mostram onde a L3 calibra o IMU**, voo a voo: no início, no fim e a meio das
+  linhas longas. O ficheiro não muda.
+
 ### Corrigido (números do LiDAR, do magnetómetro e das fichas)
 
 - **A densidade média do LiDAR é a que chega à área.** Contava as faixas como se coubessem inteiras lá

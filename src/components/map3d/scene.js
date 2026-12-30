@@ -35,6 +35,9 @@ function hypsoColor(t, out) {
   return out
 }
 
+/** Com mais marcas do IMU do que isto, a cena mostra-as sem nome. */
+const MAX_IMU_NAMES = 60
+
 /** Etiqueta de texto simples (canvas → Sprite). */
 function makeLabelSprite(text, worldHeight, color = '#facc15', ground = 'rgba(2, 6, 23, 0.72)') {
   const canvas = document.createElement('canvas')
@@ -100,6 +103,7 @@ export function buildScene({
     bases3d,
     zones3d,
     calibration,
+    imu = [],
     gcps,
     photos,
   } = propsRef.current
@@ -121,6 +125,7 @@ export function buildScene({
       ...(Array.isArray(bases3d) ? bases3d.map((b) => b?.point) : []),
       ...(Array.isArray(gcps) ? gcps.map((g) => g?.point) : []),
       ...(calibration?.legs.flat() ?? []),
+      ...imu.map((m) => m.center),
     ]),
     full,
   )
@@ -673,6 +678,37 @@ export function buildScene({
         lift: unit * 10,
       })
     }
+  }
+
+  // onde a L3 calibra o IMU: um disco no ponto e um anel no raio que ela não passa, à altura
+  // da rota; de muitos voos, sem os nomes
+  const imuMat = track(
+    new THREE.MeshBasicMaterial({
+      ...{ color: CALIBRATION_COLOR, side: THREE.DoubleSide },
+      ...{ depthTest: false, transparent: true, opacity: 0.95 },
+    }),
+  )
+  for (const m of imu) {
+    const [x, y] = toLocal(m.center)
+    const groundZ = Number.isFinite(m.heightM) ? ref + m.heightM : elevAt(...m.center)
+    const place = (obj, lift, order) => {
+      obj.position.set(x, y, 0)
+      obj.renderOrder = order
+      layer3d.imu.add(obj)
+      groundObjects.push({ obj, groundZ, lift })
+    }
+    const w = unit * 0.35
+    const ring3d = track(new THREE.RingGeometry(Math.max(m.radiusM - w, 0), m.radiusM, 48))
+    place(new THREE.Mesh(ring3d, imuMat), 0, 7)
+    place(new THREE.Mesh(track(new THREE.CircleGeometry(unit * 0.8, 20)), imuMat), 0, 7)
+    const sprite =
+      m.name && imu.length <= MAX_IMU_NAMES
+        ? makeLabelSprite(m.name, unit * 2.6, '#0a0f1c', '#ffffff')
+        : null
+    if (!sprite) continue
+    place(sprite, unit * 5, 11)
+    track(sprite.material.map)
+    track(sprite.material)
   }
 
   if (Array.isArray(gcps) && gcps.length > 0) {

@@ -557,6 +557,13 @@ input[type='range'] {
   border-style: dashed;
 }
 
+/* o nome de uma calibração do IMU: a distância ao ponto vem de drawImu.js */
+.imu-label span {
+  padding: 0 5px;
+  border-width: 1.5px;
+  font-size: 11px;
+}
+
 /* rótulo de cada voo de um corredor partido, no início do voo */
 .corridor-flight-label span {
   display: inline-block;

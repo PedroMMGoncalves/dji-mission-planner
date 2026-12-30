@@ -387,6 +387,7 @@ export default function MapPane({
           plan={missionMode === 'circular' ? null : planOk}
           blocks={missionMode === 'circular' ? null : blocks}
           calibration={missionMode === 'circular' ? null : area.calibrationMark}
+          imu={missionMode === 'circular' ? null : area.imuMarks}
           gridCells={gridCells}
           tiles={tiles}
           disabledTiles={disabledTiles}

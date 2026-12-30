@@ -103,6 +103,21 @@ function Swatch({ item }) {
         )}
       </Box>
     )
+  if (kind === 'imu')
+    return (
+      <Box>
+        <circle
+          cx="15"
+          cy="11"
+          r="8.5"
+          fill="none"
+          stroke={color}
+          strokeWidth="2"
+          strokeDasharray="4 3"
+        />
+        <circle cx="15" cy="11" r="3.5" fill={color} stroke="#ffffff" strokeWidth="1.5" />
+      </Box>
+    )
   if (kind === 'done')
     return (
       <Box>

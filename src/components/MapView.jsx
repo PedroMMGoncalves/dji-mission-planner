@@ -20,7 +20,9 @@ import { addDraftMeasures } from './map/drawMeasures.js'
 import { addRuler } from './map/drawRuler.js'
 import { offerSnap } from './map/drawSnap.js'
 import { calibrationName } from '../mission/calibrationMark.js'
+import { imuDesc } from '../mission/imuMarks.js'
 import { drawCalibration } from './map/drawCalibration.js'
+import { drawImu } from './map/drawImu.js'
 import { drawPlan } from './map/drawPlan.js'
 import { drawZoneDraft } from './map/drawZones.js'
 import { drawGcps, drawInspect, drawPhotos } from './map/drawPoints.js'
@@ -145,6 +147,8 @@ export default function MapView({
   day = null,
   // a figura de calibração do magnetómetro (calibrationMark), ou null
   calibration = null,
+  // onde os voos com LiDAR calibram o IMU (imuMarks.js)
+  imu = null,
 }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
@@ -561,6 +565,16 @@ export default function MapView({
     [calibration, calName, areaBack],
   )
 
+  // onde cada voo com LiDAR calibra o IMU
+  useEffect(
+    () =>
+      drawImu({
+        ...{ layersRef, mapRef, stateRef, marks: imu, t, areaBack },
+        routes: (blocks?.length ? blocks : [plan]).map((r) => r?.waypoints ?? []),
+      }),
+    [imu, blocks, plan, t, areaBack],
+  )
+
   // Alvos GCP planeados (xadrez amarelo, com etiqueta)
   useEffect(() => drawGcps({ layersRef, gcps, stateRef, areaBack, dragEndRef }), [gcps, areaBack])
 
@@ -641,6 +655,7 @@ export default function MapView({
     dayDone,
     flown,
     calibration,
+    imu,
   ])
   // A operação do dia: o voo em foco (o contorno do bloco, um anel à volta
   // do pino da base e o rótulo por cima); «Ver no mapa» (uma `key` nova)
@@ -770,6 +785,7 @@ export default function MapView({
             : t('legend.calibrationLines')
         : null,
     },
+    imu: { desc: imuDesc(t, imu) },
     done: { desc: t('legend.doneDesc') },
     flown: { desc: t('legend.flownDesc') },
     photos: { desc: t('legend.photosDesc') },
