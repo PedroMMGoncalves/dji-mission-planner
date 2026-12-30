@@ -307,7 +307,11 @@ describe('as fotografias da L3', () => {
       }),
     )
   // o que se lê: o número e a unidade vão num elemento seu
-  const texto = (mais) => html(mais).replace(/<[^>]*>/g, '')
+  const texto = (mais) =>
+    html(mais)
+      .split('<')
+      .map((x) => x.slice(x.indexOf('>') + 1))
+      .join('')
   test('a 70 %, 80 m e 10 m/s: o intervalo e a sobreposição, sem aviso', () => {
     expect(texto()).toContain('A 10 m/s, uma fotografia a cada 2.0 s (20.0 m).')
     expect(html()).not.toContain('l3-photo-short')
