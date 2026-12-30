@@ -357,6 +357,8 @@ describe('#145: o que cada modo lembra', () => {
     expect(switchKind(photo, false, null)).toBeNull()
     const mag = { ...photo, drone: { aircraftId: 'M400', payloadId: 'R3' }, splitMode: 'blocks' }
     expect(switchKind(mag, false, null).next.splitMode).toBe('lines')
+    // uma missão nova segue o terreno, com qualquer sensor
+    expect(switchKind(mag, false, null).next.terrainFollow.enabled).toBe(true)
   })
   it('o ângulo lembrado só vale na mesma área (#152)', () => {
     const at = (pts, angle, drone = photo.drone) => ({

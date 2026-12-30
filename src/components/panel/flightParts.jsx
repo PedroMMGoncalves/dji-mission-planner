@@ -10,11 +10,12 @@ import { useT } from '../../i18n.jsx'
 import { errorText } from '../../utils/appError.js'
 import NumberInput from '../NumberInput.jsx'
 import { RangeInput } from '../RangeInput.jsx'
-import { fieldBox, fieldInput } from '../ui/Field.jsx'
+import { Field, fieldBox, fieldInput } from '../ui/Field.jsx'
 import { Help } from '../ui/Help.jsx'
 import { Notice } from '../ui/Notice.jsx'
 import { Segmented } from '../ui/Segmented.jsx'
 import { Units } from '../ui/Units.jsx'
+import { GroupLabel } from './shared.jsx'
 
 /** Erro do seguimento de terreno (código de useAreaMission) na língua da interface. */
 export function followErrorText(res, t) {
@@ -239,6 +240,78 @@ export const followWarnings = (t, res, flightLabelOf) =>
       t,
     ),
   )
+
+/**
+ * A margem à volta da área e o prolongamento de cada linha, com câmara ou LiDAR.
+ * @param {{t: import('./magSummary.js').T, params: any, setParam: Function, overshootMinM: number,
+ *   bufferM: any, buffer: any, blockSizes: any}} props `overshootMinM`: o prolongamento que o
+ *   sensor impõe; `bufferM` e `buffer`: a margem em metros, da área ou de cada bloco
+ */
+export function LineMargins({ t, params, setParam, overshootMinM, bufferM, buffer, blockSizes }) {
+  return (
+    <div
+      className="flex flex-col gap-3 border-t border-slate-800 pt-3.5"
+      data-testid="line-margins"
+    >
+      <div className="flex flex-col gap-1.5">
+        <GroupLabel>{t('cp.buffer.title')}</GroupLabel>
+        <Segmented
+          label={t('cp.buffer.title')}
+          value={params.bufferPct}
+          onChange={(pct) => setParam('bufferPct', pct)}
+          options={[0, 10, 20, 30].map((pct) => ({ value: pct, label: `${pct}%` }))}
+        />
+        {params.bufferPct > 0 && bufferM > 0 && (
+          <p data-testid="buffer-metres" className="text-xs leading-relaxed text-slate-400">
+            {/* com a área dividida, a margem é a de cada bloco e os
+              vizinhos voam o dobro em comum (cellBuffersM) */}
+            {buffer?.cells
+              ? t(
+                  buffer.blockSideM
+                    ? blockSizes
+                      ? 'cp.buffer.rects'
+                      : 'cp.buffer.blocks'
+                    : buffer.mMax - buffer.m >= 1
+                      ? 'cp.buffer.cellsRange'
+                      : 'cp.buffer.cells',
+                  {
+                    m: Math.round(buffer.m),
+                    m2: Math.round(buffer.mMax),
+                    o: Math.round(2 * buffer.m),
+                    s: Math.round(buffer.blockSideM ?? 0),
+                    pct: params.bufferPct,
+                  },
+                )
+              : t('cp.buffer.metres', { m: Math.round(bufferM), pct: params.bufferPct })}
+          </p>
+        )}
+      </div>
+      <Field
+        label={t('cp.flight.overshoot')}
+        unit="m"
+        help={
+          <>
+            <p>{t('cp.flight.overshootHint')}</p>
+            {overshootMinM > 0 && (
+              <p data-testid="overshoot-min">{t('cp.flight.overshootMin', { m: overshootMinM })}</p>
+            )}
+          </>
+        }
+        className="w-full [&_label]:w-40"
+      >
+        <NumberInput
+          className={fieldInput}
+          testId="overshoot"
+          value={params.overshoot}
+          min={overshootMinM}
+          max={100}
+          step={5}
+          onChange={(v) => setParam('overshoot', Math.max(overshootMinM, Math.min(100, v)))}
+        />
+      </Field>
+    </div>
+  )
+}
 
 /**
  * O que há a dizer do terreno por baixo de «Seguir o terreno» ligado: o relevo que falta, com

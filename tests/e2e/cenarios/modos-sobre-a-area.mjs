@@ -12,6 +12,7 @@ import {
   label,
   MARCAR_BASE,
   modo,
+  semSeguirTerreno,
 } from '../apoio/painel.mjs'
 
 // Face, Órbita, Corredor e Circular (#171): o plano da área fica em segundo
@@ -19,6 +20,7 @@ import {
 // seu (a folga, a altura herdada, a segurança resumida, os bloqueios).
 scenario('modos-sobre-a-area', async () => {
   const { page, errors } = await openMission({ area: fx.rect })
+  await semSeguirTerreno(page)
   await configure(page, { split: 'Bateria' })
   await page.locator('.block-cell-1').first().waitFor({ state: 'attached', timeout: 20000 })
   const guardado = async () => {

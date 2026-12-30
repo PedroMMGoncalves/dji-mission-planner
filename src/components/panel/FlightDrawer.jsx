@@ -16,7 +16,7 @@ import { Help } from '../ui/Help.jsx'
 import { Segmented } from '../ui/Segmented.jsx'
 import { Switch } from '../ui/Switch.jsx'
 import { StateText, followResultText } from './flightParts.jsx'
-import { drawerGroups, sensorOvershootM } from './flightState.js'
+import { drawerGroups } from './flightState.js'
 import { GroupLabel } from './shared.jsx'
 
 /**
@@ -32,9 +32,6 @@ import { GroupLabel } from './shared.jsx'
  *   gridActive: boolean,
  *   setSplitParam: (...args: any[]) => any,
  *   onLinkFlights: () => any,
- *   bufferM: any,
- *   buffer: any,
- *   blockSizes: any,
  *   area: number[][]|null,
  *   onPlaceCalibration?: ((lonlat: number[]) => void)|null,
  *   onExportCalibration: any,
@@ -66,9 +63,6 @@ export default function FlightDrawer({
   gridActive,
   setSplitParam,
   onLinkFlights,
-  bufferM,
-  buffer,
-  blockSizes,
   area,
   onPlaceCalibration = null,
   onExportCalibration,
@@ -92,12 +86,10 @@ export default function FlightDrawer({
   const uses = sensorControls(sensor)
   // onde a sobreposição entre voos não entra, o valor guarda-se e o campo diz porquê
   const unused = overlapUnused(splitMode, gridActive)
-  const overshootMinM = sensorOvershootM(sensor)
   const groups = drawerGroups(t, params, {
     uses,
     spacingM: spacing,
     terrainFollow,
-    overshootMinM,
     stopsShown,
   })
   // a tolerância que o plano usa com o magnetómetro, quando fica abaixo da escrita
@@ -185,60 +177,6 @@ export default function FlightDrawer({
             checked={params.spacingMode === 'manual'}
             onChange={(on) => setParam('spacingMode', on ? 'manual' : 'auto')}
           />
-          <div className="flex flex-col gap-1.5">
-            <GroupLabel>{t('cp.buffer.title')}</GroupLabel>
-            <Segmented
-              label={t('cp.buffer.title')}
-              value={params.bufferPct}
-              onChange={(pct) => setParam('bufferPct', pct)}
-              options={[0, 10, 20, 30].map((pct) => ({ value: pct, label: `${pct}%` }))}
-            />
-            {params.bufferPct > 0 && bufferM > 0 && (
-              <p data-testid="buffer-metres" className="text-xs leading-relaxed text-slate-400">
-                {/* com a área dividida, a margem é a de cada bloco e os
-                  vizinhos voam o dobro em comum (cellBuffersM) */}
-                {buffer?.cells
-                  ? t(
-                      buffer.blockSideM
-                        ? blockSizes
-                          ? 'cp.buffer.rects'
-                          : 'cp.buffer.blocks'
-                        : buffer.mMax - buffer.m >= 1
-                          ? 'cp.buffer.cellsRange'
-                          : 'cp.buffer.cells',
-                      {
-                        m: Math.round(buffer.m),
-                        m2: Math.round(buffer.mMax),
-                        o: Math.round(2 * buffer.m),
-                        s: Math.round(buffer.blockSideM ?? 0),
-                        pct: params.bufferPct,
-                      },
-                    )
-                  : t('cp.buffer.metres', { m: Math.round(bufferM), pct: params.bufferPct })}
-              </p>
-            )}
-          </div>
-          <Field
-            label={t('cp.flight.overshoot')}
-            unit="m"
-            help={t('cp.flight.overshootHint')}
-            className="w-full [&_label]:w-40"
-          >
-            <NumberInput
-              className={fieldInput}
-              testId="overshoot"
-              value={params.overshoot}
-              min={overshootMinM}
-              max={100}
-              step={5}
-              onChange={(v) => setParam('overshoot', Math.max(overshootMinM, Math.min(100, v)))}
-            />
-          </Field>
-          {overshootMinM > 0 && (
-            <p data-testid="overshoot-min" className="text-xs leading-relaxed text-slate-400">
-              {t('cp.flight.overshootMin', { m: overshootMinM })}
-            </p>
-          )}
         </DrawerGroup>
       )}
       {!isMag && groups.terrain.length > 0 && (

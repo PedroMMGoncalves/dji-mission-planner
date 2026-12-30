@@ -14,6 +14,7 @@ import {
   pillText,
   semBloqueio,
   TF,
+  semSeguirTerreno,
 } from '../apoio/painel.mjs'
 
 /* ---- cobertura e densidade do LiDAR sobre o relevo (#175, #176) --------- */
@@ -22,6 +23,7 @@ import {
 // resolve de facto; o de apertar diz os voos que custa, e são os que ficam.
 scenario('lidar-cobertura-e-densidade', async () => {
   const { page, errors } = await openMission({ area: fx.knoll, demFile: fx.demKnoll })
+  await semSeguirTerreno(page)
   await abrirNoPainel(page, 'missao')
   const cartao = page.getByTestId('card-missao')
   await cartao

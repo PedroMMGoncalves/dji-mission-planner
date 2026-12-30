@@ -5,7 +5,15 @@ import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { headerExport } from '../apoio/exportar.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
-import { abrirNoPainel, configure, label, pillText, semBloqueio, TF } from '../apoio/painel.mjs'
+import {
+  abrirNoPainel,
+  configure,
+  label,
+  pillText,
+  semBloqueio,
+  TF,
+  semSeguirTerreno,
+} from '../apoio/painel.mjs'
 import { abrirProjecto } from '../apoio/projecto.mjs'
 import { hillRing, HOLE, toLL, toM } from '../fixtures.mjs'
 
@@ -15,6 +23,7 @@ import { hillRing, HOLE, toLL, toM } from '../fixtures.mjs'
 // painel: foi assim que um perfil com o voo a -86 m do solo chegou ao campo.
 scenario('preflight-bloqueia-colisao-com-relevo', async () => {
   const { page, errors } = await openMission({ area: fx.rect })
+  await semSeguirTerreno(page)
   const alt = page
     .locator('label', { hasText: /Altura acima da descolagem|Altura AGL|Altitude/ })
     .locator('input')

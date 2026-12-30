@@ -2,13 +2,14 @@ import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
 import { afastar, clickMap } from '../apoio/mapa.mjs'
 import { bodyText, exportReady, openMission } from '../apoio/pagina.mjs'
-import { abrirNoPainel, DESENHAR_EIXO, modo } from '../apoio/painel.mjs'
+import { abrirNoPainel, DESENHAR_EIXO, modo, semSeguirTerreno } from '../apoio/painel.mjs'
 
 scenario('mdt-importado-acompanha-a-geometria', async () => {
   // MDT importado recortado para a área; um corredor desenhado depois sai do
   // recorte mas não do ficheiro: o relevo volta a sair do MESMO ficheiro, e
   // não do global nem de um bloqueio
   const { page, errors } = await openMission({ area: fx.rect, dem: false })
+  await semSeguirTerreno(page)
   await exportReady(page)
   await page.locator('input[accept=".tif,.tiff"]').setInputFiles(fx.demBig)
   await page.waitForFunction(

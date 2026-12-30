@@ -115,13 +115,13 @@ O relevo global descarrega sozinho quando a área fica fechada. Para voar baixo 
 
 ## 3. «Parâmetros de voo»
 
-Altura, velocidade, sobreposições, direcção das linhas e terreno. Por baixo dos campos, uma frase diz a distância entre linhas e entre fotografias, ou a densidade do LiDAR. «Óptima» procura a direcção com menos linhas.
+Altura, velocidade, sobreposições, direcção das linhas, margem, prolongamento e terreno. Por baixo dos campos, uma frase diz a distância entre linhas e entre fotografias, ou a densidade do LiDAR. «Óptima» procura a direcção com menos linhas.
 
-Ligue «Seguir o terreno» sempre que o relevo varie mais do que a tolerância do sensor. Com o seguimento ligado, cada waypoint leva a sua altura.
+«Seguir o terreno» vem ligado numa missão nova: cada waypoint leva a sua altura. Um projecto já gravado abre como estava.
 
 Com um LiDAR há mais um campo, a «Densidade pretendida». Escreva os pontos por m² de que precisa: o painel propõe a velocidade e o espaçamento que os dão com menos voos, e só os aplica no botão. O valor é a média da área, com um só retorno por impulso. A «Densidade mínima» das métricas é a do sítio com menos pontos entre as linhas, longe da orla da área. Na L3 depende do modo de varrimento; com o Mapper+ não há valor, porque o fabricante só publica a média.
 
-As opções menos usadas (dupla grelha, inclinação da câmara, alinhar com um lado, espaçamento manual, margem, prolongamento, tolerância vertical, disparo) abrem numa gaveta ao lado, pelo botão no fundo do cartão, que diz as passagens e a inclinação da câmara e realça o que foi alterado.
+As opções menos usadas (dupla grelha, inclinação da câmara, alinhar com um lado, espaçamento manual, tolerância vertical, disparo) abrem numa gaveta ao lado, pelo botão no fundo do cartão, que diz as passagens e a inclinação da câmara e realça o que foi alterado.
 
 ## 4. «Divisão em voos»
 

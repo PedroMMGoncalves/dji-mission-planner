@@ -5,7 +5,14 @@ import { fx } from '../apoio/dados.mjs'
 import { exportKmz } from '../apoio/exportar.mjs'
 import { PASS_MODE, STOP_MODE, turnModes } from '../apoio/ficheiros.mjs'
 import { openMission } from '../apoio/pagina.mjs'
-import { closeDrawer, configure, openDrawer, pillText, semBloqueio } from '../apoio/painel.mjs'
+import {
+  closeDrawer,
+  configure,
+  openDrawer,
+  pillText,
+  semBloqueio,
+  semSeguirTerreno,
+} from '../apoio/painel.mjs'
 import { ground, toM } from '../fixtures.mjs'
 import { analyseRoute, readRoutes } from '../kmz.mjs'
 
@@ -14,6 +21,7 @@ import { analyseRoute, readRoutes } from '../kmz.mjs'
    repõe a paragem em cada ponto. */
 scenario('paragens-waypoints', async () => {
   const { page, errors } = await openMission({ area: fx.u })
+  await semSeguirTerreno(page)
   // um controlo segmentado na gaveta dos parâmetros de voo (só nos cantos | em todos)
   const stops = page.getByRole('group', {
     name: /^(Paragem nos waypoints|Stop at waypoints)$/,

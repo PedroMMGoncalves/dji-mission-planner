@@ -228,7 +228,7 @@ gaveta).
 - ☐ Trocar o **Disparo** entre «Por distância» e «Por waypoint».
   **Esperado:** por waypoint, a contagem de waypoints sobe e a de fotos
   iguala-a; por distância, volta aos extremos das passagens.
-- ☐ Ligar **Seguir o terreno** (secção 4 «Relevo») sobre relevo carregado.
+- ☐ Com **Seguir o terreno** ligado (vem assim numa missão nova; secção 4 «Relevo») sobre relevo carregado.
   **Esperado:** as alturas de cada waypoint seguem o relevo (painel «waypoints
   com altura própria»), o KMZ sai com `-tf` no nome e a folga ao solo mantém-se
   em toda a rota; sem relevo a cobrir o eixo o preflight bloqueia.

@@ -70,7 +70,7 @@ scenario('cartao-camara-lidar', async () => {
   check(
     'cartão 3, câmara: altura, GSD, sobreposições, velocidade, terreno, e a direcção à vista',
     daCamara.join('|') ===
-      'Altura AGL|GSD|Sobreposição frontal|Sobreposição lateral|Velocidade|Seguir o terreno' &&
+      'Altura AGL|GSD|Sobreposição frontal|Sobreposição lateral|Velocidade|Prolongamento por linha|Seguir o terreno' &&
       (await direccao()),
     daCamara.join('|'),
   )
@@ -172,15 +172,15 @@ scenario('cartao-camara-lidar', async () => {
     await page.waitForTimeout(1200)
   }
   for (const [nome, aeronave, payload, botao] of [
-    ['l3', 'M400', 'L3', 'Passagens e margem'],
-    ['mapper', 'M300RTK', 'MAPPER_PLUS', 'Passagens, margem e rumo'],
+    ['l3', 'M400', 'L3', 'Passagens e linhas'],
+    ['mapper', 'M300RTK', 'MAPPER_PLUS', 'Passagens, linhas e rumo'],
   ]) {
     await sensor(aeronave, payload)
     const lista = await campos(voo)
     check(
       `cartão 3, ${payload}: altura, sobreposição lateral, velocidade e densidade, sem fotografias`,
       lista.join('|') ===
-        'Altura AGL|Sobreposição lateral|Velocidade|Densidade pretendida|Seguir o terreno' &&
+        'Altura AGL|Sobreposição lateral|Velocidade|Densidade pretendida|Prolongamento por linha|Seguir o terreno' &&
         (await direccao()),
       lista.join('|'),
     )

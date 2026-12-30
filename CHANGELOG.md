@@ -6,6 +6,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Alterado (parâmetros de voo)
+
+- **A margem da área e o prolongamento por linha estão à vista** no cartão «Parâmetros de voo», com câmara ou
+  LiDAR, e não na gaveta.
+- **«Seguir o terreno» vem ligado** numa missão nova e depois de «Repor tudo», em todos os sensores. Os projectos
+  gravados abrem como estavam.
+
 ### Alterado (fotografias da L3)
 
 - **A sobreposição das fotografias e a velocidade andam ligadas**: escolher uma calcula a outra. A 50 m, 80 %

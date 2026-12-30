@@ -6,7 +6,7 @@ import { headerExport, panelExport, panelExportButton, voosDoRotulo } from '../a
 import { plano } from '../apoio/ficheiros.mjs'
 import { clickMap } from '../apoio/mapa.mjs'
 import { bodyText, openMission } from '../apoio/pagina.mjs'
-import { abrirNoPainel, DESENHAR_EIXO, modo } from '../apoio/painel.mjs'
+import { abrirNoPainel, DESENHAR_EIXO, modo, semSeguirTerreno } from '../apoio/painel.mjs'
 import { ground, toM } from '../fixtures.mjs'
 import { analyseRoute, readRoutes } from '../kmz.mjs'
 
@@ -142,6 +142,7 @@ scenario('corredor-segue-terreno', async () => {
   // o MDT sintetico importado pela area serve tambem o corredor desenhado
   // dentro dela: um so relevo para os dois
   const { page, errors } = await openMission({ area: fx.rect, dem: true })
+  await semSeguirTerreno(page)
   await modo(page, /^Corredor$|^Corridor$/)
   await page.getByRole('button', { name: DESENHAR_EIXO }).click()
   await clickMap(page, 330, 905)

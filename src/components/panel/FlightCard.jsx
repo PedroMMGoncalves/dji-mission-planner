@@ -12,7 +12,13 @@ import { byKeyboard } from '../ui/focus.js'
 import { Section } from '../ui/Section.jsx'
 import { Switch } from '../ui/Switch.jsx'
 import { Units } from '../ui/Units.jsx'
-import { FlightNotices, LineDirection, StateText, TerrainNotes } from './flightParts.jsx'
+import {
+  FlightNotices,
+  LineDirection,
+  LineMargins,
+  StateText,
+  TerrainNotes,
+} from './flightParts.jsx'
 import { drawerState, flightResult, lowFrontOverlap } from './flightState.js'
 
 /**
@@ -76,6 +82,7 @@ const BackButton = ({ testId, label, onBack }) => (
  *   plan: any,
  *   blocks: any[]|null,
  *   pointDensity: any,
+ *   margins: {overshootMinM: number, bufferM: any, buffer: any, blockSizes: any},
  * }} props `groups`: o estado do que está na gaveta; `acrossM`: a largura da faixa;
  *   `blocks`: os voos em que o plano se dividiu
  */
@@ -123,6 +130,8 @@ export default function FlightCard({
   blocks,
   // a densidade que sai agora, também sem área; null se não se sabe a taxa do sensor
   pointDensity,
+  // a margem em metros e o prolongamento que o sensor impõe (LineMargins)
+  margins,
   // o rótulo de um voo pelo id
   flightLabelOf = String,
 }) {
@@ -182,7 +191,7 @@ export default function FlightCard({
               : 'cards.moreFlightL3',
         ),
         null,
-        { boxed: true, summary: <StateText items={drawerState(groups, isLidar)} /> },
+        { boxed: true, summary: <StateText items={drawerState(groups)} /> },
       )}
     >
       <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3">
@@ -333,6 +342,7 @@ export default function FlightCard({
         canOptimize={hasRing && validation.valid}
         onSetAngleOptimal={onSetAngleOptimal}
       />
+      <LineMargins t={t} params={params} setParam={setParam} {...margins} />
       <div className="flex flex-col gap-2.5 border-t border-slate-800 pt-3.5">
         <Switch
           label={t('cp.terrain.follow')}

@@ -127,7 +127,7 @@ scenario('perder-voos-parametros', async () => {
   await page.screenshot({ path: join(OUT, 'perder-voos-parametros.png') })
   check(
     'altitude: a pergunta diz o que se muda e os números',
-    /Mudar «Altura acima da descolagem» põe 4 dos 4 voos feitos por voar\. Continuar\?/.test(texto),
+    /Mudar «Altura AGL» põe 4 dos 4 voos feitos por voar\. Continuar\?/.test(texto),
     texto,
   )
   await cancelar()

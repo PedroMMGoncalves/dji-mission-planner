@@ -79,6 +79,12 @@ export async function configure(page, { cross = false, nadir = false, tf = false
   await page.waitForTimeout(800)
 }
 
+/** Desliga «Seguir o terreno», que vem ligado numa missão nova: a rota fica plana. */
+export async function semSeguirTerreno(page) {
+  await abrirNoPainel(page, 'voo')
+  await label(page.getByTestId('card-voo'), TF).uncheck()
+}
+
 /** Abre as notas da lista do preflight, que vêm fechadas (a lista já aberta). */
 export async function abrirNotas(page) {
   const notas = page.getByTestId('preflight-notes')

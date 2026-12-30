@@ -16,6 +16,7 @@ import {
   pillText,
   semBloqueio,
   TF,
+  semSeguirTerreno,
 } from '../apoio/painel.mjs'
 
 /* ---- os «Primeiros passos», da página vazia ao ficheiro (#162) --------- */
@@ -176,6 +177,7 @@ for (const [modoGuia, viewport] of [
 scenario('guia-bloqueios-e-projecto', async () => {
   // terreno acidentado sem o seguir: a rota entra no relevo
   const { page, errors } = await openMission({ area: fx.rect })
+  await semSeguirTerreno(page)
   await esperaPasso(page, 'base')
   // seguir sem base: o passo fica por fazer e o guia passa ao seguinte
   await page.getByTestId('first-steps-expand').click()

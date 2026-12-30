@@ -8,6 +8,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import FlightDrawer from '../../src/components/panel/FlightDrawer.jsx'
+import { LineMargins } from '../../src/components/panel/flightParts.jsx'
+import { sensorOvershootM } from '../../src/components/panel/flightState.js'
 import {
   DEFAULT_CUSTOM_SENSOR,
   PAYLOADS,
@@ -115,7 +117,6 @@ describe('gaveta do voo: só os controlos que o sensor usa', () => {
         sensor,
         spacing: 40,
         setParam: () => {},
-        bufferM: 0,
         payload: PAYLOADS[id],
         triggerMode: params.triggerMode,
         headingFixed: params.headingMode === 'fixed',
@@ -142,12 +143,17 @@ describe('gaveta do voo: só os controlos que o sensor usa', () => {
   })
 
   test('L3: o prolongamento não desce dos 30 m do Pilot 2, e o painel diz porquê', () => {
-    const com = gaveta('L3')
-    expect(com).toContain(pt('cp.flight.overshootMin', { m: 30 }))
-    expect(gaveta('L3', { imuCalibration: false })).not.toContain(
-      pt('cp.flight.overshootMin', { m: 30 }),
-    )
-    expect(gaveta('P1')).not.toContain(pt('cp.flight.overshootMin', { m: 30 }))
+    const margens = (id, tuning) =>
+      renderToStaticMarkup(
+        createElement(LineMargins, {
+          ...{ t: pt, params: DEFAULT_PARAMS, setParam: () => {}, bufferM: 0, buffer: null },
+          ...{ blockSizes: null, overshootMinM: sensorOvershootM(sensorDe(id, tuning)) },
+        }),
+      )
+    const razao = pt('cp.flight.overshootMin', { m: 30 })
+    expect(margens('L3')).toContain(razao)
+    expect(margens('L3', { imuCalibration: false })).not.toContain(razao)
+    expect(margens('P1')).not.toContain(razao)
   })
 })
 

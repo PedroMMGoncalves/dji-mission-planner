@@ -7,12 +7,13 @@ import { fx } from '../apoio/dados.mjs'
 import { download, headerExport, headerMenu, itemName } from '../apoio/exportar.mjs'
 import { zipOrder, zipTexts } from '../apoio/ficheiros.mjs'
 import { exportReady, openMission } from '../apoio/pagina.mjs'
-import { abrirNoPainel, configure } from '../apoio/painel.mjs'
+import { abrirNoPainel, configure, semSeguirTerreno } from '../apoio/painel.mjs'
 
 // Sem bases: os dois «todos», KMZ e KML, com os mesmos voos pela mesma
 // ordem; os «por base» e o mapa «Bases e blocos» só aparecem com bases.
 scenario('exportar-voos-sem-bases', async () => {
   const { page, errors } = await openMission({ area: fx.rect, dem: false })
+  await semSeguirTerreno(page)
   await configure(page, { split: 'Quadrícula' })
   await exportReady(page)
   // as exportações por voo, no «Resumo e exportar»
