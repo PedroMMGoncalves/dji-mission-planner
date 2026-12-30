@@ -142,7 +142,7 @@ export default function Grupo({ id, grupo, faseId, gi, c, checked, onToggle, abe
                 completo ? 'text-emerald-300' : 'text-slate-400'
               }`}
             >
-              {fmt(L(UI.itemsOf), { f: c.feitos, t: c.total })}
+              {fmt(L(c.total === 1 ? UI.itemsOfOne : UI.itemsOf), { f: c.feitos, t: c.total })}
               {completo ? ` · ${L(UI.groupDone)}` : ''}
             </span>
           </span>
