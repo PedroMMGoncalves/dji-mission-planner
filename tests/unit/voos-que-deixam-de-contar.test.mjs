@@ -503,7 +503,10 @@ test('o aviso diz os voos, o valor que mudou e o que o repõe', async () => {
         { value: 'pt' },
         createElement(FlownLostNotice, { notice, dismiss() {}, restore() {}, onLoadTerrain() {} }),
       ),
-    ).replace(/<[^>]+>/g, '')
+    )
+      .split('<')
+      .map((x) => x.slice(x.indexOf('>') + 1))
+      .join('')
   const flights = [
     { mode: 'area', label: '3' },
     { mode: 'area', label: '4' },
