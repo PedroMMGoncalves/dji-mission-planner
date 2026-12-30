@@ -1,6 +1,7 @@
-import { basePin, baseRows, proposeAndWait } from '../apoio/bases.mjs'
+import { basePin, baseRows, proposeAndWait, zonesReady } from '../apoio/bases.mjs'
 import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
+import { clickMap } from '../apoio/mapa.mjs'
 import { openMission } from '../apoio/pagina.mjs'
 import {
   abrirNoPainel,
@@ -27,7 +28,17 @@ scenario('atribuir-bloco-a-base', async () => {
       .first()
       .selectOption('M300RTK')
     await configure(page, { tf: true, split })
-    await proposeAndWait(page)
+    // as faixas são maiores do que a distância VLOS: não se propõem bases para elas
+    if (split === 'Faixas') {
+      await abrirNoPainel(page, 'bases')
+      for (const x of [700, 2200]) {
+        await marcarBase(page).click()
+        await clickMap(page, x, 700)
+      }
+      await zonesReady(page)
+      // a última marcada fica seleccionada
+      await page.keyboard.press('Escape')
+    } else await proposeAndWait(page)
     const rows0 = await baseRows(page)
     const [A, B] = rows0
     const hint = page.getByTestId('bases-click-hint')

@@ -160,6 +160,12 @@ describe('os voos com aviso pedem base', () => {
     expect(propose({ blocks: FOUR.slice(0, 3), bases: [A] }).added).toBe(0)
   })
 
+  test('um voo maior do que a distância VLOS diz-se uma vez, e não também com aviso', () => {
+    const big = [FOUR[0], blockAt(2, 380, 0, 2400)]
+    const res = propose({ blocks: big, bases: [A], elevationAt })
+    expect(res).toMatchObject({ added: 0, outOfVlos: 1, stillWarned: 0 })
+  })
+
   test('uma atribuição à mão fica, com o aviso contado', () => {
     const manual = { 2: 'b1' }
     const res = propose({ blocks: FOUR.slice(0, 3), bases: [A], manual, elevationAt })

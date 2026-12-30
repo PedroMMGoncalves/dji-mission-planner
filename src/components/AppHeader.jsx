@@ -555,6 +555,8 @@ export default function AppHeader({
   // ao alto, as vistas também no menu
   const compact = useMedia('(max-width: 1179px)')
   const narrow = useMedia('(max-width: 899px)')
+  // a palavra «Preflight» só onde o cabeçalho, com um bloqueio, fica numa linha
+  const tight = useMedia('(max-width: 1279px)')
   // uma janela com o zoom a 200 %: sem o símbolo nem a palavra «Preflight»; num telemóvel,
   // exportar passa para uma linha sua, à largura toda
   const small = useMedia('(max-width: 719px)')
@@ -655,7 +657,7 @@ export default function AppHeader({
             mode={missionMode}
             buttonRef={pillRef}
             tall={compact}
-            short={narrow}
+            short={tight}
           />
           {showPreflight && (
             <PreflightList

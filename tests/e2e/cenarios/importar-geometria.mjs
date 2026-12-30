@@ -228,7 +228,7 @@ scenario('importar-geometria-nos-modos', async () => {
   check(
     'importar: o Circular importa a área com as mensagens da Área, e o Ctrl+Z desfaz',
     /nenhum polígono/.test(erroArea) &&
-      /usou-se o maior/.test(aviso) &&
+      /Usou-se o maior/.test(aviso) &&
       anel?.length === 4 &&
       !(await gravado()).ring,
     [erroArea, aviso].join(' | '),

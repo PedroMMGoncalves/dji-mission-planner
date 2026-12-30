@@ -863,7 +863,8 @@ export function createBaseProposalRun({
               s = seen.get(id)
             }
           }
-          if (sightWarned(s)) stillWarned++
+          // (um que nem se vê inteiro já se diz à parte: outOfVlos)
+          if (is.withinVlos && sightWarned(s)) stillWarned++
         }
         return finish({
           ...applied,

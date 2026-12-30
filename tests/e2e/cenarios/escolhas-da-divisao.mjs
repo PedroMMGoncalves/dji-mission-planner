@@ -49,7 +49,7 @@ scenario('escolhas-com-a-divisao', async () => {
     'escolhas: as células desligadas dizem-se no cartão, fora das caixas fechadas',
     (await desligadas.isVisible()) &&
       /2 células desligadas não são voadas/.test(await desligadas.innerText()) &&
-      (await desligadas.getByRole('button', { name: 'Reactivar todas' }).isVisible()),
+      (await desligadas.getByRole('button', { name: 'Ligar todas' }).isVisible()),
   )
   await divisao('Voo único')
   check('escolhas: em «Voo único» ficam no ficheiro', (await escolhas()) === gravado)
