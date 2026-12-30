@@ -226,6 +226,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     sunAt,
     inspectTerrainOk,
     inspectCrossesZone,
+    inspectIssues,
     exportInspection,
     dsmLoaded,
     faceClearance,
@@ -239,6 +240,9 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     face,
     inspect,
     geom,
+    hw,
+    safety,
+    altitude: params.altitude,
   })
   const { terrainFollow } = terrainState
 
@@ -755,6 +759,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
               terrainState={guarded.terrainState}
               inspectTerrainOk={inspectTerrainOk}
               inspectCrossesZone={inspectCrossesZone}
+              inspectIssues={inspectIssues}
               exportInspection={exportInspection}
               dsmLoaded={dsmLoaded}
               faceClearance={faceClearance}

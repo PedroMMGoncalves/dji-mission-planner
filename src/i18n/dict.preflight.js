@@ -477,6 +477,14 @@ export default {
     pt: 'Faltam dados de relevo em 1 ponto da deslocação entre a base e a rota (voo {flight}). Carregue de novo o relevo, importe um MDT que cubra o percurso ou mude a base.',
     en: 'Terrain data is missing at 1 point of the travel between the base and the route (flight {flight}). Reload the terrain, import a DTM covering the path or move the base.',
   },
+  'preflight.orbit-levels-collision': {
+    pt: '«Um KMZ por nível» não se pode exportar: a deslocação entre a base e o nível {level} colide com o terreno, {m} m abaixo do solo, a {h} m acima da base. A órbita num só KMZ passa. Para voar por níveis, mude a base ou aumente o RTH.',
+    en: '“One KMZ per level” cannot be exported: the travel between the base and level {level} collides with the terrain, {m} m below ground, at {h} m above the base. The orbit in a single KMZ clears it. To fly by levels, move the base or increase the RTH.',
+  },
+  'preflight.orbit-levels-holes': {
+    pt: '«Um KMZ por nível» não se pode exportar: faltam dados de relevo entre a base e o nível {level}. Carregue o relevo em falta ou mude a base.',
+    en: '“One KMZ per level” cannot be exported: terrain data is missing between the base and level {level}. Load the missing terrain or move the base.',
+  },
   'preflight.return-collision': {
     pt: 'Com o RTH a {rth} m, um regresso a meio do voo {flight} colidiria com o terreno: passaria {m} m abaixo do solo, a partir de {lat}, {lon}. Defina o RTH para {need} m ou mais, ou mude a base.',
     en: 'With RTH at {rth} m, a return partway through flight {flight} would collide with the terrain: it would pass {m} m below ground, starting from {lat}, {lon}. Set RTH to {need} m or more, or move the base.',

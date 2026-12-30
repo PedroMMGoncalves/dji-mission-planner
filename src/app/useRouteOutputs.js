@@ -60,6 +60,11 @@ export function useRouteOutputs({
     missionMode,
     corridorBase,
     circularBase,
+    corridorOnTerrain,
+    corridor,
+    circular,
+    face,
+    orbit,
     safety,
   })
 

@@ -165,6 +165,8 @@ export default function OrbitPanel({
     // obturador: a corda entre fotos contra o intervalo mínimo do payload
     orbitTriggerWarn: triggerWarn = null,
     exportBlocked = false,
+    // só os ficheiros por nível
+    levelsBlocked = false,
     preflight = [],
   } = preflightGroup
   const t = useT()
@@ -208,7 +210,7 @@ export default function OrbitPanel({
               v: orbitPlan.perLevel.map((l) => `${signedText(l.gimbalPitch)}°`).join(' / '),
             })
           : null
-  const perLevelOff = !stats || stats.levelCount < 2 || video || exportBlocked
+  const perLevelOff = !stats || stats.levelCount < 2 || video || exportBlocked || levelsBlocked
   // num ficheiro só, e num por nível: com várias bases, os nomes dizem a da descolagem
   const from = { bases, base: takeoff?.base }
   const fileStem = stats ? orbitExportName(missionName, orbitPlan, from) : ''
@@ -628,15 +630,17 @@ export default function OrbitPanel({
           description={
             video
               ? t('op.perLevel.video')
-              : stats && stats.levelCount > 1
-                ? ops?.perLevel && ops.usefulS
-                  ? t('op.perLevel.longest', {
-                      n: stats.levelCount,
-                      time: fmtClock(ops.perLevel.timeS),
-                      usable: fmtClock(ops.usefulS),
-                    })
-                  : t('op.perLevel.desc', { n: stats.levelCount })
-                : t('op.perLevel.one')
+              : levelsBlocked
+                ? t('op.perLevel.blocked')
+                : stats && stats.levelCount > 1
+                  ? ops?.perLevel && ops.usefulS
+                    ? t('op.perLevel.longest', {
+                        n: stats.levelCount,
+                        time: fmtClock(ops.perLevel.timeS),
+                        usable: fmtClock(ops.usefulS),
+                      })
+                    : t('op.perLevel.desc', { n: stats.levelCount })
+                  : t('op.perLevel.one')
           }
           onClick={onExportPerLevel}
           disabled={perLevelOff}

@@ -20,6 +20,8 @@ import { RETURN_RAYS, RETURN_RAYS_PER_FLIGHT } from './limits/terrain.js'
  * @property {number} refElev cota de referência das alturas da perna
  * @property {string|null} flight rótulo do voo ("A-1"), ou null na rota única
  * @property {number[][]} waypoints [lon, lat, altura relativa a refElev]
+ * @property {number} [altitudeM] altura nominal do ficheiro, que entra no tecto do RTH
+ * @property {boolean} [baseOutside] a base fica fora do relevo carregado
  */
 
 /**
@@ -36,9 +38,19 @@ import { RETURN_RAYS, RETURN_RAYS_PER_FLIGHT } from './limits/terrain.js'
  * @param {Array<{id: string, point: number[]}>} [a.bases]
  * @param {{refs: (number|null)[]}|null} [a.blockRefs] cotas de referência por bloco (blockReferences)
  * @param {number[]|null} [a.basePoint] base da rota única
+ * @param {number} [a.altitudeM] a altura pedida, que os ficheiros levam
  * @returns {TransitLeg[]}
  */
-export function transitLegs({ view3d, perBlock, blocks, baseLayout, bases, blockRefs, basePoint }) {
+export function transitLegs({
+  view3d,
+  perBlock,
+  blocks,
+  baseLayout,
+  bases,
+  blockRefs,
+  basePoint,
+  altitudeM = 0,
+}) {
   if (!view3d?.waypoints?.length || !Number.isFinite(view3d.refElev)) return []
   /** @type {TransitLeg[]} */
   const legs = []
@@ -60,13 +72,20 @@ export function transitLegs({ view3d, perBlock, blocks, baseLayout, bases, block
         basePoint: from,
         refElev,
         flight: info.flightLabel,
+        altitudeM,
         waypoints: view3d.waypoints.slice(start, end).map((w) => [w[0], w[1], (w[2] ?? 0) + dh]),
       })
     })
     return legs
   }
   if (basePoint)
-    legs.push({ basePoint, refElev: view3d.refElev, flight: null, waypoints: view3d.waypoints })
+    legs.push({
+      basePoint,
+      refElev: view3d.refElev,
+      flight: null,
+      altitudeM,
+      waypoints: view3d.waypoints,
+    })
   return legs
 }
 
@@ -84,6 +103,10 @@ function ceilingM(waypoints) {
   return top
 }
 
+/** O tecto de que o ficheiro tira a altura de regresso: nunca abaixo da altura nominal. */
+const fileCeilingM = (leg) =>
+  Math.max(Number.isFinite(leg.altitudeM) ? leg.altitudeM : 0, ceilingM(leg.waypoints))
+
 /**
  * Altura de regresso (RTH) de cada voo: a que o KMZ escreve
  * (`defaultRthHeightM` do tecto da rota desse voo, nas alturas da sua zona,
@@ -99,7 +122,7 @@ export function rthByFlight(legs, { altitudeM = 0, rthHeightM = null } = {}) {
   const alt = Number.isFinite(altitudeM) ? altitudeM : 0
   const fixed = Number.isFinite(rthHeightM) ? rthHeightM : null
   return (legs ?? []).map((leg) => {
-    const tecto = Math.max(alt, ceilingM(leg.waypoints))
+    const tecto = Math.max(alt, fileCeilingM(leg))
     // a altura escrita pelo piloto vale para todos os voos (é a do ficheiro)
     return { flight: leg.flight ?? null, ceilingM: tecto, rthM: fixed ?? defaultRthHeightM(tecto) }
   })
@@ -122,7 +145,8 @@ export function rthRangeLabel(info) {
  *   takeOffSecurityHeightM?: number, rthHeightOf?: (ceilingM: number) => number,
  *   stepM?: number}} opts `stepM`: o passo da folga da rota (#190)
  * @returns {any} transitClearance do pior voo, com `flight`; `noData` é a soma de
- *   todos os voos e `noDataFlight` o primeiro que atravessa um buraco
+ *   todos os voos e `noDataFlight` o primeiro que atravessa um buraco; `rthM`, a altura de
+ *   regresso desse voo; `noDataOutside`, só há buracos nos voos com a base fora do relevo
  */
 export function worstTransit(
   legs,
@@ -134,31 +158,37 @@ export function worstTransit(
   },
 ) {
   let worst = null
-  const holes = { noData: 0, flight: /** @type {string|null} */ (null) }
+  let noData = 0
+  // o primeiro voo que os atravessa; primeiro os que têm a base no relevo, que bloqueiam
+  /** @type {TransitLeg|null} */
+  let hole = null
   for (const leg of legs) {
-    const tecto = ceilingM(leg.waypoints)
+    const rthM = rthHeightOf(fileCeilingM(leg))
     const r = transitClearance(leg.basePoint, leg.waypoints, {
       elevationAt,
       refElev: leg.refElev,
       takeOffSecurityHeightM,
-      rthHeightM: rthHeightOf(tecto),
+      rthHeightM: rthM,
       stepM,
     })
     if (!r) continue
     // os buracos do relevo somam-se em todos os voos: o pior voo em folga
     // pode não ser o que os atravessa (#139)
     if (r.noData > 0) {
-      holes.noData += r.noData
-      holes.flight ??= leg.flight
+      noData += r.noData
+      if (!hole || (hole.baseOutside && !leg.baseOutside)) hole = leg
     }
     if (Number.isFinite(r.minM) && (!worst || r.minM < worst.minM))
-      worst = { ...r, flight: leg.flight }
+      worst = { ...r, flight: leg.flight, rthM }
   }
-  if (!worst && holes.noData === 0) return null
+  if (!worst && noData === 0) return null
+  const noDataFlight = hole?.flight ?? null
   return {
-    ...(worst ?? { minM: null, at: null, samples: 0, flight: holes.flight }),
-    noData: holes.noData,
-    noDataFlight: holes.flight,
+    ...(worst ?? { minM: null, at: null, samples: 0, flight: noDataFlight }),
+    noData,
+    noDataFlight,
+    // (só nos modos em que cada ficheiro diz se a sua base tem relevo)
+    ...(hole?.baseOutside != null ? { noDataOutside: hole.baseOutside } : {}),
   }
 }
 
@@ -179,11 +209,10 @@ export function worstReturn(legs, { elevationAt, rthHeightOf = defaultRthHeightM
   let noData = 0
   let noDataFlight = /** @type {string|null} */ (null)
   for (const leg of legs) {
-    const tecto = ceilingM(leg.waypoints)
     const r = returnClearance(leg.basePoint, leg.waypoints, {
       elevationAt,
       refElev: leg.refElev,
-      rthHeightM: rthHeightOf(tecto),
+      rthHeightM: rthHeightOf(fileCeilingM(leg)),
       maxRays,
       stepM,
     })

@@ -7,6 +7,7 @@
  */
 import { useMemo } from 'react'
 import { checkStepM, routeClearance, terrainHolesAlong } from '../mission/clearance.js'
+import { filesFromBase, modeFiles, orbitLevelLegs } from '../mission/modeLegs.js'
 import { rthByFlight, transitLegs, worstReturn, worstTransit } from '../mission/transitLegs.js'
 import { DEFAULT_TAKEOFF_SECURITY_HEIGHT_M, defaultRthHeightM } from '../utils/exporters.js'
 import { CHECK_MAX_SAMPLES, RETURN_MIN_STEP_M } from '../mission/limits/terrain.js'
@@ -33,6 +34,11 @@ export function useRouteChecks({
   missionMode,
   corridorBase,
   circularBase,
+  corridorOnTerrain,
+  corridor,
+  circular,
+  face,
+  orbit,
   safety,
 }) {
   const { bases } = basesState
@@ -77,25 +83,18 @@ export function useRouteChecks({
   // Com bases, cada voo descola da sua base, às alturas relativas à cota da
   // zona dela (a rota do 3D está na cota comum); o pior voo manda. O voo só
   // com a figura de calibração descola do ponto dela, também sem bases.
-  const transitLegsInfo = useMemo(() => {
-    if (!view3d?.waypoints?.length || !Number.isFinite(view3d.refElev)) return []
+  const areaLegs = useMemo(() => {
+    if (missionMode !== 'area') return []
     const tfOk = terrainResult && !terrainResult.error
-    const basePoint =
-      missionMode === 'area'
-        ? areaBasePoint
-        : missionMode === 'corridor'
-          ? (corridorBase?.point ?? null)
-          : missionMode === 'circular'
-            ? (circularBase?.point ?? null)
-            : null
     return transitLegs({
       view3d,
-      perBlock: missionMode === 'area' && Boolean(blockRefs),
+      perBlock: Boolean(blockRefs),
       blocks: tfOk && terrainResult.blocks3 ? terrainResult.blocks3 : blocks,
       baseLayout,
       bases,
       blockRefs,
-      basePoint,
+      basePoint: areaBasePoint,
+      altitudeM: params.altitude,
     })
   }, [
     view3d,
@@ -106,25 +105,80 @@ export function useRouteChecks({
     bases,
     blockRefs,
     areaBasePoint,
-    corridorBase,
-    circularBase,
+    params.altitude,
   ])
-  const transitClearanceInfo = useMemo(() => {
+  // nos outros modos, os ficheiros que se exportam, cada um com a sua base, a
+  // sua cota de referência e a sua altura de regresso (modeLegs.js)
+  const { corridorRoute, corridorReference } = corridorOnTerrain
+  const { circularBlocks, circularReference, circularFlight } = circular
+  const { facePlan } = face
+  const { orbitPlan } = orbit
+  const { faceTakeoff, orbitTakeoff } = routeView
+  const corridorAltitudeM = corridor.corridorFlight.altitude
+  const circularAltitudeM = circularFlight.altitude
+  const files = useMemo(
+    () =>
+      modeFiles(missionMode, {
+        view3d,
+        corridorFlights: corridorRoute?.flights ?? null,
+        corridorBase,
+        corridorReference,
+        corridorAltitudeM,
+        circularBlocks,
+        circularBase,
+        circularReference,
+        circularAltitudeM,
+        plan: missionMode === 'face' ? facePlan : orbitPlan,
+        takeoff: missionMode === 'face' ? faceTakeoff : orbitTakeoff,
+      }),
+    [
+      missionMode,
+      view3d,
+      corridorRoute,
+      corridorBase,
+      corridorReference,
+      corridorAltitudeM,
+      circularBlocks,
+      circularBase,
+      circularReference,
+      circularAltitudeM,
+      facePlan,
+      orbitPlan,
+      faceTakeoff,
+      orbitTakeoff,
+    ],
+  )
+  const transitLegsInfo = useMemo(
+    () => (missionMode === 'area' ? areaLegs : filesFromBase(files)),
+    [missionMode, areaLegs, files],
+  )
+  const transitOptions = useMemo(() => {
     const elevationAt = terrain.status === 'ready' ? terrain.data?.elevationAt : null
-    if (!elevationAt || transitLegsInfo.length === 0) return null
-    // as alturas escritas pelo piloto (acções de segurança), senão as omissões
-    const takeOffSecurityHeightM =
-      safety.takeOffSecurityHeightM ?? DEFAULT_TAKEOFF_SECURITY_HEIGHT_M
+    if (!elevationAt) return null
     const rthFixed = safety.rthHeightM
-    return worstTransit(transitLegsInfo, {
+    return {
       elevationAt,
-      takeOffSecurityHeightM,
+      // as alturas escritas pelo piloto (acções de segurança), senão as omissões
+      takeOffSecurityHeightM: safety.takeOffSecurityHeightM ?? DEFAULT_TAKEOFF_SECURITY_HEIGHT_M,
       rthHeightOf: (tecto) => (Number.isFinite(rthFixed) ? rthFixed : defaultRthHeightM(tecto)),
       // o passo da rota: a 20 m, um obstáculo estreito passava entre duas
       // amostras (#190)
       stepM,
-    })
-  }, [terrain, transitLegsInfo, safety.takeOffSecurityHeightM, safety.rthHeightM, stepM])
+    }
+  }, [terrain, safety.takeOffSecurityHeightM, safety.rthHeightM, stepM])
+  const transitClearanceInfo = useMemo(
+    () =>
+      transitOptions && transitLegsInfo.length > 0
+        ? worstTransit(transitLegsInfo, transitOptions)
+        : null,
+    [transitOptions, transitLegsInfo],
+  )
+  // «Um KMZ por nível» sai do mesmo separador, com outras voltas
+  const levelTransit = useMemo(() => {
+    const legs =
+      transitOptions && missionMode === 'orbit' ? orbitLevelLegs(orbitPlan, orbitTakeoff) : []
+    return legs.length > 0 ? worstTransit(legs, transitOptions) : null
+  }, [transitOptions, missionMode, orbitPlan, orbitTakeoff])
 
   // e o regresso a meio do voo (perda de sinal, bateria baixa), de qualquer
   // ponto da rota (#139)
@@ -147,13 +201,16 @@ export function useRouteChecks({
     // cada voo com a sua perna, ou com a rota dele (sem bases só o de calibração
     // tem perna); uma perna sem voo é a da rota inteira
     const whole = transitLegsInfo.some((leg) => leg.flight == null)
-    const legs = whole
-      ? transitLegsInfo
-      : view3d?.waypoints?.length
-        ? flightRoutes(view3d, missionMode === 'area' ? blocks : null, baseLayout).map(
-            (r) => transitLegsInfo.find((leg) => leg.flight === r.flight) ?? r,
-          )
-        : []
+    const legs =
+      missionMode !== 'area'
+        ? files
+        : whole
+          ? transitLegsInfo
+          : view3d?.waypoints?.length
+            ? flightRoutes(view3d, blocks, baseLayout).map(
+                (r) => transitLegsInfo.find((leg) => leg.flight === r.flight) ?? r,
+              )
+            : []
     if (legs.length === 0) return null
     const altitudeM = missionMode === 'area' ? params.altitude : 0
     const byFlight = rthByFlight(legs, { altitudeM, rthHeightM: safety.rthHeightM })
@@ -168,6 +225,7 @@ export function useRouteChecks({
       byFlight,
     }
   }, [
+    files,
     transitLegsInfo,
     view3d,
     missionMode,
@@ -183,6 +241,7 @@ export function useRouteChecks({
     terrainHoles,
     transitClearanceInfo,
     returnClearanceInfo,
+    levelTransit,
     rthInfo,
   }
 }

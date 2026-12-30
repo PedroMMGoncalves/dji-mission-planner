@@ -38,7 +38,8 @@ import { signedText } from '../ModePanel.jsx'
  *   inspectTerrainOk: any,
  *   inspectCrossesZone: any,
  *   inspectVlos: ReturnType<typeof import('../../mission/inspectSight.js').inspectSight>,
- *   onOpenBases: () => void,
+ *   inspectIssues: import('../../mission/inspectRelief.js').InspectIssue[],
+ *   onOpenPlace: (name: 'bases'|'safety') => void,
  *   pointCloud: boolean,
  * }} props
  */
@@ -66,11 +67,23 @@ export default function ExtrasDrawer({
   inspectTerrainOk,
   inspectCrossesZone,
   inspectVlos,
-  onOpenBases,
+  inspectIssues,
+  onOpenPlace,
   pointCloud,
   gimbalRange = null,
 }) {
   const pitchRange = pitchFieldRange(gimbalRange)
+  const inspectBlocked = inspectIssues.some((i) => i.level === 'block')
+  /** O botão de um aviso dos pontos, para o cartão onde se resolve. */
+  const openButton = (place) => (
+    <button
+      type="button"
+      onClick={() => onOpenPlace(place)}
+      className={`${buttonClass('secondary', 'lg')} mt-2`}
+    >
+      {t('preflight.act.open', { place: t(place === 'safety' ? 'safety.title' : 'cards.bases') })}
+    </button>
+  )
   return (
     <Drawer id="extras" n={6} title={t('cards.extras')} {...d.drawer('extras')}>
       {gcpShown && (
@@ -348,7 +361,11 @@ export default function ExtrasDrawer({
                 variant="primary"
                 onClick={onExportInspection}
                 disabled={
-                  pointCloud || !inspectTerrainOk || inspectCrossesZone || inspectPoints.length < 2
+                  pointCloud ||
+                  !inspectTerrainOk ||
+                  inspectCrossesZone ||
+                  inspectBlocked ||
+                  inspectPoints.length < 2
                 }
                 icon={<IconDownload />}
               >
@@ -368,18 +385,20 @@ export default function ExtrasDrawer({
                 {t('cp.inspect.crossesZone')}
               </p>
             )}
+            {inspectIssues.map((i) => (
+              <Notice
+                key={i.key}
+                tone={i.level === 'block' ? 'error' : 'warn'}
+                testId={`inspect-${i.level}`}
+              >
+                <p>{t(i.key, i.params)}</p>
+                {i.place && openButton(i.place)}
+              </Notice>
+            ))}
             {inspectVlos && (
               <Notice testId="inspect-vlos">
                 <p>{t(inspectVlos.key, inspectVlos.params)}</p>
-                {inspectVlos.base && (
-                  <button
-                    type="button"
-                    onClick={onOpenBases}
-                    className={`${buttonClass('secondary', 'lg')} mt-2`}
-                  >
-                    {t('preflight.act.open', { place: t('cards.bases') })}
-                  </button>
-                )}
+                {inspectVlos.base && openButton('bases')}
               </Notice>
             )}
             <Help about={t('cards.extras.inspect')} text={t('cp.inspect.help')}>

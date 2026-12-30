@@ -5,6 +5,7 @@ import FacePanel from '../components/FacePanel.jsx'
 import OrbitPanel from '../components/OrbitPanel.jsx'
 import { preflightText } from '../i18n/preflight.js'
 import { missionTimeOf } from '../mission/blocks.js'
+import { resolvePlace } from '../mission/preflightActions.js'
 
 /** O painel do modo aberto, com o que o App lhe liga. */
 export default function ModePanels({
@@ -39,6 +40,7 @@ export default function ModePanels({
   terrainState,
   inspectTerrainOk,
   inspectCrossesZone,
+  inspectIssues,
   exportInspection,
   dsmLoaded,
   faceClearance,
@@ -114,7 +116,7 @@ export default function ModePanels({
   const { faceTakeoff, orbitTakeoff } = routeView
   const { rthInfo } = safetyChecks
   const { fieldSheets, handleExportBasesKml, handleExportKmlAll, handleExportKmlByBase } = sheets
-  const { preflight, aglWarn, exportBlocked } = preflightState
+  const { preflight, aglWarn, exportBlocked, levelsBlocked } = preflightState
 
   return (
     <div id="mode-panel" hidden={!panelShown} className="h-full min-h-0">
@@ -166,7 +168,7 @@ export default function ModePanels({
           onExportSingle={gated(() => handleExportOrbitSingle(orbitTakeoff))}
           exportTitle={modeExportTitle}
           exportLabel={modeExportLabel}
-          onExportPerLevel={gated(() => handleExportOrbitPerLevel(orbitTakeoff))}
+          onExportPerLevel={gated(() => levelsBlocked || handleExportOrbitPerLevel(orbitTakeoff))}
           bases={bases}
           takeoff={orbitTakeoff}
         />
@@ -299,8 +301,9 @@ export default function ModePanels({
           onExportInspection={exportInspection}
           inspectTerrainOk={inspectTerrainOk}
           inspectCrossesZone={inspectCrossesZone}
+          inspectIssues={inspectIssues}
           inspectVlos={ops.inspectVlos}
-          onOpenBases={() => openPlace({ mode: 'area', card: 'bases' })}
+          onOpenPlace={(name) => openPlace(resolvePlace(name, 'area'))}
           onUndoVertex={removeLastDraftVertex}
           tileOrientation={tiles ? tileOrientation : null}
           zoneRadiusM={equipment.zoneRadiusM}
