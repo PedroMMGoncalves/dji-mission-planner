@@ -178,7 +178,9 @@ publica: no push a `main`, depois de o CI ficar verde nesse commit, o
 workflow `release.yml` corre as verificações,
 cria a etiqueta `v<versão>`, publica a GitHub Release com o zip da build,
 o SBOM (CycloneDX) e a atestação de proveniência, e o Zenodo arquiva a
-release com um DOI de versão.
+release com um DOI de versão. As notas de uma release têm no máximo
+125 000 caracteres: se a secção for maior, fica nela um resumo e a lista
+completa vai para `docs/alteracoes/<versão>.md`.
 
 ## Segurança
 

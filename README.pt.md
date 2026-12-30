@@ -353,7 +353,7 @@ repositório inclui um `CITATION.cff` (o GitHub mostra-o em *Cite this
 repository*).
 
 > Gonçalves, P. (2026). *dji-mission-planner: browser-based drone mapping
-> mission planner for DJI Pilot 2* (v1.6.0) [Software]. Zenodo.
+> mission planner for DJI Pilot 2* (v2.0.0) [Software]. Zenodo.
 > https://doi.org/10.5281/zenodo.22238440
 
 ```bibtex
@@ -361,7 +361,7 @@ repository*).
   author  = {Gon\c{c}alves, Pedro},
   title   = {dji-mission-planner: browser-based drone mapping mission planner for DJI Pilot 2},
   year    = {2026},
-  version = {1.6.0},
+  version = {2.0.0},
   doi     = {10.5281/zenodo.22238440},
   url     = {https://doi.org/10.5281/zenodo.22238440}
 }
