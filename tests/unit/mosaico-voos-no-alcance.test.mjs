@@ -224,15 +224,18 @@ describe('a margem do magnetómetro conta dos lados todos que dão para fora', (
       ...extra,
     })
 
-  test('uma tira de 25 m voa 225: não se junta mais do que cabe na bateria', () => {
-    for (const battery of [25, 35])
-      for (const angle of [0, 45, 85, 137])
-        for (const pts of [rect(1200, 25), rect(2500, 25)]) {
-          const m = bySplit(pts, angle, 1000, { battery })
-          const k = `${pts[1][0]} m, ${angle}°, ${battery} min`
-          expect(Math.max(...minutes(m)), k).toBeLessThanOrEqual(battery)
-        }
-    // o caso da matriz: um voo de 38,4 min para 35, que se podia dividir
+  // um teste por caso: juntos passavam do limite de tempo numa máquina lenta
+  test.each([25, 35].flatMap((battery) => [0, 45, 85, 137].map((angle) => [battery, angle])))(
+    'uma tira de 25 m voa 225: não se junta mais do que cabe em %i min, a %i°',
+    (battery, angle) => {
+      for (const pts of [rect(1200, 25), rect(2500, 25)]) {
+        const m = bySplit(pts, angle, 1000, { battery })
+        expect(Math.max(...minutes(m)), `${pts[1][0]} m`).toBeLessThanOrEqual(battery)
+      }
+    },
+  )
+
+  test('o caso da matriz, um voo de 38,4 min para 35, divide-se em dois', () => {
     expect(bySplit(rect(1200, 25), 45, 1000).blocks).toHaveLength(2)
   })
 
