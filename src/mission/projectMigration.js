@@ -501,6 +501,28 @@ function correctMarks(p, project, bad) {
 }
 
 /**
+ * O ponto de calibração sem uma das coordenadas, ou com ela por ler, deixa de estar marcado: a
+ * omissão de uma só dava um ponto que ninguém escolheu.
+ * @param {any} p
+ * @param {any} project
+ * @param {Bad[]} bad
+ */
+function correctCalibrationPoint(p, project, bad) {
+  if (!project.params?.magCalPlaced) return
+  const names = ['magCalLon', 'magCalLat']
+  const from = names.map((k) => p.params[k] ?? null)
+  if (names.every((k, i) => from[i] !== null && !bad.includes(`params.${k}`))) return
+  project.params.magCalPlaced = false
+  // diz-se uma vez, pelo ponto, e não por cada coordenada
+  for (const k of names) {
+    project.params[k] = FIELD_DEFAULTS.params[k]
+    const at = bad.indexOf(`params.${k}`)
+    if (at >= 0) bad.splice(at, 1)
+  }
+  bad.push({ field: 'params.magCalPlaced', from, to: null })
+}
+
+/**
  * O projecto com os valores dos seus campos válidos, e os que não o eram.
  * @returns {{project: any, bad: Bad[]}}
  */
@@ -523,6 +545,7 @@ function correctValues(p) {
     bad.push(...fixed.bad.map((k) => `${name}.${k}`))
   }
   part('params', PARAM_RULES, FIELD_DEFAULTS.params)
+  correctCalibrationPoint(p, project, bad)
   part('split', READ_SPLIT, SPLIT_DEFAULTS)
   if (project.split) project.split.mosaic = p.split.mosaic
   part('battery', BATTERY_RULES, {})

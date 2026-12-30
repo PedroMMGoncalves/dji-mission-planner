@@ -4734,6 +4734,7 @@ Linhas de controlo, blocos e alturas do levantamento magnético; zonas a não so
 | `TRANSIT_CIRCLE_SIDES` | 36 | lados | círculos da zona de descolagem e do alcance, no trânsito |
 | `TAKEOFF_RADIUS_TOL_M` | 1 | m | precisão do raio a que se pode descolar sem tocar uma zona |
 | `TAKEOFF_ROOM_M` | 3 | m | raio de descolagem que o contorno de uma zona procura deixar |
+| `CONTROL_FEW_FRAC` | 0,2 | fracção | linhas com menos de dois cruzamentos a partir da qual o controlo está largo |
 
 #### `limits/terrain.js`
 

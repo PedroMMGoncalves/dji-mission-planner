@@ -793,6 +793,10 @@ export function worstAglShown({ cap, worstAgl }) {
   return whole > cap ? whole : Math.ceil(worstAgl * 10 - 1e-6) / 10
 }
 
+/** Um número que passa o limite, como se escreve: nunca igual a ele («120 m excede os 120 m»). */
+export const shownOver = (value, cap) =>
+  value > cap ? worstAglShown({ cap: Math.round(cap), worstAgl: value }) : Math.round(value)
+
 /**
  * Nominal battery duration (min) for an aircraft+payload combo (T1.4): the
  * per-combo override when one is stored (a heavy payload shortens real

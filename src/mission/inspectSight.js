@@ -3,6 +3,7 @@
  * passa pelo preflight: a mesma conta do `route-vlos` com base, e do `vlos-no-base` sem
  * ela. Lógica pura.
  */
+import { shownOver } from '../data/drones.js'
 import { flightsOutOfSight } from './cellSight.js'
 
 /**
@@ -20,7 +21,7 @@ export function inspectSight(route, { base, worstM, vlosM, zoneRadiusM }) {
     return worstM > vlosM
       ? {
           key: 'cp.inspect.vlos',
-          params: { m: Math.round(worstM), vlos, base: base.label ?? '' },
+          params: { m: shownOver(worstM, vlosM), vlos, base: base.label ?? '' },
           base: true,
         }
       : null
@@ -29,7 +30,7 @@ export function inspectSight(route, { base, worstM, vlosM, zoneRadiusM }) {
     ? {
         key: 'cp.inspect.vlosNoBase',
         params: {
-          m: Math.round(out.worstM),
+          m: shownOver(out.worstM, out.allowedM),
           vlos,
           zone: Math.round(vlosM - out.allowedM),
           r: Math.round(out.allowedM),

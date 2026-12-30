@@ -265,3 +265,9 @@ export const TAKEOFF_RADIUS_TOL_M = 1
  * de mão ou o olho erram no campo.
  */
 export const TAKEOFF_ROOM_M = 3
+
+/**
+ * [fracção] Linhas com menos de dois cruzamentos com o controlo a partir da qual a causa não são
+ * linhas curtas ou isoladas, nas pontas do contorno, mas o intervalo do controlo.
+ */
+export const CONTROL_FEW_FRAC = 0.2

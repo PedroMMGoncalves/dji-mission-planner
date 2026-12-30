@@ -34,6 +34,8 @@ export default {
   'mp.blockersN': { pt: '{n} bloqueios', en: '{n} blockers' },
   'mp.blockersNOne': { pt: '1 bloqueio', en: '1 blocker' },
   'mp.noBlockers': { pt: 'sem bloqueios', en: 'no blockers' },
+  'mp.blockN': { pt: '{n} bloqueios', en: '{n} blockers' },
+  'mp.blockNOne': { pt: '1 bloqueio', en: '1 blocker' },
   'mp.warnN': { pt: '{n} avisos', en: '{n} warnings' },
   'mp.warnNOne': { pt: '1 aviso', en: '1 warning' },
   'mp.setsN': { pt: '{n} conjuntos de baterias', en: '{n} battery sets' },
@@ -423,8 +425,8 @@ export default {
     en: 'Opens the Area tab: a GeoTIFF imported in “Area and terrain” enables the clearance check.',
   },
   'fp.warn.clearance': {
-    pt: 'Folga abaixo de {min} m nas passagens {passes} — o corredor de voo corta a superfície do modelo local (MDT/MDS). Aumente o afastamento ou, conscientemente, reduza a «Folga mínima».',
-    en: 'Clearance below {min} m on passes {passes} — the flight corridor clips the local model surface (DTM/DSM). Raise the standoff or knowingly lower the “Minimum clearance”.',
+    pt: 'Folga abaixo de {min} m nas passagens {passes} — o corredor de voo corta a superfície do modelo local (MDT/MDS). Aumente o afastamento ou, se for seguro, reduza a «Folga mínima».',
+    en: 'Clearance below {min} m on passes {passes} — the flight corridor clips the local model surface (DTM/DSM). Increase the standoff or, if it is safe, lower the “Minimum clearance”.',
   },
   'fp.warn.clearanceOk': {
     pt: 'Folga verificada contra o modelo local (MDT/MDS): todas as passagens ≥ {min} m.',

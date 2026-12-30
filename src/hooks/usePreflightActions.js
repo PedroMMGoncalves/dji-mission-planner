@@ -16,6 +16,8 @@ export function usePreflightActions({
   lidar,
   // a folga por voo que faz os blocos caber na bateria (useBlockSlack)
   slack,
+  // a altura que respeita o tecto do sensor (useHeightUnderCap)
+  height = () => null,
   // o que liga os voos do magnetómetro (useFlightLinks)
   links,
   // o espaçamento que o objectivo do magnetómetro pede (usePreflightChanges)
@@ -66,6 +68,13 @@ export function usePreflightActions({
           label: t('preflight.act.useSpacing', { s: spacing.wanted }),
           onClick: spacing.apply,
         }
+      case 'use-height': {
+        const h = height()
+        return {
+          label: t('preflight.act.useHeight', { h }),
+          onClick: () => setParams((p) => ({ ...p, altitude: h })),
+        }
+      }
       case 'use-zone-radius': {
         const zones = items.map((i) => i.params)
         return {
@@ -235,7 +244,9 @@ export function usePreflightActions({
         ? { ...context, canBlockSlack: Boolean(slack()) }
         : item.code === 'mag-flights-unlinked-active'
           ? { ...context, canLinkFlights: links.found !== null }
-          : context
+          : item.code === 'agl-cap'
+            ? { ...context, canUseHeight: height() != null }
+            : context
     return preflightActionsFor(item, c)
       .map((a) => button(a, items))
       .filter(Boolean)

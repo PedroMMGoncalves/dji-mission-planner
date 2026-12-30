@@ -166,11 +166,17 @@ export default function FacePanel({
   if (stats && dsmLoaded && faceClearance && !faceClearance.ok)
     warnings.push(['block', 'clearance'])
   if (stats && dsmLoaded && faceClearance == null) warnings.push(['warn', 'noData'])
-  const warnLabel = warnings.length
-    ? `${tCount(t, 'mp.warnN', warnings.length, { n: warnings.length })}: ${warnings
-        .map(([, k]) => t(`fp.short.${k}`))
-        .join(', ')}`
-    : ''
+  // o que impede a exportação diz-se bloqueio, como na lista do preflight
+  const listOf = (level) => warnings.filter(([l]) => l === level).map(([, k]) => t(`fp.short.${k}`))
+  const [blockers, notices] = [listOf('block'), listOf('warn')]
+  const warnLabel = [
+    blockers.length > 0 &&
+      `${tCount(t, 'mp.blockN', blockers.length, { n: blockers.length })}: ${blockers.join(', ')}`,
+    notices.length > 0 &&
+      `${tCount(t, 'mp.warnN', notices.length, { n: notices.length })}: ${notices.join(', ')}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   const shots = stats ? (facePlan.perWaypoint?.[0]?.shots ?? null) : null
   const fileName = stats

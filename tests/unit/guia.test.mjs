@@ -147,7 +147,8 @@ describe('parâmetros, objectivo e calibração', () => {
   test('a calibração: ponto marcado, ou desligada; nunca só por estar ligada', () => {
     expect(passo(GEO, 'calibration')).toMatchObject({
       done: false,
-      optional: true,
+      // sem o ponto o preflight avisa: ou se marca, ou se desliga
+      optional: false,
       current: true,
       note: 'todo',
     })
