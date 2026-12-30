@@ -7,6 +7,7 @@ import NumberInput from '../NumberInput.jsx'
 import { Button, buttonClass } from '../ui/Button.jsx'
 import { Field, fieldBox, fieldInput } from '../ui/Field.jsx'
 import { Help } from '../ui/Help.jsx'
+import { Notice } from '../ui/Notice.jsx'
 import { Switch } from '../ui/Switch.jsx'
 import { signedText } from '../ModePanel.jsx'
 
@@ -36,6 +37,8 @@ import { signedText } from '../ModePanel.jsx'
  *   onExportInspection: (...args: any[]) => any,
  *   inspectTerrainOk: any,
  *   inspectCrossesZone: any,
+ *   inspectVlos: ReturnType<typeof import('../../mission/inspectSight.js').inspectSight>,
+ *   onOpenBases: () => void,
  *   pointCloud: boolean,
  * }} props
  */
@@ -62,6 +65,8 @@ export default function ExtrasDrawer({
   onExportInspection,
   inspectTerrainOk,
   inspectCrossesZone,
+  inspectVlos,
+  onOpenBases,
   pointCloud,
   gimbalRange = null,
 }) {
@@ -362,6 +367,20 @@ export default function ExtrasDrawer({
               <p className="text-xs leading-relaxed text-amber-300">
                 {t('cp.inspect.crossesZone')}
               </p>
+            )}
+            {inspectVlos && (
+              <Notice testId="inspect-vlos">
+                <p>{t(inspectVlos.key, inspectVlos.params)}</p>
+                {inspectVlos.base && (
+                  <button
+                    type="button"
+                    onClick={onOpenBases}
+                    className={`${buttonClass('secondary', 'lg')} mt-2`}
+                  >
+                    {t('preflight.act.open', { place: t('cards.bases') })}
+                  </button>
+                )}
+              </Notice>
             )}
             <Help about={t('cards.extras.inspect')} text={t('cp.inspect.help')}>
               <p className="text-xs leading-relaxed text-slate-300">{t('cp.inspect.hint')}</p>

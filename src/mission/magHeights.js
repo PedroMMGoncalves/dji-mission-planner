@@ -137,17 +137,33 @@ function heightAt(pts, f, kx) {
  * mesmo voo onde se cruzam, e quantos cruzamentos passam de `limitM`.
  * @param {Array<{tf: any, controlFrom: number|null, calLines?: number}>} flights
  * @param {number} limitM
+ * @param {{across?: boolean}} [o] `across`: o controlo voa-se noutros voos do que as linhas
+ *   (divisão por área); comparam-se todos, cada um com a cota da sua base (`refElev`)
  * @returns {{maxM: number, n: number, total: number}|null} null sem cruzamentos
  */
-export function crossingHeights(flights, limitM) {
+export function crossingHeights(flights, limitM, { across = false } = {}) {
   let maxM = 0
   let n = 0
   let total = 0
-  for (const { tf, controlFrom, calLines = 0 } of flights ?? []) {
-    if (controlFrom == null) continue
-    const prof = lineProfiles(tf)
-    const survey = prof.slice(calLines, controlFrom).filter((p) => p.length > 1)
-    const controls = prof.slice(controlFrom).filter((p) => p.length > 1)
+  const parts = (flights ?? [])
+    .filter((f) => f.controlFrom != null)
+    .map(({ tf, controlFrom, calLines = 0 }) => {
+      const ref = across ? (tf.refElev ?? 0) : 0
+      const prof = lineProfiles(tf).map((p) => (ref ? p.map(([x, y, h]) => [x, y, h + ref]) : p))
+      return {
+        survey: prof.slice(calLines, Math.max(calLines, controlFrom)).filter((p) => p.length > 1),
+        controls: prof.slice(controlFrom).filter((p) => p.length > 1),
+      }
+    })
+  const groups = across
+    ? [
+        {
+          survey: parts.flatMap((p) => p.survey),
+          controls: parts.flatMap((p) => p.controls),
+        },
+      ]
+    : parts
+  for (const { survey, controls } of groups) {
     if (!survey.length || !controls.length) continue
     const kx = metersPerDegLon(survey[0][0][1])
     const vec = (p) => {

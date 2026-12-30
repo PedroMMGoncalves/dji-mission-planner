@@ -7,7 +7,7 @@
  * para desactivar o botão.
  */
 import { demDoubtVars } from './demCheck.js'
-import { MAG_VALIDATED_SPEED, magAssessment } from './magnetometer.js'
+import { MAG_VALIDATED_SPEED, magAssessment, magMaxSpacingM } from './magnetometer.js'
 import { MIN_LIDAR_SIDE_OVERLAP_PCT } from './lidarCoverage.js'
 import { EDGE_LEFT_NOTE_FRAC } from './limits/lidar.js'
 import { calibrationReachM } from './calibrationFlight.js'
@@ -272,7 +272,12 @@ function transitItems(c) {
   // rota única: o vértice mais afastado da rota, do pior ponto da zona,
   // contra o alcance visual da aeronave (os blocos já o tinham por voo)
   if (Number.isFinite(c.routeVlosM) && c.vlosM > 0 && c.routeVlosM > c.vlosM)
-    out.push(item('warn', 'route-vlos', { m: Math.round(c.routeVlosM), vlos: Math.round(c.vlosM) }))
+    out.push(
+      item('warn', ROUTE_VLOS_CODES[c.mode] ?? 'route-vlos', {
+        m: Math.round(c.routeVlosM),
+        vlos: Math.round(c.vlosM),
+      }),
+    )
   const t = c.transitClearance
   // relevo em falta entre a base e a rota: a folga não se conhece. Bloqueia
   // como os buracos da rota; com a base fora do relevo, que já tem o seu
@@ -288,7 +293,8 @@ function transitItems(c) {
   if (!t || !Number.isFinite(t.minM)) return out
   const params = {
     m: round1(Math.abs(t.minM)),
-    flight: t.flight ?? '—',
+    // (uma rota só é o voo 1, como nos outros avisos)
+    flight: t.flight ?? '1',
     h: Math.round(t.at?.leg === 'back' ? t.backHeightM : t.outHeightM),
     // a altura de regresso que o KMZ escreve, para o remédio dizer o que é
     rth: Number.isFinite(c.rthHeightM) ? Math.round(c.rthHeightM) : '—',
@@ -365,6 +371,43 @@ function vlosNoBaseItems(c, plan, blocks) {
       zone: Math.round(zoneRadiusM),
       min: MIN_FLIGHT_RADIUS_M,
       need: zoneM,
+    }),
+  ]
+}
+
+/** A face e a órbita não se dividem em voos: o que aproxima a rota da base é outra coisa. */
+const ROUTE_VLOS_CODES = { face: 'route-vlos-face', orbit: 'route-vlos-orbit' }
+
+/** E sem base, cada modo com o seu remédio. */
+const VLOS_NO_BASE_CODES = {
+  corridor: 'vlos-no-base-corridor',
+  circular: 'vlos-no-base-circular',
+  face: 'vlos-no-base-face',
+  orbit: 'vlos-no-base-orbit',
+}
+
+/**
+ * O mesmo nos outros modos, onde só com a base se verificava o alcance: sem ela, cada
+ * voo mede-se do seu centro, com a mesma conta (flightsOutOfSight). Com base, é o
+ * `route-vlos`.
+ */
+function modeVlosNoBaseItems(c, plan) {
+  if (Number.isFinite(c.routeVlosM) || !(c.vlosM > 0)) return []
+  const flights = c.sightFlights?.length
+    ? c.sightFlights
+    : [{ flight: '1', waypoints: plan.waypoints }]
+  const zoneRadiusM = c.zoneRadiusM ?? DEFAULT_ZONE_RADIUS_M
+  const out = flightsOutOfSight(flights, { vlosM: c.vlosM, zoneRadiusM })
+  if (!out) return []
+  return [
+    item('warn', VLOS_NO_BASE_CODES[c.mode] ?? 'vlos-no-base', {
+      n: out.n,
+      total: out.total,
+      flight: flights[out.index].flight,
+      m: Math.round(out.worstM),
+      r: Math.round(out.allowedM),
+      vlos: Math.round(c.vlosM),
+      zone: Math.round(zoneRadiusM),
     }),
   ]
 }
@@ -1126,7 +1169,7 @@ export function preflightPlan(c) {
   out.push(...photoPassUnverified(c))
   out.push(...routeItems(c))
   out.push(...groundItems(c, usable))
-  out.push(...transitItems(c))
+  out.push(...transitItems(c), ...modeVlosNoBaseItems(c, plan))
   // os modos com cota de referência própria (corredor, circular) dizem o que
   // se assume sem base, como a área
   if ('reference' in c) out.push(...noBaseItems(c))
@@ -1474,13 +1517,15 @@ function magDesignItems(m) {
   if (!a) return []
   const out = []
   const said = { s: round1(m.spacingM), h: round1(m.altitudeM), r: Math.round(a.ratio * 100) / 100 }
-  // o máximo é o do objectivo, também acima de 2 × a altura: é o que o botão põe
+  // o máximo é o do objectivo, também acima de 2 × a altura: é o que o botão põe, e arredonda
+  // para baixo, para o valor da frase tirar o aviso
+  const max = (objective, k) =>
+    magMaxSpacingM({ objective, altitudeM: m.altitudeM }) ?? round1(k * m.altitudeM)
   if (m.objective === 'derivatives' && !a.derivatives)
-    out.push(item('warn', 'mag-objective-derivatives', { ...said, max: round1(m.altitudeM) }))
+    out.push(item('warn', 'mag-objective-derivatives', { ...said, max: max('derivatives', 1) }))
   else if (m.objective === 'modelling' && !a.modelling)
-    out.push(item('warn', 'mag-objective-modelling', { ...said, max: round1(m.altitudeM / 2) }))
-  else if (!a.map)
-    out.push(item('warn', 'mag-reid-over', { ...said, max: round1(2 * m.altitudeM) }))
+    out.push(item('warn', 'mag-objective-modelling', { ...said, max: max('modelling', 0.5) }))
+  else if (!a.map) out.push(item('warn', 'mag-reid-over', { ...said, max: max('map', 2) }))
   if (a.map)
     out.push(
       item(

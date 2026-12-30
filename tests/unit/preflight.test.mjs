@@ -82,7 +82,7 @@ describe('preflightArea', () => {
       transitClearance: { ...t, minM: 9, at: { leg: 'back' }, flight: null },
     }).find((i) => i.code === 'transit-low')
     expect(w?.level).toBe('warn')
-    expect(w.params).toMatchObject({ m: 9, flight: '—', h: 130 })
+    expect(w.params).toMatchObject({ m: 9, flight: '1', h: 130 })
     expect(codes(preflightArea({ ...base(), transitClearance: { ...t, minM: 40 } }))).not.toContain(
       'transit-low',
     )

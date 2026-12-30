@@ -101,6 +101,14 @@ export default {
     pt: 'A ligação entre dois pontos cruza uma zona a não sobrevoar: mude a ordem dos pontos, ou acrescente um que a contorne.',
     en: 'The leg between two points crosses a no-overflight zone: change the order of the points, or add one that goes around it.',
   },
+  'cp.inspect.vlos': {
+    pt: 'A rota excede a distância VLOS: chega a {m} m da base {base} e o limite definido para a aeronave é {vlos} m. Mova a base ou reparta os pontos por várias missões. Na categoria aberta, a aeronave tem de estar sempre à vista.',
+    en: 'The route exceeds the VLOS range: it reaches {m} m from base {base} and the limit set for the aircraft is {vlos} m. Move the base or divide the points into several missions. In the Open category the aircraft must always be in sight.',
+  },
+  'cp.inspect.vlosNoBase': {
+    pt: 'A rota excede a distância VLOS, mesmo com a base no centro. Chega a {m} m; com {vlos} m de distância VLOS e {zone} m de zona de descolagem, o máximo é {r} m. Reparta os pontos por várias missões.',
+    en: 'The route exceeds the VLOS range, even with the base at its centre. It reaches {m} m; with a VLOS range of {vlos} m and a take-off zone of {zone} m, the maximum is {r} m. Divide the points into several missions.',
+  },
   'cp.inspect.noCloud': {
     pt: 'A inspecção ponto a ponto não se exporta com a L3: ela grava linhas, e só se exporta na área. Escolha uma câmara na secção Missão.',
     en: 'Point-by-point inspection is not exported with the L3: it records lines, and is only exported in the area mode. Choose a camera in the Mission section.',

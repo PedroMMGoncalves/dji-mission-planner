@@ -299,6 +299,8 @@ export default function ModePanels({
           onExportInspection={exportInspection}
           inspectTerrainOk={inspectTerrainOk}
           inspectCrossesZone={inspectCrossesZone}
+          inspectVlos={ops.inspectVlos}
+          onOpenBases={() => openPlace({ mode: 'area', card: 'bases' })}
           onUndoVertex={removeLastDraftVertex}
           tileOrientation={tiles ? tileOrientation : null}
           zoneRadiusM={equipment.zoneRadiusM}

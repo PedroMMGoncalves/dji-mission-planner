@@ -3780,6 +3780,11 @@ de cada voo nem a sobreposição. Verificações novas:
   a divisão corta (`flightsOutOfSight`, 1 m de folga). Aviso. Era o alcance
   inteiro mais 1 %: com 500 m e uma zona de 100 m, um voo de 400 a 505 m de raio
   passava calado.
+- `vlos-no-base-corridor`, `-circular`, `-face` e `-orbit`: a mesma conta nos
+  outros modos, sobre os voos que saem em cada ficheiro. Até aqui só a área se
+  verificava sem base, e a face e a órbita nem com ela (`route-vlos-face`,
+  `route-vlos-orbit`). Os pontos de inspecção, que não passam pelo preflight,
+  dizem-no ao lado de «Exportar KMZ» (`inspectSight`).
 - `vlos-zone-short`: o mesmo, quando o alcance menos a zona fica abaixo dos
   150 m a que a divisão deixa de cortar e uma zona menor chega. Aviso.
 - `nofly-near`: rota a menos da distância pedida de uma zona a não

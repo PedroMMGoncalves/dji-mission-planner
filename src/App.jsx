@@ -267,6 +267,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     corridor,
     orbit,
     face,
+    inspect,
     geom,
     terrainState,
     guard: flown.guard,

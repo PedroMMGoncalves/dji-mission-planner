@@ -250,7 +250,15 @@ export const PREFLIGHT_ACTIONS = {
   'no-base-beside': { do: 'mark-base' },
   'no-base-relief': { do: 'mark-base' },
   'route-vlos': open('bases'),
+  // a base muda-se no mapa, e a que se usa escolhe-se no cartão da descolagem
+  'route-vlos-face': open('bases'),
+  'route-vlos-orbit': open('bases'),
   'vlos-no-base': open('split'),
+  'vlos-no-base-corridor': open('split'),
+  // os círculos vão até onde vai a área, que se desenha no cartão dela
+  'vlos-no-base-circular': open('draw'),
+  'vlos-no-base-face': open('draw'),
+  'vlos-no-base-orbit': open('flight'),
   'vlos-zone-short': open('split'),
   'transit-collision': open('bases'),
   'transit-low': open('bases'),

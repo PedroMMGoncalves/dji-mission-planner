@@ -116,6 +116,9 @@ export default function ControlPanel({
   onExportInspection,
   inspectTerrainOk = true,
   inspectCrossesZone = false,
+  // os pontos de inspecção fora da distância VLOS (src/mission/inspectSight.js)
+  inspectVlos = null,
+  onOpenBases,
   onUndoVertex,
   // as bases marcadas, para comparar as divisões (#177)
   bases = [],
@@ -940,6 +943,8 @@ export default function ControlPanel({
         onExportInspection={onExportInspection}
         inspectTerrainOk={inspectTerrainOk}
         inspectCrossesZone={inspectCrossesZone}
+        inspectVlos={inspectVlos}
+        onOpenBases={onOpenBases}
         pointCloud={Boolean(payload.pointCloud)}
         gimbalRange={hw.activePayload?.gimbalPitch ?? null}
       />

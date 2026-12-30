@@ -730,6 +730,12 @@ Registo na matriz: aeronave, payload, modo, versão do Pilot 2 e do firmware,
   **Esperado:** um só aviso, com o pior voo na frase e a tabela fechada até ao
   clique; «Propor bases» fecha a lista, abre o cartão 5 e a proposta corre lá,
   com o progresso e **Cancelar**; Ctrl+Z desfaz.
+- ☐ Corredor, face e órbita com uns 2 km, e dois pontos de inspecção a 2 km um
+  do outro, sem base e depois com uma base (na face e na órbita, escolhida na
+  descolagem).
+  **Esperado:** cada modo avisa uma vez que a distância VLOS se excede, e o
+  botão abre o cartão onde se resolve; nos pontos de inspecção o aviso está na
+  gaveta, por baixo de «Exportar KMZ».
 - ☐ «Geofísica» com as linhas mais afastadas do que o objectivo pede; no
   aviso, **Usar N m** e depois **Desfazer**.
   **Esperado:** o aviso sai sem dar lugar a outro do espaçamento; uma linha diz o

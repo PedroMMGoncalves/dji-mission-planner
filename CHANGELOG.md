@@ -6,6 +6,19 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Corrigido (distância VLOS em todos os modos e avisos do magnetómetro)
+
+- **Todos os modos avisam quando um voo passa da distância VLOS**, com base e sem ela. A face e a órbita
+  nunca o diziam, e o corredor e o circular só com uma base marcada. Cada aviso diz o que resolve naquele
+  modo, e os pontos de inspecção avisam ao lado de «Exportar KMZ».
+- **Magnetómetro em «Voo único», com base e voo de calibração**: já não diz que faltam linhas de controlo a
+  um voo que as leva, e a diferença de altura nos cruzamentos volta a verificar-se. Verifica-se também na
+  divisão «Faixas», onde o controlo vai noutro voo.
+- **O espaçamento máximo que o aviso recomenda é o que o botão põe**: a 33.3 m de altura dizia 16.7 m e
+  punha 16.6 m.
+- **Células desligadas**: ao passar para uma divisão sem células («Voo único», por exemplo), o cartão diz
+  que voltam a ser voadas, também com câmara e LiDAR.
+
 ### Corrigido (densidade, cobertura e fotografias com LiDAR)
 
 - **A densidade não conta mais faixas do que as linhas que há.** Numa área de uma só linha, a 50 % de

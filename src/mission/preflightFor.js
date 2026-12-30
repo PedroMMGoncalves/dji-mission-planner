@@ -176,6 +176,9 @@ export function preflightFor(missionMode, s) {
     })
   }
   const other = {
+    // o alcance visual verifica-se em todos os modos, com base ou sem ela
+    vlosM,
+    zoneRadiusM,
     blur: modeBlur,
     batteryMin,
     reservePct,
@@ -222,8 +225,12 @@ export function preflightFor(missionMode, s) {
       // partido em voos: o voo mais longo com o trânsito da sua base
       worstFlightS: corridorRouteOps?.worstFlightS ?? null,
       flightRoutes: corridorPlan?.flights?.map((f) => f.route ?? {}) ?? null,
+      sightFlights:
+        corridorPlan?.flights?.map((f) => ({
+          flight: f.label,
+          waypoints: f.route?.waypoints ?? f.plan?.waypoints,
+        })) ?? null,
       routeVlosM: corridorRouteOps?.vlosWorstM ?? null,
-      vlosM,
       refZone: corridorReference?.zone
         ? { label: corridorBase?.label ?? '', zone: corridorReference.zone }
         : null,
@@ -254,8 +261,11 @@ export function preflightFor(missionMode, s) {
           ? Math.max(...circularBlocks.map((b) => b.timeS + (b.transitS ?? 0)))
           : null),
       flightRoutes: circularBlocks,
+      sightFlights:
+        circularBlocks?.length > 1
+          ? circularBlocks.map((b, i) => ({ flight: String(i + 1), waypoints: b.waypoints }))
+          : null,
       routeVlosM: circularRouteOps?.vlosWorstM ?? null,
-      vlosM,
       refZone: circularReference?.zone
         ? { label: circularBase?.label ?? '', zone: circularReference.zone }
         : null,
@@ -272,6 +282,7 @@ export function preflightFor(missionMode, s) {
       faceDsmLoaded: facePlan && !facePlan.error ? dsmLoaded : null,
       takeoffRef: faceTakeoff,
       baseTransitS: faceRouteOps?.transitS ?? null,
+      routeVlosM: faceRouteOps?.vlosWorstM ?? null,
     })
   return preflightPlan({
     ...other,
@@ -281,6 +292,7 @@ export function preflightFor(missionMode, s) {
     speedLowered: orbitSpeedLowered,
     takeoffRef: orbitTakeoff,
     baseTransitS: orbitRouteOps?.transitS ?? null,
+    routeVlosM: orbitRouteOps?.vlosWorstM ?? null,
     worstLevel: orbitRouteOps?.worstLevel ?? null,
   })
 }

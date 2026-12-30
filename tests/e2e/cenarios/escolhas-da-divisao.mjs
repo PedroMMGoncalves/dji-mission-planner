@@ -53,6 +53,12 @@ scenario('escolhas-com-a-divisao', async () => {
   )
   await divisao('Voo único')
   check('escolhas: em «Voo único» ficam no ficheiro', (await escolhas()) === gravado)
+  // com a câmara, como com o magnetómetro: o que estava desligado volta a voar-se, e diz-se
+  const voltam = page.getByTestId('split-cells-flown')
+  check(
+    'escolhas: em «Voo único» o cartão diz que as células desligadas voltam a ser voadas',
+    (await voltam.isVisible()) && /voltam a ser voados/.test(await voltam.innerText()),
+  )
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.getByTestId('preflight-pill').waitFor({ state: 'attached', timeout: 20000 })
   await divisao('Linhas')

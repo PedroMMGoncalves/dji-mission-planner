@@ -171,7 +171,8 @@ export default function SplitCard({
           min: usefulMin,
         })
   // os quadrados que estavam desligados e que nesta divisão se voam
-  const flownAgain = linked ? geom.tileSel.disabled.size : 0
+  const flownAgain =
+    gridActive || mode === 'tiles' || mode === 'battery' ? 0 : geom.tileSel.disabled.size
   // os voos fixos a que se tirou a marca
   const unmarked = (area.fixed?.flights ?? [])
     .map((/** @type {{label: string}} */ f) => f.label)
