@@ -48,15 +48,17 @@ scenario('magnetometro-em-celulas', async () => {
   let l = await lista(page)
   const nota = await l.locator('[data-code="mag-reciprocal-flight"]').innerText()
   const voo = /([A-C]-\d+)/.exec(nota)?.[1]
-  const ligar = l.locator('[data-code="mag-flights-unlinked-kept"]')
+  const ligar = l.locator('[data-code="mag-flights-unlinked-cells"]')
   check(
     'magnetómetro em células: o preflight diz o voo das linhas nos dois sentidos',
     Boolean(voo) && (await l.locator('[data-code="mag-reciprocal-missing"]').count()) === 0,
     nota,
   )
   check(
-    'magnetómetro em células: os voos por ligar propõem «Dividir de novo»',
-    /^Dividir de novo$/.test(await ligar.getByTestId('preflight-action').innerText()),
+    'magnetómetro em células: os voos por ligar propõem mudar para «Bateria»',
+    /^Mudar a divisão para «Bateria»$/.test(
+      await ligar.getByTestId('preflight-action').innerText(),
+    ),
     await ligar.innerText(),
   )
   await page.screenshot({ path: join(OUT, 'magnetometro-em-celulas-preflight.png') })

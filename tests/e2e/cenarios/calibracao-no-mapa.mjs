@@ -151,8 +151,8 @@ scenario('calibracao-fora-da-missao', async () => {
     .getByTestId('preflight-action')
     .allInnerTexts()
   check(
-    'calibração fora da missão: o preflight propõe marcar a base ou «Dividir de novo», por estar já em «Bateria»',
-    accoes.join(' | ') === 'Marcar a base no mapa | Dividir de novo',
+    'calibração fora da missão: o preflight propõe marcar a base ou mudar para «Bateria»',
+    accoes.join(' | ') === 'Marcar a base no mapa | Mudar a divisão para «Bateria»',
     accoes.join(' | '),
   )
   check('calibração fora da missão: sem erros de página', errors.length === 0, errors.join(' | '))
