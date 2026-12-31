@@ -1,6 +1,6 @@
 {
   "title": "dji-mission-planner: browser-based drone mapping mission planner for DJI Pilot 2",
-  "description": "<p>Single-page, 100% client-side web application that plans drone mapping missions end to end: aircraft and payload profiles (camera and LiDAR), survey areas with photogrammetric or LiDAR flight grids, drone magnetometer surveys with tie lines and a calibration flight, corridor mapping along linear features, facades, multi-level orbits and inspection points, terrain following from a global DEM or a local LiDAR GeoTIFF, flights split to fit the battery and visual line of sight, GCP placement, mission report and field checklist. Missions export as plain KML or as the DJI WPML structure (template.kml + waylines.wpml in a KMZ) ready to import in DJI Pilot 2.</p><p>The release archive contains the built static application; the source is the tagged commit.</p>",
+  "description": "<p>Single-page, 100% client-side web application that plans drone mapping missions end to end: aircraft and payload profiles (camera and LiDAR), survey areas with photogrammetric or LiDAR flight grids, drone magnetometer surveys with tie lines and a calibration flight, corridor mapping along linear features, facades, multi-level orbits and inspection points, terrain following from a global DEM or a local LiDAR GeoTIFF, flights split to fit the battery and visual line of sight, a national airspace map of Portugal with preflight warnings, GCP placement, mission report and field checklist. Missions export as plain KML or as the DJI WPML structure (template.kml + waylines.wpml in a KMZ) ready to import in DJI Pilot 2.</p><p>The release archive contains the built static application; the source is the tagged commit.</p>",
   "upload_type": "software",
   "license": "gpl-3.0-only",
   "access_right": "open",
@@ -18,6 +18,7 @@
     "LiDAR",
     "magnetometry",
     "terrain following",
+    "airspace",
     "DJI",
     "WPML",
     "KMZ",
