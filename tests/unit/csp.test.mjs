@@ -1,7 +1,7 @@
 /** A política de conteúdo do site deixa carregar o que a aplicação usa, e mais nada. */
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
-import { CSP, MAP_HOSTS, TERRAIN_HOSTS, cspPlugin } from '../../scripts/csp.mjs'
+import { CSP, DATA_HOSTS, MAP_HOSTS, TERRAIN_HOSTS, cspPlugin } from '../../scripts/csp.mjs'
 
 const src = new URL('../../src/', import.meta.url)
 const codigo = readdirSync(src, { recursive: true })
@@ -20,6 +20,11 @@ describe('CSP', () => {
     const lista = [...MAP_HOSTS, ...TERRAIN_HOSTS].map((u) => new URL(u).origin)
     // o LNEG monta-se com o nome do serviço no meio do endereço
     expect([...pedidos].sort()).toEqual([...new Set(lista)].sort())
+  })
+  test('a cópia da ANAC pode ler-se, e só no repositório da aplicação', () => {
+    const url = /ANAC_COPY_URL =\s*'([^']+)'/.exec(codigo)[1]
+    expect(DATA_HOSTS.filter((h) => url.startsWith(h))).toHaveLength(1)
+    expect(DATA_HOSTS).toHaveLength(1)
   })
   test('sem scripts escritos na página nem avaliados, e sem formulários ou objectos', () => {
     const regra = (k) => CSP.split('; ').find((r) => r.startsWith(`${k} `))

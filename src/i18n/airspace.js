@@ -1,0 +1,140 @@
+/**
+ * As frases do espaço aéreo: o nome de uma zona sem códigos, o que pede, até que altura e
+ * quando; e o que cada capitania pede. As mensagens da ANAC vêm abreviadas e sem acentos:
+ * as que se conhecem escrevem-se por extenso, e as outras ficam como vêm. Lógica pura.
+ */
+import { READ_ON } from '../data/capitanias.js'
+import { isTemporary, zoneState } from '../mission/airspace/check.js'
+
+/** @typedef {(key: string, vars?: Record<string, any>) => string} T */
+/** @typedef {'pt'|'en'} Lang */
+/** @typedef {import('../mission/airspace/anac.js').Zone} Zone */
+/** @typedef {import('../data/capitanias.js').Capitania} Capitania */
+
+/** «PTZPE0010 - Estuário do Tejo (ZPE)» → «Estuário do Tejo». @param {Zone} z @param {Lang} lang */
+export const zoneName = (z, lang) =>
+  z.name[lang]
+    .replace(/^(PT(ZPE|CON)\d+|LP[A-Z]{2})\s*-\s*/, '')
+    .replace(/^LPPC\s+(?=[A-Z]\d+\/)/, '')
+    .replace(/\s*\((ZPE|SPA)\)$/, '')
+    .replace('Área Proíbida', 'área proibida')
+    .replace(/ - Área (\d)/, ', área $1')
+    .replace(/ - Area (\d)/, ', area $1')
+    .replace(' - área proibida', ', área proibida')
+    .replace(' - Prohibited Area', ', prohibited area')
+
+/** O nome curto da entidade: «ICNF», «ANAC», «Autoridade Aeronáutica Nacional». */
+export const shortName = (/** @type {string} */ name) =>
+  name.replace(/^(?=.*[A-Z]{3})([A-Z][A-Z ,-]{2,}?) - .*$/, '$1').trim()
+
+/** Um instante, na hora de quem vê: «31 Dez, 12:00». @param {string} iso @param {Lang} lang */
+export function dateTime(iso, lang, withTime = true) {
+  const d = new Date(iso)
+  const day = d.toLocaleDateString(lang === 'pt' ? 'pt-PT' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+  if (!withTime) return day
+  const time = d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
+  return `${day}, ${time}`
+}
+
+/** @type {[RegExp, string][]} */
+const WHO = [
+  [/AFIS/i, 'afis'],
+  [/Diretor da Pista/i, 'runway'],
+  [/Diretor do Heliporto/i, 'heliport'],
+  [/Diretor do Aer[oó]dromo/i, 'aerodrome'],
+]
+
+/** A mensagem da ANAC, por extenso quando se conhece. @param {T} t @param {Zone} z @param {Lang} lang */
+export function zoneMessage(t, z, lang) {
+  const pt = z.message.pt
+  const upTo = pt.match(/^Cat\.? Aberta:? ate (\d+) ?mSFC ou obst[aá]culo raio 75 ?m/i)
+  if (upTo) return t('air.msg.upTo', { m: upTo[1] })
+  if (/^CAT Aberta:? Ate a altura obst[aá]culo raio ?75 ?m/i.test(pt)) {
+    const who = WHO.find(([re]) => re.test(pt))
+    if (who) return t('air.msg.obstacle', { who: t(`air.msg.${who[1]}`) })
+  }
+  if (/^Categoria aberta: todos os voos proibidos/i.test(pt)) return t('air.msg.openProhibited')
+  if (/^Todas as categorias: todos os voos UAS carecem de autoriza[cç][aã]o da AAN/i.test(pt))
+    return t('air.msg.aan')
+  if (/^RESERVA \(NO FLY ZONE\)/i.test(pt))
+    return t('air.msg.reserve', { who: /Contatar a AAN/i.test(pt) ? 'AAN' : 'ANAC' })
+  if (/^Consultar a p[aá]gina web/i.test(pt)) return t('air.msg.web')
+  const raw = z.message[lang]
+  return raw && !/[.!?]$/.test(raw) ? `${raw}.` : raw
+}
+
+/** O que a zona pede, numa linha. @param {T} t @param {Zone} z @param {Lang} lang */
+export const zoneAction = (t, z, lang) =>
+  t(`air.do.${z.type}`, { by: shortName(z.by[0]?.name[lang] ?? 'ANAC') })
+
+/** @param {T} t @param {Zone} z */
+export function zoneHeights(t, z) {
+  if (z.ref === 'AMSL') return t('air.heightsSea', { to: z.upperM })
+  return z.lowerM > 0
+    ? t('air.heightsFrom', { from: z.lowerM, to: z.upperM })
+    : t('air.heights', { to: z.upperM })
+}
+
+/** Quando vigora: as datas de uma reserva, as horas, ou «Sempre». @param {T} t @param {Zone} z @param {Lang} lang @param {number} now */
+export function zoneWhen(t, z, lang, now) {
+  const said = []
+  const p =
+    z.periods.find((q) => !q.to || Date.parse(q.to) >= now) ?? z.periods[z.periods.length - 1]
+  if (p?.from && p.to && (isTemporary(z) || zoneState(z, now) !== 'now'))
+    said.push(t('air.when.span', { from: dateTime(p.from, lang), to: dateTime(p.to, lang) }))
+  if (p?.hours?.length)
+    said.push(
+      p.hours.some((h) => /[A-Z]{4}/.test(h.from + h.to))
+        ? t('air.when.daylight')
+        : t('air.when.hours', {
+            hours: p.hours
+              .map((h) => t('air.when.hoursJoin', { from: h.from, to: h.to }))
+              .join(t('air.when.and')),
+          }),
+    )
+  return said.length ? said.join(' ') : t('air.when.always')
+}
+
+/** Tudo o que a zona pede, para uma frase corrida. @param {T} t @param {Zone} z @param {Lang} lang @param {number} now */
+export const zoneSentence = (t, z, lang, now) =>
+  [`${lowerFirst(zoneAction(t, z, lang))}.`, zoneMessage(t, z, lang), zoneHeights(t, z)]
+    .concat(isTemporary(z) || z.periods.some((p) => p.hours) ? zoneWhen(t, z, lang, now) : [])
+    .filter(Boolean)
+    .join(' ')
+
+const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1)
+
+/** Uma zona, para o preflight. @param {T} t @param {Zone} z @param {Lang} lang @param {number} now */
+export const zoneSaid = (t, z, lang, now) => ({
+  name: zoneName(z, lang),
+  what: zoneSentence(t, z, lang, now),
+})
+
+/** O que a capitania pede. @param {T} t @param {Capitania} c */
+export const capitaniaAction = (t, c) =>
+  c.rule === 'authorization' && c.hours
+    ? t('air.coast.authorizationHours', { h: c.hours })
+    : t(`air.coast.${c.rule}`, { h: c.hours ?? '' })
+
+/** As condições e o edital de onde vêm. @param {T} t @param {Capitania} c */
+export const capitaniaDetail = (t, c) =>
+  [
+    ...(c.notes ?? []).map((n) => t(`air.note.${n}`)),
+    c.edital
+      ? t(c.rule === 'ask' ? 'air.coast.silent' : 'air.coast.edital', { n: c.edital })
+      : t('air.coast.noEdital'),
+  ].join(' ')
+
+/** @param {T} t @param {Lang} lang */
+export const readOn = (t, lang) =>
+  t('air.coast.read', { date: dateTime(`${READ_ON}T12:00:00Z`, lang, false) })
+
+/** Uma capitania, para o preflight. @param {T} t @param {Capitania} c */
+export const capitaniaSaid = (t, c) => ({
+  name: t('air.coast.office', { name: c.name }),
+  what: `${lowerFirst(capitaniaAction(t, c))}. ${capitaniaDetail(t, c)}`,
+})

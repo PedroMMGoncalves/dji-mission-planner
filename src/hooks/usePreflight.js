@@ -39,6 +39,10 @@ import { followErrorText, planErrorText } from '../mission/planError.js'
 import { modeFlights, modeTransit } from '../mission/modeTransit.js'
 import { takeoffAmong } from '../mission/takeoffBases.js'
 import { preflightFor } from '../mission/preflightFor.js'
+import { missionFootprint } from '../mission/airspace/check.js'
+import { airspaceItems, missionAirspace } from '../mission/airspace/preflightItems.js'
+import { capitaniaSaid, dateTime, zoneSaid } from '../i18n/airspace.js'
+import { useLang } from '../i18n.jsx'
 import {
   aglAlongLines,
   motionBlur,
@@ -48,6 +52,9 @@ import {
 } from '../mission/uncertainty.js'
 import { terrainErrorText } from '../utils/appError.js'
 import { orbitLevelsToBlocks } from '../utils/orbit.js'
+
+/** O espaço aéreo por ler. */
+const NO_AIR = { status: 'loading', copy: null, coast: null, now: 0 }
 
 export function usePreflight({
   hw,
@@ -79,6 +86,8 @@ export function usePreflight({
   faceClearance,
   // os rótulos dos voos marcados feitos
   done = null,
+  // as zonas da ANAC e as capitanias (useAirspace)
+  air = NO_AIR,
 }) {
   // o payload com a afinação do projecto: a taxa de impulsos de um LiDAR
   // com modos muda-lhe o tecto de altura
@@ -609,7 +618,7 @@ export function usePreflight({
     () => lidarRangeInput(sensor.type, payload, params.altitude),
     [sensor.type, payload, params.altitude],
   )
-  const preflight = useMemo(
+  const missionItems = useMemo(
     () =>
       preflightFor(missionMode, {
         plan,
@@ -808,12 +817,48 @@ export function usePreflight({
       orbitNearestSight,
     ],
   )
+  // o espaço aéreo que a missão toca: a área, cada voo e as bases
+  const lang = /** @type {'pt'|'en'} */ (useLang())
+  const { status: airStatus, copy: airCopy, coast, now: airNow } = air
+  const footprint = useMemo(() => {
+    const wps = view3d?.waypoints ?? []
+    const starts = [0, ...(view3d?.breaks ?? []), wps.length]
+    return missionFootprint({
+      ring: missionMode === 'area' || missionMode === 'circular' ? geom.ring : null,
+      routes: starts.slice(1).map((end, i) => wps.slice(starts[i], end)),
+      points: wps.length || geom.ring ? basesState.bases.map((b) => b.point) : [],
+    })
+  }, [view3d, missionMode, geom.ring, basesState.bases])
+  const airspace = useMemo(
+    () => missionAirspace(footprint, { copy: airCopy, coast, now: airNow }, aglMaxM),
+    [footprint, airCopy, coast, airNow, aglMaxM],
+  )
+  const preflight = useMemo(
+    () =>
+      // sem plano só se diz o que falta desenhar
+      missionItems.some((i) => i.code === 'no-plan')
+        ? missionItems
+        : [
+            ...missionItems,
+            ...airspaceItems(
+              airspace,
+              { status: airStatus, copy: airCopy, now: airNow },
+              {
+                zone: (z) => zoneSaid(t, z, lang, airNow),
+                capitania: (c) => capitaniaSaid(t, c),
+                when: (iso) => dateTime(iso, lang),
+              },
+            ),
+          ],
+    [missionItems, airspace, airStatus, airCopy, airNow, t, lang],
+  )
   const exportBlocked = hasBlockers(preflight)
   // os ficheiros por nível da órbita, que a ida ou o regresso de um deles pode impedir sozinho
   const levelsBlocked = preflight.some((i) => i.code.startsWith('orbit-levels-'))
 
   return {
     preflight,
+    airspace,
     aglWarn,
     zoneGainM,
     uncertainty,

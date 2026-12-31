@@ -192,6 +192,8 @@ export function createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRe
     bases: L.layerGroup().addTo(map),
     // bacias de visão: só no mapa quando ligada (controlo de camadas ou painel)
     viewshed: L.layerGroup(),
+    // as zonas da ANAC e as capitanias (drawAirspace.js)
+    airspace: L.layerGroup(),
     // o chão já voado com outro plano
     flown: L.layerGroup().addTo(map),
     // a operação do dia: o voo em foco e os vistos dos feitos, por cima de tudo
@@ -200,12 +202,14 @@ export function createMap({ containerRef, layersRef, stateRef, dragEndRef, mapRe
     canvas: L.canvas({ padding: 0.3 }),
     canvasBack: L.canvas({ padding: 0.3, pane: BACK_PANE }),
   }
-  const viewshedLayer = layersRef.current.viewshed
+  const { viewshed: viewshedLayer, airspace: airspaceLayer } = layersRef.current
   map.on('overlayadd', (e) => {
     if (e.layer === viewshedLayer) stateRef.current.onViewshedLayer?.(true)
+    if (e.layer === airspaceLayer) stateRef.current.air?.setLayerOn(true)
   })
   map.on('overlayremove', (e) => {
     if (e.layer === viewshedLayer) stateRef.current.onViewshedLayer?.(false)
+    if (e.layer === airspaceLayer) stateRef.current.air?.setLayerOn(false)
   })
 
   // o segundo clique de um duplo clique conclui e não põe outro vértice: com a

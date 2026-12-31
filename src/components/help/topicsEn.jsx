@@ -970,6 +970,33 @@ export function topicsEn({ onShowDisclaimer, t }) {
       ),
     },
     {
+      id: 'espaco-aereo',
+      title: 'Airspace',
+      body: (
+        <>
+          <p>
+            The shield in the header opens the national map (Portugal) of areas with flight
+            restrictions: those from <strong>ANAC</strong> (aviation, nature, military and NOTAM
+            reservations) and the <strong>harbour offices</strong>, at sea and on rivers. Tap the
+            map, or search for a zone, a harbour office or a municipality, to see what applies at
+            that point, what to request, from whom and up to what height. Red zones are prohibited;
+            yellow ones need an authorisation or have conditions.
+          </p>
+          <p>
+            The zones also show on the mission map (turn them off in the <strong>Legend</strong>),
+            and the preflight warns about those the mission touches. They do not block the export:
+            you may already have the authorisation.
+          </p>
+          <p>
+            The zones are a copy of the ANAC file, made every three hours, with its time at the
+            bottom of the panel; offline you get the last one read. The harbour office areas are
+            approximate, and the rules are those of the notices read on the date shown. No zone
+            showing does not mean that you can fly: check ANAC and the NOTAM before flying.
+          </p>
+        </>
+      ),
+    },
+    {
       id: 'operacao',
       title: 'Operation of the day and tablet',
       body: (
@@ -1370,6 +1397,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
           body: (
             <ul>
               <li>Satellite imagery and labels © Esri · OpenStreetMap contributors.</li>
+              <li>
+                Flight zones: ANAC. Harbour offices: Autoridade Marítima Nacional notices, coastline
+                © DGT, DGRM maritime limits and rivers © OpenStreetMap contributors.
+              </li>
               <li>
                 Administrative boundaries: CAOP © Direção-Geral do Território, Portugal (CC-BY 4.0).
               </li>

@@ -1,0 +1,356 @@
+/** Espaço aéreo (#323): a cópia da ANAC, as capitanias, o que toca a missão e o que se diz. */
+import { readFileSync } from 'node:fs'
+import { describe, expect, test } from 'vitest'
+import DICT, { translate } from '../../src/i18n.jsx'
+import { labelPoint, placeLabels } from '../../src/components/airspace/labels.js'
+import { CAPITANIAS, capitaniaById, capitaniaUrl } from '../../src/data/capitanias.js'
+import {
+  capitaniaAction,
+  capitaniaDetail,
+  capitaniaSaid,
+  zoneHeights,
+  zoneMessage,
+  zoneName,
+  zoneSaid,
+  zoneWhen,
+} from '../../src/i18n/airspace.js'
+import { compactCopy, readCopy } from '../../src/mission/airspace/anac.js'
+import {
+  capitaniasAt,
+  copyIsOld,
+  footprintBox,
+  isTemporary,
+  missionFootprint,
+  pointFootprint,
+  worstOf,
+  zoneState,
+  zonesAt,
+} from '../../src/mission/airspace/check.js'
+import { airspaceItems, missionAirspace } from '../../src/mission/airspace/preflightItems.js'
+import { inAreas, touchesAreas } from '../../src/mission/airspace/shape.js'
+
+const t = (k, v) => translate('pt', k, v)
+const NOW = Date.parse('2026-12-31T12:00:00Z')
+const lang2 = (pt, en = pt) => [
+  { text: pt, lang: 'PT' },
+  { text: en, lang: 'EN' },
+]
+const quadrado = (x, y, r) => [
+  [x - r, y - r],
+  [x + r, y - r],
+  [x + r, y + r],
+  [x - r, y + r],
+  [x - r, y - r],
+]
+/** Uma zona como a ANAC a escreve. */
+const feature = (props = {}, geometry = {}) => ({
+  properties: {
+    identifier: 'Z1',
+    name: lang2('Zona um', 'Zone one'),
+    type: 'PROHIBITED',
+    reason: ['SENSITIVE'],
+    message: lang2('Proibido', 'Forbidden'),
+    zoneAuthority: [
+      {
+        name: lang2('ANAC - Autoridade Nacional da Aviação Civil'),
+        email: 'x@anac.pt',
+        phone: '+351 212 842 226',
+        siteURL: 'https://www.anac.pt',
+      },
+    ],
+    limitedApplicability: [],
+    ...props,
+  },
+  geometry: {
+    type: 'Polygon',
+    coordinates: [quadrado(-8, 39, 0.01)],
+    layer: { lower: 0, upper: 120, uom: 'm', lowerReference: 'AGL', upperReference: 'AGL' },
+    ...geometry,
+  },
+})
+const copia = (...f) => compactCopy({ features: f }, '2026-12-31T10:00:00Z', 1)
+const zona = (...a) => copia(feature(...a)).zones[0]
+
+describe('a cópia da ANAC', () => {
+  test('lê a forma, a altura, o tipo e quem contactar', () => {
+    const z = zona()
+    expect(z).toMatchObject({
+      id: 'Z1',
+      name: { pt: 'Zona um', en: 'Zone one' },
+      type: 'prohibited',
+      group: 'air',
+      lowerM: 0,
+      upperM: 120,
+      ref: 'AGL',
+      by: [{ email: 'x@anac.pt', phone: '+351212842226', url: 'https://www.anac.pt' }],
+    })
+    expect(
+      zona({}, { type: 'Point', coordinates: [-8, 39], extent: { radius: 500 } }).circle,
+    ).toEqual({ center: [-8, 39], radiusM: 500 })
+  })
+  test('o grupo: NOTAM, natureza, militares e aviação', () => {
+    expect(zona({ extendedProperties: { notam_inf: 'A1/26' } }).group).toBe('notam')
+    expect(zona({ reason: ['NATURE'] }).group).toBe('nature')
+    const aan = [{ name: lang2('Autoridade Aeronáutica Nacional') }]
+    expect(zona({ zoneAuthority: aan }).group).toBe('military')
+  })
+  test('pés passam a metros, e um contacto que não é um endereço não passa', () => {
+    const layer = {
+      lower: 0,
+      upper: 1000,
+      uom: 'ft',
+      lowerReference: 'AGL',
+      upperReference: 'AMSL',
+    }
+    expect(zona({}, { layer })).toMatchObject({ upperM: 305, ref: 'AMSL' })
+    const by = [{ name: lang2('X'), email: 'a b@c', siteURL: 'javascript:alert(1)' }]
+    expect(zona({ zoneAuthority: by }).by).toEqual([{ name: { pt: 'X', en: 'X' } }])
+  })
+  test('falha inteira com uma zona que não percebe ou com poucas zonas', () => {
+    expect(() => copia(feature(), feature({ type: 'NOVO' }))).toThrow(/tipo por tratar/)
+    expect(() => copia(feature({}, { type: 'LineString' }))).toThrow(/geometria/)
+    expect(() => compactCopy({ features: [feature()] }, '2026-12-31T10:00:00Z')).toThrow(
+      /incompleto/,
+    )
+  })
+  test('a aplicação só aceita uma cópia com a forma esperada', () => {
+    const c = copia(feature())
+    expect(readCopy(JSON.parse(JSON.stringify(c)))).toEqual(c)
+    for (const mau of [null, {}, { ...c, v: 9 }, { ...c, at: 'ontem' }, { ...c, zones: [{}] }])
+      expect(readCopy(mau)).toBeNull()
+  })
+  test('uma zona que cobre o país é uma nota, sem desenho', () => {
+    const z = zona({}, { coordinates: [quadrado(-15, 38, 9)] })
+    expect(z.national).toBe(true)
+    expect(z.areas).toBeUndefined()
+    expect(zonesAt(pointFootprint([-15, 38]), [z], { now: NOW })).toEqual([])
+  })
+})
+
+describe('o que toca um ponto ou uma missão', () => {
+  const z = zona()
+  const comDatas = (from, to) =>
+    zona({ limitedApplicability: [{ startDateTime: from, endDateTime: to }] })
+  test('dentro, fora e no buraco', () => {
+    const areas = [[quadrado(-8, 39, 0.02), quadrado(-8, 39, 0.005)]]
+    expect(inAreas([-8.01, 39], areas)).toBe(true)
+    expect(inAreas([-8, 39], areas)).toBe(false)
+    expect(inAreas([-7.9, 39], areas)).toBe(false)
+  })
+  test('uma rota que atravessa a zona sem nenhum ponto lá dentro', () => {
+    const passa = missionFootprint({
+      routes: [
+        [
+          [-8.05, 39],
+          [-7.95, 39],
+        ],
+      ],
+    })
+    expect(zonesAt(passa, [z], { now: NOW })).toEqual([z])
+  })
+  test('o salto entre dois voos não conta', () => {
+    const voos = missionFootprint({
+      routes: [
+        [
+          [-8.05, 39],
+          [-8.04, 39],
+        ],
+        [
+          [-7.95, 39],
+          [-7.94, 39],
+        ],
+      ],
+    })
+    expect(zonesAt(voos, [z], { now: NOW })).toEqual([])
+  })
+  test('uma zona pequena dentro da área da missão, em polígono ou em círculo', () => {
+    const area = missionFootprint({ ring: quadrado(-8, 39, 0.05) })
+    const circulo = zona({}, { type: 'Point', coordinates: [-8, 39], extent: { radius: 50 } })
+    expect(zonesAt(area, [z, circulo], { now: NOW })).toHaveLength(2)
+  })
+  test('a distância à orla conta em metros', () => {
+    // 0,001° de latitude são 111 m
+    const perto = pointFootprint([-8, 39.011])
+    expect(touchesAreas(perto, z.areas, 100)).toBe(false)
+    expect(touchesAreas(perto, z.areas, 120)).toBe(true)
+  })
+  test('as que já passaram não contam; as que vêm, sim', () => {
+    const passada = comDatas('2026-12-01T00:00:00Z', '2026-12-02T00:00:00Z')
+    const vem = comDatas('2027-01-10T00:00:00Z', '2027-01-11T00:00:00Z')
+    expect([zoneState(passada, NOW), zoneState(vem, NOW), zoneState(z, NOW)]).toEqual([
+      'past',
+      'later',
+      'now',
+    ])
+    expect(zonesAt(pointFootprint([-8, 39]), [passada, vem], { now: NOW })).toEqual([vem])
+    expect(isTemporary(vem)).toBe(true)
+    expect(isTemporary(comDatas('2016-01-01T00:00:00Z', '2027-12-31T00:00:00Z'))).toBe(false)
+  })
+  test('acima do voo não conta, a não ser medida do nível do mar', () => {
+    const alta = (ref) =>
+      zona(
+        {},
+        { layer: { lower: 300, upper: 600, uom: 'm', lowerReference: ref, upperReference: ref } },
+      )
+    const p = pointFootprint([-8, 39])
+    expect(zonesAt(p, [alta('AGL')], { now: NOW, maxAglM: 100 })).toEqual([])
+    expect(zonesAt(p, [alta('AGL')], { now: NOW })).toHaveLength(1)
+    expect(zonesAt(p, [alta('AMSL')], { now: NOW, maxAglM: 100 })).toHaveLength(1)
+  })
+  test('sem área, rota nem base não há nada a verificar', () => {
+    expect(missionFootprint({ ring: null, routes: [[]] })).toBeNull()
+    expect(missionAirspace(null, { copy: null, coast: null, now: NOW })).toBeNull()
+    const f = missionFootprint({
+      points: [
+        [-8, 39],
+        [-7, 40],
+      ],
+    })
+    expect(footprintBox(f)).toEqual([-8, 39, -7, 40])
+  })
+  test('o pior primeiro', () => {
+    const info = zona({ type: 'NO_RESTRICTION' })
+    const aut = zona({ type: 'REQ_AUTHORIZATION' })
+    const ordem = zonesAt(pointFootprint([-8, 39]), [info, aut, z], { now: NOW })
+    expect(ordem.map((q) => q.type)).toEqual(['prohibited', 'authorization', 'info'])
+    expect(worstOf(ordem, [])).toBe('prohibited')
+    expect(worstOf([info], [])).toBe('none')
+    expect(worstOf([info], [CAPITANIAS[0]])).toBe('coast')
+  })
+})
+
+describe('as capitanias', () => {
+  const costa = JSON.parse(
+    readFileSync(new URL('../../public/capitanias.json', import.meta.url), 'utf8'),
+  )
+  const em = (lon, lat) => capitaniasAt(pointFootprint([lon, lat]), costa).map((c) => c.id)
+  test('cada uma tem a sua área, a página e textos para a regra e as notas', () => {
+    expect(Object.keys(costa).sort()).toEqual(CAPITANIAS.map((c) => c.id).sort())
+    for (const c of CAPITANIAS) {
+      expect(capitaniaUrl(c)).toMatch(/^https:\/\/www\.amn\.pt\/DGAM\/Capitanias\/\w+$/)
+      for (const n of c.notes ?? []) expect(DICT[`air.note.${n}`], n).toBeTruthy()
+      for (const l of ['pt', 'en']) {
+        const s = capitaniaSaid((k, v) => translate(l, k, v), c)
+        expect(`${s.name} ${s.what}`, c.id).not.toMatch(/undefined|[{}]|air\./)
+      }
+      expect(inAreas(costa[c.id].at, costa[c.id].areas), c.id).toBe(true)
+    }
+  })
+  test('sítios conhecidos caem na capitania certa, e o interior em nenhuma', () => {
+    expect(em(-9.48, 38.73)).toEqual(['cascais'])
+    expect(em(-9.51, 39.41)).toEqual(['peniche'])
+    expect(em(-8.93, 38.47)).toEqual(['setubal'])
+    expect(em(-7.9, 38.57)).toEqual([])
+    expect(em(-7.866, 37.965)).toEqual([])
+  })
+  test('o que se diz segue o edital', () => {
+    expect(capitaniaAction(t, capitaniaById('viana'))).toMatch(/72 h/)
+    expect(capitaniaAction(t, capitaniaById('faro'))).toBe('Pedir autorização ao Capitão do Porto')
+    expect(capitaniaAction(t, capitaniaById('figueira'))).toMatch(/^Comunicar o voo/)
+    expect(capitaniaAction(t, capitaniaById('lisboa'))).toMatch(/AAN/)
+    expect(capitaniaDetail(t, capitaniaById('leixoes'))).toMatch(/594\/2018 não fala de drones/)
+    expect(capitaniaDetail(t, capitaniaById('tavira'))).toMatch(/Sem edital/)
+    expect(capitaniaById('atlantida')).toBeNull()
+  })
+})
+
+describe('os textos', () => {
+  test('o nome sem códigos', () => {
+    const nome = (pt) => zoneName(zona({ name: lang2(pt) }), 'pt')
+    expect(nome('PTZPE0010 - Estuário do Tejo (ZPE)')).toBe('Estuário do Tejo')
+    expect(nome('LPPC A6583/26')).toBe('A6583/26')
+  })
+  test('as abreviaturas da ANAC por extenso; as que não se conhecem ficam', () => {
+    const diz = (pt) => zoneMessage(t, zona({ message: lang2(pt) }), 'pt')
+    expect(diz('Categoria aberta: todos os voos proibidos')).toBe(
+      'Na categoria aberta não se pode voar.',
+    )
+    expect(
+      diz('RESERVA (NO FLY ZONE) Os voos UAS sao proibidos. Contatar a ANAC para mais.'),
+    ).toMatch(/NOTAM\. Informações: ANAC\./)
+    expect(diz('Outra coisa')).toBe('Outra coisa.')
+    expect(diz('')).toBe('')
+  })
+  test('a altura e quando', () => {
+    expect(zoneHeights(t, zona())).toBe('Do solo a 120 m.')
+    const layer = { lower: 30, upper: 90, uom: 'm', lowerReference: 'AGL', upperReference: 'AGL' }
+    expect(zoneHeights(t, zona({}, { layer }))).toBe('Dos 30 aos 90 m.')
+    expect(zoneHeights(t, { ...zona(), ref: 'AMSL' })).toMatch(/nível do mar/)
+    const quando = (a) => zoneWhen(t, zona({ limitedApplicability: a }), 'pt', NOW)
+    expect(quando([])).toBe('Sempre em vigor.')
+    expect(quando([{ schedule: [{ startEvent: 'BMCT', endEvent: 'EECT' }] }])).toBe(
+      'Durante o dia.',
+    )
+    expect(quando([{ schedule: [{ startTime: '08:00:00Z', endTime: '12:00:00Z' }] }])).toBe(
+      'Das 08:00 às 12:00 (UTC).',
+    )
+    expect(
+      quando([{ startDateTime: '2027-01-10T00:00:00Z', endDateTime: '2027-01-11T00:00:00Z' }]),
+    ).toMatch(/^De .*2027.* a .*2027/)
+  })
+})
+
+describe('no preflight', () => {
+  const costa = { cascais: { at: [-8, 39], areas: [[quadrado(-8, 39, 0.01)]], rios: [] } }
+  const diz = {
+    zone: (z) => zoneSaid(t, z, 'pt', NOW),
+    capitania: (c) => capitaniaSaid(t, c),
+    when: () => 'ontem',
+  }
+  const itens = (copy, status = 'ready') => {
+    const found = missionAirspace(pointFootprint([-8, 39]), { copy, coast: costa, now: NOW })
+    return airspaceItems(found, { status, copy, now: NOW }, diz)
+  }
+  test('avisa por zona e por capitania, e nunca bloqueia', () => {
+    const i = itens(
+      copia(
+        feature(),
+        feature({ type: 'NO_RESTRICTION' }),
+        feature({ extendedProperties: { notam_inf: 'A' } }),
+      ),
+    )
+    expect(i.map((x) => [x.level, x.code])).toEqual([
+      ['warn', 'airspace-prohibited'],
+      ['warn', 'airspace-notam'],
+      ['warn', 'airspace-coast'],
+      ['info', 'airspace-know'],
+    ])
+    expect(i[0].params).toMatchObject({ name: 'Zona um' })
+    expect(i[0].params.what).toBe('voo proibido. Proibido. Do solo a 120 m.')
+  })
+  test('sem cópia, ou com uma antiga, diz-se', () => {
+    expect(itens(null, 'failed').map((x) => x.code)).toEqual(['airspace-coast', 'airspace-unread'])
+    expect(itens(null, 'loading').map((x) => x.code)).toEqual(['airspace-coast'])
+    const velha = { v: 1, at: '2026-12-29T10:00:00Z', zones: [] }
+    expect(copyIsOld(velha, NOW)).toBe(true)
+    expect(itens(velha).at(-1)).toMatchObject({ code: 'airspace-old', params: { when: 'ontem' } })
+    expect(airspaceItems(null, { status: 'failed', copy: null, now: NOW }, diz)).toEqual([])
+  })
+})
+
+describe('os nomes no mapa', () => {
+  test('ficam dentro da área e não se tapam', () => {
+    const ferradura = [
+      [
+        [
+          [0, 0],
+          [10, 0],
+          [10, 10],
+          [9, 10],
+          [9, 1],
+          [1, 1],
+          [1, 10],
+          [0, 10],
+          [0, 0],
+        ],
+      ],
+    ]
+    expect(inAreas(labelPoint(ferradura), ferradura)).toBe(true)
+    const nomes = [
+      { text: 'Lisboa', x: 100, y: 100 },
+      { text: 'Cascais', x: 110, y: 104 },
+      { text: 'Setúbal', x: 100, y: 140 },
+    ]
+    expect(placeLabels(nomes).map((n) => n.text)).toEqual(['Lisboa', 'Setúbal'])
+  })
+})

@@ -254,6 +254,13 @@ function Swatch({ item }) {
         />
       </Box>
     )
+  if (kind === 'airspace')
+    return (
+      <Box>
+        <rect x="1.5" y="5" width="12" height="12" fill="#f8717140" stroke="#f87171" />
+        <rect x="16.5" y="5" width="12" height="12" fill="#fbbf2420" stroke="#fbbf24" />
+      </Box>
+    )
   if (kind === 'dashed')
     return (
       <Box>

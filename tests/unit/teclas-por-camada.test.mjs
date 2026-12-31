@@ -4,7 +4,7 @@
  */
 import { readFileSync, readdirSync } from 'node:fs'
 import { afterEach, describe, expect, test } from 'vitest'
-import { layerOpen, mapOwnsKey, pageOpen } from '../../src/hooks/keyLayers.js'
+import { layerOpen, mapOwnsKey, pageOpen, pageOwnsKey } from '../../src/hooks/keyLayers.js'
 
 /** Um documento com estas camadas abertas. */
 const comCamadas = (...abertas) => {
@@ -40,6 +40,19 @@ describe('de quem é uma tecla', () => {
   test('a que uma camada já usou não é do mapa: ao fechar-se, já lá não está para o dizer', () => {
     comCamadas()
     expect(mapOwnsKey(tecla([], true))).toBe(false)
+  })
+
+  test('no espaço aéreo, as teclas são dele, a não ser com uma janela ou um menu por cima', () => {
+    comCamadas('.air-page')
+    expect([mapOwnsKey(tecla()), pageOwnsKey(tecla()), pageOwnsKey(tecla([], true))]).toEqual([
+      false,
+      true,
+      false,
+    ])
+    for (const camada of [JANELA, PREFLIGHT, MENU]) {
+      comCamadas('.air-page', camada)
+      expect(pageOwnsKey(tecla()), camada).toBe(false)
+    }
   })
 
   test.each([JANELA, CHECKLIST])('por trás de %s não é do mapa, nem o Ctrl+Z', (camada) => {

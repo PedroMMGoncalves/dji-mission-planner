@@ -1,0 +1,39 @@
+/* O mapa nacional do espaço aéreo (AirspaceMap.jsx): o satélite escurecido, para as zonas
+   se lerem por cima, e os nomes com um contorno escuro em vez de uma caixa. */
+.air-map.leaflet-container {
+  background: #0a0f1c;
+}
+.air-map .air-imagery {
+  filter: brightness(0.55) saturate(0.7);
+}
+.air-map .air-label span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  text-shadow:
+    0 0 3px #020617,
+    0 0 3px #020617,
+    0 0 6px #020617;
+}
+.air-map .air-label-red span {
+  color: #fecaca;
+}
+.air-map .air-label-amber span {
+  color: #fde68a;
+}
+.air-map .air-label-coast span {
+  color: #a5f3fc;
+  font-weight: 500;
+}
+.air-map .leaflet-control-attribution,
+.air-map .leaflet-control-scale-line {
+  border-color: #64748b;
+  background: rgb(2 6 23 / 0.8);
+  color: #cbd5e1;
+  text-shadow: none;
+}
+.air-map .leaflet-control-attribution a {
+  color: #7dd3fc;
+}

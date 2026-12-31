@@ -57,6 +57,8 @@ describe('tópicos da ajuda', () => {
     ['Ctrl+Y', 'Ctrl+Y', 'teclas'],
     ['refazer', 'redo', 'editar'],
     ['calibração', 'calibration', 'tipo-geofisica'],
+    ['capitania', 'harbour office', 'espaco-aereo'],
+    ['NOTAM', 'NOTAM', 'espaco-aereo'],
   ])('a pesquisa de «%s» / “%s” chega ao tópico %s', (termPt, termEn, id) => {
     expect(hits(pt, termPt)).toContain(id)
     expect(hits(en, termEn)).toContain(id)

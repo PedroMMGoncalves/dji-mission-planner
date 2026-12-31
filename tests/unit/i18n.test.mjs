@@ -27,6 +27,11 @@ import guideDict from '../../src/i18n/dict.guide.js'
 import drawDict from '../../src/i18n/dict.draw.js'
 import specDict from '../../src/i18n/dict.spec.js'
 import importsDict from '../../src/i18n/dict.imports.js'
+import airspaceDict from '../../src/i18n/dict.airspace.js'
+import { CAPITANIAS } from '../../src/data/capitanias.js'
+import { ZONE_TYPES } from '../../src/mission/airspace/check.js'
+import { capitaniaSaid, dateTime, zoneSaid } from '../../src/i18n/airspace.js'
+import { AIRSPACE_CODES, airspaceItems } from '../../src/mission/airspace/preflightItems.js'
 import { COUNTED_ITEMS, preflightText } from '../../src/i18n/preflight.js'
 import { shortHint, shortText } from '../../src/i18n/sets.js'
 import { BaseSheetPage } from '../../src/components/BaseFieldSheets.jsx'
@@ -146,7 +151,18 @@ const FAMILIES = {
   'time.transit.*': ['none', 'estimated', 'bases'],
   // porque a proposta deixou duas bases perto (BasesPanel)
   'bases.near.*': ['reach', 'max', 'spare', 'sight'],
-  'preflight.*': items.map((x) => x.code).filter((c) => !c.includes('*')),
+  'preflight.*': [
+    ...items.map((x) => x.code).filter((c) => !c.includes('*')),
+    ...Object.values(AIRSPACE_CODES),
+  ],
+  'air.region.*': ['mainland', 'azores', 'madeira'],
+  'air.group.*': ['air', 'nature', 'military', 'coast', 'notam'],
+  'air.legend.*': ['prohibited', 'limited', 'small', 'coast', 'mission'],
+  'air.worst.*': [...ZONE_TYPES.filter((x) => x !== 'info'), 'coast', 'none', 'unread'],
+  'air.do.*': ZONE_TYPES.filter((x) => x !== 'info'),
+  'air.msg.*': ['runway', 'aerodrome', 'heliport', 'afis'],
+  'air.coast.*': [...new Set(CAPITANIAS.map((c) => c.rule))],
+  'air.note.*': [...new Set(CAPITANIAS.flatMap((c) => c.notes ?? []))],
   // os que contam, no singular (i18n/preflight.js)
   'preflight.*One': COUNTED_ITEMS,
   'preflight.takeoff-*': errorsIn('mission/takeoffRef.js'),
@@ -280,6 +296,14 @@ const UNUSED = ['safety.checklistLine']
  * grupo, e chamado a serio no fim (FORNECEDORES).
  */
 const PINNED = {
+  // zoneSaid e capitaniaSaid (i18n/airspace.js), por preflightItems.js
+  'preflight.airspace-prohibited': 'name what',
+  'preflight.airspace-authorization': 'name what',
+  'preflight.airspace-conditional': 'name what',
+  'preflight.airspace-notam': 'name what',
+  'preflight.airspace-coast': 'name what',
+  'preflight.airspace-know': 'names',
+  'preflight.airspace-old': 'when',
   // os avisos do relevo nos pontos de inspecção (inspectRelief.js)
   'cp.inspect.backCollision': 'base h m',
   'cp.inspect.backLow': 'base h m',
@@ -493,6 +517,7 @@ describe('M3-T13: o dicionario contra o codigo', () => {
       ['dict.draw.js', Object.keys(drawDict)],
       ['dict.spec.js', Object.keys(specDict)],
       ['dict.imports.js', Object.keys(importsDict)],
+      ['dict.airspace.js', Object.keys(airspaceDict)],
     ]
     const vistas = new Map()
     const duplicadas = []
@@ -789,7 +814,39 @@ const avaliacao = (o) =>
  * serve varios textos).
  * @type {Record<string, [(lang: string) => any, string?]>}
  */
+/** O aviso do preflight do espaço aéreo com este código, como a missão o recebe. */
+const espacoAereo = (code) => (lang) => {
+  const now = Date.parse('2026-12-31T12:00:00Z')
+  const tl = (k, v) => translate(lang, k, v)
+  const zona = (type, group = 'air') => ({
+    ...{ id: type, name: { pt: 'Zona', en: 'Zone' }, type, group, lowerM: 0, upperM: 120 },
+    ...{ ref: 'AGL', message: { pt: 'Nota', en: 'Note' }, by: [], periods: [] },
+  })
+  const copy = { v: 1, at: '2026-12-01T00:00:00Z', zones: [] }
+  const zones = [...ZONE_TYPES.map((x) => zona(x)), zona('prohibited', 'notam')]
+  const found = /** @type {any} */ ({ zones, capitanias: [CAPITANIAS[0]] })
+  const items = airspaceItems(
+    found,
+    { status: 'ready', copy, now },
+    {
+      zone: (z) => zoneSaid(tl, z, /** @type {any} */ (lang), now),
+      capitania: (c) => capitaniaSaid(tl, c),
+      when: (iso) => dateTime(iso, /** @type {any} */ (lang)),
+    },
+  )
+  return porT((t) =>
+    preflightText(
+      t,
+      items.find((i) => i.code === code),
+    ),
+  )(lang)
+}
 const FORNECEDORES = {
+  ...Object.fromEntries(
+    Object.values(AIRSPACE_CODES)
+      .filter((c) => c !== AIRSPACE_CODES.unread)
+      .map((c) => [`preflight.${c}`, [espacoAereo(c)]]),
+  ),
   'bases.a4.standInFlown': [
     porT((t) => t('bases.a4.standInFlown', declaredStandIn(AIRCRAFT.M300RTK, PAYLOADS.R3))),
     'flown',

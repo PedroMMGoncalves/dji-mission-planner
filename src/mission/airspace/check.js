@@ -1,0 +1,115 @@
+/**
+ * O que há no espaço aéreo num ponto ou numa missão: as zonas da ANAC em vigor e a
+ * capitania da orla marítima. Não diz que se pode voar: diz o que esta cópia tem.
+ * Lógica pura.
+ */
+import { CAPITANIAS } from '../../data/capitanias.js'
+import { COAST_NEAR_M, COPY_OLD_H, PERMANENT_DAYS, RIVER_NEAR_M } from '../limits/airspace.js'
+import { boxOf, nearLines, touchesAreas, touchesCircle } from './shape.js'
+
+/**
+ * @typedef {import('./anac.js').Zone} Zone
+ * @typedef {import('./shape.js').Footprint} Footprint
+ * @typedef {Record<string, {at: number[], areas: number[][][][], rios: number[][][]}>} CoastAreas
+ */
+
+/** Da mais grave para a mais leve: a ordem de tudo o que se mostra. */
+export const ZONE_TYPES = /** @type {const} */ ([
+  'prohibited',
+  'authorization',
+  'conditional',
+  'info',
+])
+const rank = (z) => ZONE_TYPES.indexOf(z.type)
+
+const DAY_MS = 86400000
+const ms = (iso, fallback) => (iso ? Date.parse(iso) : fallback)
+
+/**
+ * Se a zona vigora: 'now', 'later' (ainda não começou) ou 'past'. As horas do dia não
+ * contam: mostram-se, e quem planeia não sabe a que horas vai voar.
+ * @param {Zone} zone
+ * @param {number} now
+ */
+export function zoneState(zone, now) {
+  if (!zone.periods.length) return 'now'
+  const spans = zone.periods.map((p) => [ms(p.from, -Infinity), ms(p.to, Infinity)])
+  if (spans.some(([a, b]) => a <= now && now <= b)) return 'now'
+  return spans.some(([a]) => a > now) ? 'later' : 'past'
+}
+
+/** Uma reserva com datas à vista, ou uma zona de sempre. */
+export const isTemporary = (/** @type {Zone} */ zone) =>
+  zone.periods.length > 0 &&
+  zone.periods.every((p) => ms(p.to, Infinity) - ms(p.from, -Infinity) < PERMANENT_DAYS * DAY_MS)
+
+/** Se a zona toca o que se verifica. @param {Zone} zone @param {Footprint} what */
+export const zoneTouches = (zone, what) =>
+  zone.circle
+    ? touchesCircle(what, zone.circle.center, zone.circle.radiusM)
+    : zone.areas
+      ? touchesAreas(what, zone.areas)
+      : false
+
+/**
+ * As zonas que tocam o que se verifica, em vigor ou por começar, da mais grave para a
+ * mais leve. Com a altura máxima do voo, as que só começam por cima dela ficam de fora;
+ * nas que contam do nível do mar não se arrisca.
+ * @param {Footprint} what
+ * @param {Zone[]} zones
+ * @param {{now: number, maxAglM?: number|null}} o
+ */
+export function zonesAt(what, zones, { now, maxAglM = null }) {
+  return zones
+    .filter(
+      (z) =>
+        !z.national &&
+        zoneState(z, now) !== 'past' &&
+        !(maxAglM != null && z.ref === 'AGL' && z.lowerM > maxAglM) &&
+        zoneTouches(z, what),
+    )
+    .sort((a, b) => rank(a) - rank(b))
+}
+
+/** As capitanias da orla onde cai o que se verifica. @param {Footprint} what @param {CoastAreas|null} coast */
+export const capitaniasAt = (what, coast) =>
+  coast
+    ? CAPITANIAS.filter((c) => {
+        const own = coast[c.id]
+        return (
+          own &&
+          (touchesAreas(what, own.areas, COAST_NEAR_M) || nearLines(what, own.rios, RIVER_NEAR_M))
+        )
+      })
+    : []
+
+/** Só um ponto. @returns {Footprint} */
+export const pointFootprint = (p) => ({ lines: [[p]], rings: [] })
+
+/**
+ * O que a missão ocupa: a área desenhada, as rotas (cada voo a sua) e as bases.
+ * @param {{ring?: number[][]|null, routes?: number[][][], points?: number[][]}} o
+ * @returns {Footprint|null} null sem nada
+ */
+export function missionFootprint({ ring = null, routes = [], points = [] }) {
+  const lines = [...routes.filter((r) => r.length), ...points.map((p) => [p])]
+  const rings = ring && ring.length >= 3 ? [ring] : []
+  return lines.length || rings.length ? { lines, rings } : null
+}
+
+/** A caixa do que se verifica, para o mapa o enquadrar. @param {Footprint} what */
+export const footprintBox = (what) => boxOf([...what.lines.flat(), ...what.rings.flat()])
+
+/** A idade da cópia, em horas. */
+export const copyAgeH = (copy, now) => (now - Date.parse(copy.at)) / 3600000
+export const copyIsOld = (copy, now) => copyAgeH(copy, now) > COPY_OLD_H
+
+/**
+ * O pior que há num sítio, para a frase de cima: 'prohibited', 'authorization',
+ * 'conditional', 'coast' ou 'none'.
+ */
+export function worstOf(zones, capitanias) {
+  const top = zones[0]?.type
+  if (top && top !== 'info') return top
+  return capitanias.length ? 'coast' : 'none'
+}

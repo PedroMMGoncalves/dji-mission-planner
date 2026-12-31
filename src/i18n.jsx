@@ -14,6 +14,7 @@ import guideDict from './i18n/dict.guide.js'
 import specDict from './i18n/dict.spec.js'
 import drawDict from './i18n/dict.draw.js'
 import importsDict from './i18n/dict.imports.js'
+import airspaceDict from './i18n/dict.airspace.js'
 
 /**
  * Internacionalização PT/EN.
@@ -838,6 +839,7 @@ const DICT = {
   ...specDict,
   ...drawDict,
   ...importsDict,
+  ...airspaceDict,
 }
 
 export default DICT
