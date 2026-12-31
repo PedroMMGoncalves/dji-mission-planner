@@ -90,19 +90,19 @@ async function filesOf(zip, budget, prefix = '', depth = 0) {
 
 /**
  * @param {{arrayBuffer: () => Promise<ArrayBuffer>}} file
- * @param {{kmz?: boolean, trustDegrees?: boolean}} [opts] `kmz`: diz-se de um KMZ, e não de um
+ * @param {{kmz?: boolean, trustDegrees?: boolean, maxBytes?: number}} [opts] `kmz`: diz-se de um KMZ, e não de um
  *   ZIP; `trustDegrees`: um GeoJSON que declara um sistema em metros com coordenadas que
- *   cabem em graus está em graus
+ *   cabem em graus está em graus; `maxBytes`: quanto pode ocupar, descompactado
  * @returns {Promise<Archive>}
  */
-export async function readArchive(file, { kmz = false, trustDegrees = false } = {}) {
+export async function readArchive(file, { kmz = false, trustDegrees = false, maxBytes } = {}) {
   let zip
   try {
     zip = await JSZip.loadAsync(await file.arrayBuffer())
   } catch {
     throw new AppError(kmz ? 'wpml.unreadable' : 'import.zip-unreadable', {})
   }
-  const { files, missions, skipped } = await filesOf(zip, unzipBudget())
+  const { files, missions, skipped } = await filesOf(zip, unzipBudget(maxBytes))
   const named = (re) => files.filter((f) => re.test(f.name))
   const shps = named(/\.shp$/i)
   const allKmls = named(/\.kml$/i)

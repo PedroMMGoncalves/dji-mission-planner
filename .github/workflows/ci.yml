@@ -18,7 +18,8 @@ jobs:
   checks:
     name: Lint, tests, build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # numa máquina lenta do GitHub já demorou 19
+    timeout-minutes: 30
     steps:
       # Acções fixadas ao SHA: uma etiqueta móvel pode ser reapontada para
       # código diferente sem o repositório mudar.
