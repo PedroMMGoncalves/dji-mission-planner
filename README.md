@@ -106,7 +106,7 @@ An obstacle **outside the area**, or across its outline, is marked where it is: 
 ### 5. Preflight and export
 
 - The **preflight**, in the header, lists the **blockers**, which prevent the export (no terrain, a route that enters the ground or a no-overflight zone, a base the battery cannot reach, consecutive waypoints closer than 2 m), the warnings and the notes, with a button that opens the place to solve each one.
-- **Airspace**, the shield in the header: a national map (Portugal) with the ANAC zones (aviation, nature, military and NOTAM) and the harbour offices. A tap says what applies at that point, what to request, from whom and up to what height. In protected areas it says whether the ICNF (or the IFCN, in Madeira) may authorise the flight and for what purposes, and it shows the strip of land counted for each harbour office. The preflight warns about what the mission touches. It is a copy, with its time shown: check ANAC and the NOTAM before flying.
+- **Airspace**, the shield in the header: a national map (Portugal) with the ANAC zones (aviation, nature, military and NOTAM) and the harbour offices. A tap says what applies at that point, what to request, from whom and up to what height, with the request form or platform. In protected areas it says whether the ICNF (or the IFCN, in Madeira) may authorise the flight and for what purposes, and it shows the strip of land counted for each harbour office. The preflight warns about what the mission touches. It is a copy, with its time shown: check ANAC and the NOTAM before flying.
 - **Safety actions**: what the aircraft does at the end of the mission and when the signal is lost.
 - The export gives one KMZ per flight, grouped by base. All the files are in [Exports](#exports).
 

@@ -4518,6 +4518,10 @@ Internacional, São Jacinto, Malcata, Sado, Arriba Fóssil da Caparica e parte m
 autorização e ficam proibidas. Quase todos falam de «aeronaves com motor» abaixo de 1000 pés, e não de drones; a ANAC aplica-os
 aos drones. Um diploma que não esteja na lista fica como a ANAC o dá.
 
+**Contactos.** O email, o formulário e a plataforma de cada entidade estão em `src/data/autoridades.js`, lidos nas
+páginas da AAN, do ICNF, do IFCN e da ANAC em 31 de Dezembro de 2026; substituem os do ficheiro da ANAC, que ainda
+dá um email da AAN descontinuado a 15 de Outubro de 2026. Os dos Açores ficam como a ANAC os dá.
+
 **Capitanias.** As regras vêm dos editais publicados em amn.pt, lidos em 31 de Dezembro de 2026
 (`src/data/capitanias.js`). As áreas (`public/capitanias.json`) são aproximadas: linha de costa da DGT
 (EuroRegionalMap, 1:250 000), limite das 12 milhas da DGRM, limites laterais do quadro n.º 1 do Regulamento

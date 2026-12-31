@@ -106,7 +106,7 @@ Um obstáculo **fora da área**, ou a atravessar o contorno, marca-se onde está
 ### 5. Preflight e exportação
 
 - O **preflight**, no cabeçalho, lista os **bloqueios**, que impedem a exportação (sem relevo, uma rota que entra no chão ou numa zona a não sobrevoar, uma base que a bateria não alcança, waypoints seguidos a menos de 2 m), os avisos e as notas, com um botão que abre o sítio onde cada um se resolve.
-- **Espaço aéreo**, o escudo no cabeçalho: um mapa nacional com as zonas da ANAC (aviação, natureza, militares e NOTAM) e as capitanias. Um toque diz o que há nesse ponto, o que se tem de pedir, a quem e até que altura. Nas áreas protegidas, diz se o ICNF (ou o IFCN, na Madeira) pode autorizar o voo e para que fins, e mostra em terra a margem que conta para cada capitania. O preflight avisa do que a missão toca. É uma cópia, com a hora à vista: confirme na ANAC e nos NOTAM antes do voo.
+- **Espaço aéreo**, o escudo no cabeçalho: um mapa nacional com as zonas da ANAC (aviação, natureza, militares e NOTAM) e as capitanias. Um toque diz o que há nesse ponto, o que se tem de pedir, a quem e até que altura, com o formulário ou a plataforma do pedido. Nas áreas protegidas, diz se o ICNF (ou o IFCN, na Madeira) pode autorizar o voo e para que fins, e mostra em terra a margem que conta para cada capitania. O preflight avisa do que a missão toca. É uma cópia, com a hora à vista: confirme na ANAC e nos NOTAM antes do voo.
 - **Acções de segurança**: o que a aeronave faz no fim da missão e quando perde o sinal.
 - A exportação dá um KMZ por voo, agrupados por base. Todos os ficheiros estão em [Exportações](#exportações).
 

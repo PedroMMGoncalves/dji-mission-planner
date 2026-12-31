@@ -2,6 +2,7 @@
  * O que há num ponto ou na missão: cada entidade com o que se tem de fazer, até que
  * altura, quando, e como a contactar; no fim, o que é só para saber.
  */
+import { AAN_PLATFORM, contactOf } from '../../data/autoridades.js'
 import { capitaniaUrl } from '../../data/capitanias.js'
 import { useLang, useT } from '../../i18n.jsx'
 import {
@@ -92,8 +93,8 @@ const Entry = ({ tone, title, action, children, links = null, picked, onPick, hi
 function ZoneEntry({ zone, now, heightM, ...pick }) {
   const t = useT()
   const lang = /** @type {'pt'|'en'} */ (useLang())
-  const by = zone.by[0]
-  const who = shortName(by?.name[lang] ?? 'ANAC')
+  const by = contactOf(zone)
+  const who = shortName(zone.by[0]?.name[lang] ?? 'ANAC')
   const fit = zoneFit(t, zone, heightM)
   return (
     <Entry
@@ -104,17 +105,27 @@ function ZoneEntry({ zone, now, heightM, ...pick }) {
       action={zoneAction(t, zone, lang)}
       links={
         <>
-          {by?.email && (
+          {by.form && (
+            <Link href={by.form} label={t('air.formOf', { who })}>
+              {t('air.form')}
+            </Link>
+          )}
+          {by.platform && (
+            <Link href={by.platform} label={t('air.platformOf', { who })}>
+              {t('air.platform')}
+            </Link>
+          )}
+          {by.email && (
             <Link href={`mailto:${by.email}`} label={t('air.writeTo', { who, email: by.email })}>
               {by.email}
             </Link>
           )}
-          {by?.phone && (
+          {by.phone && (
             <Link href={`tel:${by.phone}`} label={t('air.callTo', { who, phone: by.phone })}>
               {t('air.call')}
             </Link>
           )}
-          {by?.url && (
+          {by.url && (
             <Link href={by.url} label={t('air.websiteOf', { who })}>
               {t('air.website')}
             </Link>
@@ -127,6 +138,7 @@ function ZoneEntry({ zone, now, heightM, ...pick }) {
       <p>
         {zoneHeights(t, zone)} {zoneWhen(t, zone, lang, now)}
       </p>
+      {by.how && <p>{t(`air.ask.${by.how}`)}</p>}
       {zone.notam && (
         <p className="break-words font-mono text-[11px] leading-normal text-slate-400">
           {zone.notam}
@@ -217,6 +229,11 @@ export default function FoundList({ zones, capitanias, read, now, heightM, picke
             </p>
           ))}
           <p className="mt-1">{t('air.national')}</p>
+          <div className="mt-2 flex">
+            <Link href={AAN_PLATFORM} label={t('air.platformOf', { who: 'AAN' })}>
+              {t('air.photos')}
+            </Link>
+          </div>
         </li>
       </ul>
     </div>

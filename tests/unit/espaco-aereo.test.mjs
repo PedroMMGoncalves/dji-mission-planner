@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import DICT, { translate } from '../../src/i18n.jsx'
 import { labelPoint, placeLabels } from '../../src/components/airspace/labels.js'
+import { contactOf } from '../../src/data/autoridades.js'
 import { CAPITANIAS, capitaniaById, capitaniaUrl } from '../../src/data/capitanias.js'
 import {
   capitaniaAction,
@@ -460,5 +461,50 @@ describe('os nomes no mapa', () => {
       { text: 'Setúbal', x: 100, y: 140 },
     ]
     expect(placeLabels(nomes).map((n) => n.text)).toEqual(['Lisboa', 'Setúbal'])
+  })
+})
+
+describe('contactos em vigor (#336)', () => {
+  const zone = (by, group = 'nature') => /** @type {any} */ ({ group, by: by ? [by] : [] })
+
+  test('o email antigo da AAN dá o novo, e o pedido vai à plataforma', () => {
+    const by = contactOf(
+      zone({ email: 'imagens.aereas@aan.pt', phone: '+351214726140' }, 'military'),
+    )
+    expect(by.email).toBe('ala.imagens.aereas@aan.gov.pt')
+    expect(by.platform).toMatch(/imagensaereas\.aan\.pt/)
+    expect(by.how).toBe('aan')
+  })
+
+  test('o ICNF fica com o email da área e ganha o formulário dos drones', () => {
+    const by = contactOf(zone({ email: 'DRCNF.Norte@icnf.pt', phone: '+351259330400' }))
+    expect(by).toMatchObject({ email: 'DRCNF.Norte@icnf.pt', phone: '+351259330400', how: 'icnf' })
+    expect(by.form).toMatch(/^https:\/\/www\.icnf\.pt\/api\/file\/doc\//)
+  })
+
+  test('Madeira e ANAC: a plataforma de cada uma; nas condições de altura, só a página', () => {
+    expect(contactOf(zone({ email: 'ifcn@madeira.gov.pt' })).platform).toMatch(/simplifica/)
+    expect(contactOf(zone({ email: 'uas.spec@anac.pt' }, 'air')).platform).toMatch(/uas\.anac\.pt/)
+    const open = contactOf(zone({ email: 'drones@anac.pt' }, 'air'))
+    expect(open.email).toBe('drones@anac.pt')
+    expect(open.platform).toBeUndefined()
+  })
+
+  test('uma reserva por NOTAM tem o email em vigor, sem plataforma', () => {
+    const by = contactOf(zone({ email: 'imagens.aereas@aan.pt' }, 'notam'))
+    expect(by.email).toBe('ala.imagens.aereas@aan.gov.pt')
+    expect(by.platform ?? by.form ?? by.how).toBeUndefined()
+  })
+
+  test('emails a fingir e o tutorial não se mostram; os outros ficam como vêm', () => {
+    const url = 'https://dnt.anac.pt/tutorial/tutorial.pdf'
+    const fake = contactOf(
+      zone({ email: 'Notavailable@Notavailable.pt', phone: '+351937600020', url }),
+    )
+    expect(fake.email ?? fake.url).toBeUndefined()
+    expect(fake.phone).toBe('+351937600020')
+    const real = { email: 'geral@exemplo.pt', url: 'https://exemplo.pt' }
+    expect(contactOf(zone(real, 'air'))).toMatchObject(real)
+    expect(contactOf(zone(null))).toEqual({})
   })
 })
