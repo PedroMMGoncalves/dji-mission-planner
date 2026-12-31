@@ -178,6 +178,28 @@ export default {
   'air.writeTo': { pt: 'Escrever a {who}: {email}', en: 'Write to {who}: {email}' },
   'air.website': { pt: 'Página', en: 'Website' },
   'air.websiteOf': { pt: 'Página de {who}', en: '{who} website' },
+  'air.form': { pt: 'Formulário', en: 'Form' },
+  'air.formOf': { pt: 'Formulário do pedido: {who}', en: 'Request form: {who}' },
+  'air.platform': { pt: 'Fazer o pedido', en: 'Make the request' },
+  'air.platformOf': { pt: 'Plataforma do pedido: {who}', en: 'Request platform: {who}' },
+  'air.photos': { pt: 'Autorização de imagens (AAN)', en: 'Image authorisation (AAN)' },
+  // como cada entidade recebe os pedidos (src/data/autoridades.js)
+  'air.ask.icnf': {
+    pt: 'Envie o formulário e o KML da área por email, 10 dias úteis antes ou mais. A resposta pode levar 30 a 45 dias úteis. Hélices metálicas não são permitidas.',
+    en: 'Email the form and the KML of the area at least 10 working days ahead. The reply may take 30 to 45 working days. Metal propellers are not allowed.',
+  },
+  'air.ask.aan': {
+    pt: 'O pedido faz-se só na plataforma e-AAN, 10 dias antes ou mais. O email é para dúvidas.',
+    en: 'Requests are made only on the e-AAN platform, at least 10 days ahead. The email is for questions.',
+  },
+  'air.ask.ifcn': {
+    pt: 'O pedido faz-se na plataforma SIMplifica.',
+    en: 'Requests are made on the SIMplifica platform.',
+  },
+  'air.ask.anacSpec': {
+    pt: 'A autorização da categoria específica pede-se na plataforma da ANAC.',
+    en: 'Authorisation for the specific category is requested on the ANAC platform.',
+  },
 
   // as mensagens da ANAC, por extenso (src/i18n/airspace.js)
   'air.msg.openProhibited': {
