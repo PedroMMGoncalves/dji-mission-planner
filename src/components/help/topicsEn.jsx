@@ -980,7 +980,14 @@ export function topicsEn({ onShowDisclaimer, t }) {
             reservations) and the <strong>harbour offices</strong>, at sea and on rivers. Tap the
             map, or search for a zone, a harbour office or a municipality, to see what applies at
             that point, what to request, from whom and up to what height. Red zones are prohibited;
-            yellow ones need an authorisation or have conditions.
+            yellow ones need an authorisation or have conditions. The name of each zone in the list
+            highlights it on the map.
+          </p>
+          <p>
+            Under <strong>Your flight</strong>, choose the day and the height: only that day’s zones
+            remain, and those with a height limit say whether the flight fits. The preflight does
+            not follow this day: it always uses every zone in force or still to start, and the
+            mission’s height.
           </p>
           <p>
             The zones also show on the mission map (turn them off in the <strong>Legend</strong>),

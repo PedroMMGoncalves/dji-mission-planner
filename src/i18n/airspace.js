@@ -4,17 +4,34 @@
  * as que se conhecem escrevem-se por extenso, e as outras ficam como vêm. Lógica pura.
  */
 import { READ_ON } from '../data/capitanias.js'
-import { isTemporary, zoneState } from '../mission/airspace/check.js'
+import { heightLimitM, isTemporary, zoneState } from '../mission/airspace/check.js'
 
 /** @typedef {(key: string, vars?: Record<string, any>) => string} T */
 /** @typedef {'pt'|'en'} Lang */
 /** @typedef {import('../mission/airspace/anac.js').Zone} Zone */
 /** @typedef {import('../data/capitanias.js').Capitania} Capitania */
 
-/** «PTZPE0010 - Estuário do Tejo (ZPE)» → «Estuário do Tejo». @param {Zone} z @param {Lang} lang */
+/** As áreas do AIP: a letra do código diz o que são. */
+const AIP = {
+  D: { pt: 'Zona perigosa', en: 'Danger area' },
+  R: { pt: 'Zona restrita', en: 'Restricted area' },
+  P: { pt: 'Zona proibida', en: 'Prohibited area' },
+  TRA: { pt: 'Reserva temporária', en: 'Temporary reserved area' },
+}
+
+const AIR_POLICE = {
+  pt: 'Heliporto da Polícia Judiciária',
+  en: 'Polícia Judiciária Heliport',
+}
+
+/** «LPD53» → «Zona perigosa D53»; «PTZPE0010 - Estuário do Tejo (ZPE)» → «Estuário do Tejo». @param {Zone} z @param {Lang} lang */
 export const zoneName = (z, lang) =>
   z.name[lang]
     .replace(/^(PT(ZPE|CON)\d+|LP[A-Z]{2})\s*-\s*/, '')
+    .replace(/^LP(D|R|P|TRA)(\d+[A-Z]?)$/, (_, kind, n) => `${AIP[kind][lang]} ${kind}${n}`)
+    .replace(/^LP83 — POLÍCIA JUDICIÁRIA HQ \(HLP\)$/, AIR_POLICE[lang])
+    // UL: ultraleves
+    .replace(/^(.+) UL$/, lang === 'pt' ? '$1 (pista de ultraleves)' : '$1 (microlight field)')
     .replace(/^LPPC\s+(?=[A-Z]\d+\/)/, '')
     .replace(/\s*\((ZPE|SPA)\)$/, '')
     .replace('Área Proíbida', 'área proibida')
@@ -51,8 +68,8 @@ const WHO = [
 /** A mensagem da ANAC, por extenso quando se conhece. @param {T} t @param {Zone} z @param {Lang} lang */
 export function zoneMessage(t, z, lang) {
   const pt = z.message.pt
-  const upTo = pt.match(/^Cat\.? Aberta:? ate (\d+) ?mSFC ou obst[aá]culo raio 75 ?m/i)
-  if (upTo) return t('air.msg.upTo', { m: upTo[1] })
+  const upTo = heightLimitM(z)
+  if (upTo != null) return t('air.msg.upTo', { m: upTo })
   if (/^CAT Aberta:? Ate a altura obst[aá]culo raio ?75 ?m/i.test(pt)) {
     const who = WHO.find(([re]) => re.test(pt))
     if (who) return t('air.msg.obstacle', { who: t(`air.msg.${who[1]}`) })
@@ -65,6 +82,13 @@ export function zoneMessage(t, z, lang) {
   if (/^Consultar a p[aá]gina web/i.test(pt)) return t('air.msg.web')
   const raw = z.message[lang]
   return raw && !/[.!?]$/.test(raw) ? `${raw}.` : raw
+}
+
+/** Se um voo a `h` metros cabe no limite de altura da zona; sem limite nem altura, nada. @param {T} t @param {Zone} z @param {number|null} [h] */
+export function zoneFit(t, z, h = null) {
+  const m = heightLimitM(z)
+  if (m == null || h == null) return ''
+  return t(h <= m ? 'air.fits' : 'air.over', { h: Math.round(h), m })
 }
 
 /** O que a zona pede, numa linha. @param {T} t @param {Zone} z @param {Lang} lang */
@@ -99,19 +123,24 @@ export function zoneWhen(t, z, lang, now) {
   return said.length ? said.join(' ') : t('air.when.always')
 }
 
-/** Tudo o que a zona pede, para uma frase corrida. @param {T} t @param {Zone} z @param {Lang} lang @param {number} now */
-export const zoneSentence = (t, z, lang, now) =>
-  [`${lowerFirst(zoneAction(t, z, lang))}.`, zoneMessage(t, z, lang), zoneHeights(t, z)]
+/** Tudo o que a zona pede, para uma frase corrida. @param {T} t @param {Zone} z @param {Lang} lang @param {number} now @param {number|null} [h] a altura do voo */
+export const zoneSentence = (t, z, lang, now, h = null) =>
+  [
+    `${lowerFirst(zoneAction(t, z, lang))}.`,
+    zoneMessage(t, z, lang),
+    zoneFit(t, z, h),
+    zoneHeights(t, z),
+  ]
     .concat(isTemporary(z) || z.periods.some((p) => p.hours) ? zoneWhen(t, z, lang, now) : [])
     .filter(Boolean)
     .join(' ')
 
 const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1)
 
-/** Uma zona, para o preflight. @param {T} t @param {Zone} z @param {Lang} lang @param {number} now */
-export const zoneSaid = (t, z, lang, now) => ({
+/** Uma zona, para o preflight. @param {T} t @param {Zone} z @param {Lang} lang @param {number} now @param {number|null} [h] a altura do voo */
+export const zoneSaid = (t, z, lang, now, h = null) => ({
   name: zoneName(z, lang),
-  what: zoneSentence(t, z, lang, now),
+  what: zoneSentence(t, z, lang, now, h),
 })
 
 /** O que a capitania pede. @param {T} t @param {Capitania} c */

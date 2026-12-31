@@ -1,7 +1,7 @@
 // Mapa: as zonas da ANAC e as áreas das capitanias, no mapa da missão e no nacional.
 import L from 'leaflet'
 import { CAPITANIAS } from '../../data/capitanias.js'
-import { zoneState } from '../../mission/airspace/check.js'
+import { zoneCounts } from '../../mission/airspace/check.js'
 import { toLatLng } from './leaflet.js'
 
 /** Só duas cores para as zonas: o que é proibido, e o que pede autorização ou tem condições. */
@@ -16,8 +16,8 @@ export const MISSION_COLOR = '#f8fafc'
 const PANE = 'airspace'
 
 /** As que se desenham: em vigor ou por começar, com restrição. */
-export const drawnZones = (zones, now) =>
-  zones.filter((z) => z.type !== 'info' && !z.national && zoneState(z, now) !== 'past')
+export const drawnZones = (zones, now, day = '') =>
+  zones.filter((z) => z.type !== 'info' && !z.national && zoneCounts(z, now, day))
 
 const rings = (areas) => areas.map((poly) => poly.map((ring) => ring.map(toLatLng)))
 

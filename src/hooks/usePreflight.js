@@ -844,13 +844,13 @@ export function usePreflight({
               airspace,
               { status: airStatus, copy: airCopy, now: airNow },
               {
-                zone: (z) => zoneSaid(t, z, lang, airNow),
+                zone: (z) => zoneSaid(t, z, lang, airNow, aglMaxM),
                 capitania: (c) => capitaniaSaid(t, c),
                 when: (iso) => dateTime(iso, lang),
               },
             ),
           ],
-    [missionItems, airspace, airStatus, airCopy, airNow, t, lang],
+    [missionItems, airspace, airStatus, airCopy, airNow, t, lang, aglMaxM],
   )
   const exportBlocked = hasBlockers(preflight)
   // os ficheiros por nível da órbita, que a ida ou o regresso de um deles pode impedir sozinho

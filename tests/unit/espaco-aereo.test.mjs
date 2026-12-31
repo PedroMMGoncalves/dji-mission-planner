@@ -8,6 +8,7 @@ import {
   capitaniaAction,
   capitaniaDetail,
   capitaniaSaid,
+  zoneFit,
   zoneHeights,
   zoneMessage,
   zoneName,
@@ -19,6 +20,7 @@ import {
   capitaniasAt,
   copyIsOld,
   footprintBox,
+  heightLimitM,
   isTemporary,
   missionFootprint,
   pointFootprint,
@@ -186,6 +188,13 @@ describe('o que toca um ponto ou uma missão', () => {
     expect(isTemporary(vem)).toBe(true)
     expect(isTemporary(comDatas('2016-01-01T00:00:00Z', '2027-12-31T00:00:00Z'))).toBe(false)
   })
+  test('com um dia escolhido, só as desse dia', () => {
+    const r = comDatas('2027-01-10T10:00:00Z', '2027-01-12T10:00:00Z')
+    const em = (day) => zonesAt(pointFootprint([-8, 39]), [r, z], { now: NOW, day }).length
+    expect([em('2027-01-09'), em('2027-01-10'), em('2027-01-12'), em('2027-01-13')]).toEqual([
+      1, 2, 2, 1,
+    ])
+  })
   test('acima do voo não conta, a não ser medida do nível do mar', () => {
     const alta = (ref) =>
       zona(
@@ -259,6 +268,13 @@ describe('os textos', () => {
     const nome = (pt) => zoneName(zona({ name: lang2(pt) }), 'pt')
     expect(nome('PTZPE0010 - Estuário do Tejo (ZPE)')).toBe('Estuário do Tejo')
     expect(nome('LPPC A6583/26')).toBe('A6583/26')
+    expect(nome('LPD53')).toBe('Zona perigosa D53')
+    expect(nome('LPR26A')).toBe('Zona restrita R26A')
+    expect(nome('LPP2')).toBe('Zona proibida P2')
+    expect(nome('LPTRA54')).toBe('Reserva temporária TRA54')
+    expect(nome('Faias UL')).toBe('Faias (pista de ultraleves)')
+    expect(zoneName(zona({ name: lang2('LPD53') }), 'en')).toBe('Danger area D53')
+    expect(nome('LPBG - Aeródromo de Bragança')).toBe('Aeródromo de Bragança')
   })
   test('as abreviaturas da ANAC por extenso; as que não se conhecem ficam', () => {
     const diz = (pt) => zoneMessage(t, zona({ message: lang2(pt) }), 'pt')
@@ -270,6 +286,18 @@ describe('os textos', () => {
     ).toMatch(/NOTAM\. Informações: ANAC\./)
     expect(diz('Outra coisa')).toBe('Outra coisa.')
     expect(diz('')).toBe('')
+  })
+  test('o limite de altura contra a do voo', () => {
+    const l = zona({
+      message: lang2('Cat Aberta ate 60mSFC ou obstaculo raio 75m. Obrigatorio Funcao no UA'),
+    })
+    expect(heightLimitM(l)).toBe(60)
+    expect(heightLimitM(zona())).toBeNull()
+    expect(zoneMessage(t, l, 'pt')).toMatch(/até 60 m do solo/)
+    expect(zoneFit(t, l, 50)).toBe('A 50 m, o voo fica dentro do limite de 60 m.')
+    expect(zoneFit(t, l, 80)).toBe('A 80 m, o voo passa do limite de 60 m.')
+    expect([zoneFit(t, l), zoneFit(t, zona(), 50)]).toEqual(['', ''])
+    expect(zoneSaid(t, l, 'pt', NOW, 80).what).toMatch(/passa do limite/)
   })
   test('a altura e quando', () => {
     expect(zoneHeights(t, zona())).toBe('Do solo a 120 m.')

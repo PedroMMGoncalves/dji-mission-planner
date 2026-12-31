@@ -973,7 +973,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
             <strong>capitanias</strong>, no mar e nos rios. Toque no mapa, ou procure uma zona, uma
             capitania ou um concelho, para ver o que se aplica nesse ponto, o que tem de pedir, a
             quem e até que altura. A vermelho estão as zonas proibidas; a amarelo, as que pedem
-            autorização ou têm condições.
+            autorização ou têm condições. O nome de cada zona da lista realça-a no mapa.
+          </p>
+          <p>
+            Em <strong>O seu voo</strong> escolha o dia e a altura: ficam só as zonas desse dia, e
+            as que têm um limite de altura dizem se o voo cabe nele. O preflight não segue este dia:
+            usa sempre todas as que vigoram ou estão por começar, e a altura da missão.
           </p>
           <p>
             As zonas vêem-se também no mapa da missão (desligam-se na <strong>Legenda</strong>), e o

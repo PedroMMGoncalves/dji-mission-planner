@@ -38,6 +38,26 @@ export function zoneState(zone, now) {
   return spans.some(([a]) => a > now) ? 'later' : 'past'
 }
 
+/** Se vigora nalguma hora desse dia («2027-01-10», no fuso de quem vê). */
+export function zoneOnDay(/** @type {Zone} */ zone, /** @type {string} */ day) {
+  const [y, m, d] = day.split('-').map(Number)
+  const [from, to] = [new Date(y, m - 1, d).getTime(), new Date(y, m - 1, d + 1).getTime()]
+  return (
+    !zone.periods.length ||
+    zone.periods.some((p) => ms(p.from, -Infinity) < to && ms(p.to, Infinity) > from)
+  )
+}
+
+/** As que contam: nesse dia ou, sem dia escolhido, em vigor ou por começar. */
+export const zoneCounts = (zone, now, day = '') =>
+  day ? zoneOnDay(zone, day) : zoneState(zone, now) !== 'past'
+
+/** [m] Até que altura a zona se voa sem pedir nada; null se não o diz. */
+export function heightLimitM(/** @type {Zone} */ zone) {
+  const said = zone.message.pt.match(/^Cat\.? Aberta:? ate (\d+) ?mSFC/i)
+  return said ? Number(said[1]) : null
+}
+
 /** Uma reserva com datas à vista, ou uma zona de sempre. */
 export const isTemporary = (/** @type {Zone} */ zone) =>
   zone.periods.length > 0 &&
@@ -57,14 +77,14 @@ export const zoneTouches = (zone, what) =>
  * nas que contam do nível do mar não se arrisca.
  * @param {Footprint} what
  * @param {Zone[]} zones
- * @param {{now: number, maxAglM?: number|null}} o
+ * @param {{now: number, day?: string, maxAglM?: number|null}} o
  */
-export function zonesAt(what, zones, { now, maxAglM = null }) {
+export function zonesAt(what, zones, { now, day = '', maxAglM = null }) {
   return zones
     .filter(
       (z) =>
         !z.national &&
-        zoneState(z, now) !== 'past' &&
+        zoneCounts(z, now, day) &&
         !(maxAglM != null && z.ref === 'AGL' && z.lowerM > maxAglM) &&
         zoneTouches(z, what),
     )
