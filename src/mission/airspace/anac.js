@@ -17,9 +17,10 @@ export const COPY_VERSION = 1
  *   `hours`: horas UTC «08:00», ou «BMCT»/«EECT» (o crepúsculo civil)
  * @typedef {{name: Text, email?: string, phone?: string, url?: string}} ZoneContact
  * @typedef {{id: string, name: Text, type: ZoneType, group: ZoneGroup, lowerM: number,
- *   upperM: number, ref: 'AGL'|'AMSL', message: Text, by: ZoneContact[],
- *   periods: ZonePeriod[], plan?: import('../../data/planosNatureza.js').PlanRoute, notam?: string, national?: true,
+ *   upperM: number|null, ref: 'AGL'|'AMSL', message: Text, by: ZoneContact[],
+ *   periods: ZonePeriod[], plan?: import('../../data/planosNatureza.js').PlanRoute, notam?: string, national?: true, aan?: true,
  *   circle?: {center: number[], radiusM: number}, areas?: number[][][][]}} Zone
+ *   `upperM` null: a altura não vem dita; `aan`: lida na página da AAN (aan.js)
  * @typedef {{v: number, at: string, zones: Zone[]}} AirspaceCopy
  */
 

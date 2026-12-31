@@ -54,7 +54,7 @@ import { terrainErrorText } from '../utils/appError.js'
 import { orbitLevelsToBlocks } from '../utils/orbit.js'
 
 /** O espaço aéreo por ler. */
-const NO_AIR = { status: 'loading', copy: null, coast: null, now: 0 }
+const NO_AIR = { status: 'loading', copy: null, zones: [], coast: null, now: 0 }
 
 export function usePreflight({
   hw,
@@ -819,7 +819,7 @@ export function usePreflight({
   )
   // o espaço aéreo que a missão toca: a área, cada voo e as bases
   const lang = /** @type {'pt'|'en'} */ (useLang())
-  const { status: airStatus, copy: airCopy, coast, now: airNow } = air
+  const { status: airStatus, copy: airCopy, zones: airZones, aan: airAan, coast, now: airNow } = air
   const footprint = useMemo(() => {
     const wps = view3d?.waypoints ?? []
     const starts = [0, ...(view3d?.breaks ?? []), wps.length]
@@ -830,8 +830,8 @@ export function usePreflight({
     })
   }, [view3d, missionMode, geom.ring, basesState.bases])
   const airspace = useMemo(
-    () => missionAirspace(footprint, { copy: airCopy, coast, now: airNow }, aglMaxM),
-    [footprint, airCopy, coast, airNow, aglMaxM],
+    () => missionAirspace(footprint, { zones: airZones, coast, now: airNow }, aglMaxM),
+    [footprint, airZones, coast, airNow, aglMaxM],
   )
   const preflight = useMemo(
     () =>
@@ -842,7 +842,7 @@ export function usePreflight({
             ...missionItems,
             ...airspaceItems(
               airspace,
-              { status: airStatus, copy: airCopy, now: airNow },
+              { status: airStatus, copy: airCopy, aan: airAan, now: airNow },
               {
                 zone: (z) => zoneSaid(t, z, lang, airNow, aglMaxM),
                 capitania: (c) => capitaniaSaid(t, c),
@@ -850,7 +850,7 @@ export function usePreflight({
               },
             ),
           ],
-    [missionItems, airspace, airStatus, airCopy, airNow, t, lang, aglMaxM],
+    [missionItems, airspace, airStatus, airCopy, airAan, airNow, t, lang, aglMaxM],
   )
   const exportBlocked = hasBlockers(preflight)
   // os ficheiros por nível da órbita, que a ida ou o regresso de um deles pode impedir sozinho

@@ -2,14 +2,19 @@
  * O espaço aéreo: as zonas da ANAC e as áreas das capitanias, que vêm com o site. Das zonas
  * há a cópia do ramo `dados` (scripts/anac-copia.mjs) e o ficheiro que o utilizador descarrega
  * da ANAC e abre aqui: conta a mais recente. Ficam as duas no browser, para se verem no campo
- * sem rede, sempre com a sua hora.
+ * sem rede, sempre com a sua hora. As interdições temporárias da AAN são outra cópia
+ * (scripts/aan-copia.mjs), e juntam-se às zonas as que a ANAC não traz.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { onlyAan, readAanCopy } from '../mission/airspace/aan.js'
 import { compactCopy, fileTime, newest, readCopy } from '../mission/airspace/anac.js'
 import { browserStorage } from '../utils/browserStorage.js'
 
 export const ANAC_COPY_URL =
   'https://raw.githubusercontent.com/PedroMMGoncalves/dji-mission-planner/dados/anac.json'
+
+export const AAN_COPY_URL =
+  'https://raw.githubusercontent.com/PedroMMGoncalves/dji-mission-planner/dados-aan/aan.json'
 
 const CACHE = 'dji-mission-planner:airspace:v1'
 /** O ficheiro aberto à mão guarda-se ao lado da cópia; não se pede à rede. */
@@ -51,6 +56,23 @@ async function siteCopy(cache) {
   }
 }
 
+/** A lista da AAN: a da rede ou, sem ela, a última guardada; null sem nenhuma. */
+async function loadAan() {
+  const cache = await openCache()
+  try {
+    const res = await fetch(AAN_COPY_URL)
+    if (!res.ok) throw new Error(String(res.status))
+    const kept = res.clone()
+    const copy = readAanCopy(await res.json())
+    if (!copy) throw new Error('aan.json')
+    await cache?.put(AAN_COPY_URL, kept).catch(() => {})
+    return copy
+  } catch {
+    const kept = await cache?.match(AAN_COPY_URL).catch(() => null)
+    return kept ? readAanCopy(await kept.json().catch(() => null)) : null
+  }
+}
+
 const loadCoast = () =>
   fetch(`${import.meta.env.BASE_URL}capitanias.json`)
     .then((r) => (r.ok ? r.json() : null))
@@ -68,10 +90,15 @@ export function useAirspace() {
   const [coast, setCoast] = useState(
     /** @type {import('../mission/airspace/check.js').CoastAreas|null} */ (null),
   )
+  // undefined: ainda a ler; null: não se leu
+  const [aan, setAan] = useState(
+    /** @type {import('../mission/airspace/aan.js').AanCopy|null|undefined} */ (undefined),
+  )
   const last = useRef(-Infinity)
 
   const load = useCallback(async () => {
     last.current = Date.now()
+    loadAan().then((read) => setAan((before) => read ?? before ?? null))
     const { copy, offline, mine } = await loadCopy()
     setState((s) => {
       // um ficheiro aberto entretanto, ou sem Cache API, não se perde
@@ -135,8 +162,25 @@ export function useAirspace() {
     }
   }, [layerOn])
 
+  // à parte: o relógio muda a cada minuto, e as zonas não se redesenham por isso
+  const own = state.copy
+  const zones = useMemo(
+    () => [...(own?.zones ?? []), ...onlyAan(own?.zones ?? [], aan)],
+    [own, aan],
+  )
   return useMemo(
-    () => ({ ...state, coast, retry: load, refresh, openFile, layerOn, setLayerOn }),
-    [state, coast, load, refresh, openFile, layerOn],
+    () => ({
+      ...state,
+      // as da ANAC e as da AAN: umas não esperam pelas outras
+      zones,
+      aan,
+      coast,
+      retry: load,
+      refresh,
+      openFile,
+      layerOn,
+      setLayerOn,
+    }),
+    [state, zones, aan, coast, load, refresh, openFile, layerOn],
   )
 }

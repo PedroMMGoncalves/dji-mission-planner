@@ -4527,7 +4527,13 @@ marinhas passam para a autoridade que as gere (DLR 28/2011/A, arts. 31.º e 33.�
 contactos que o manual VFR da NAV ou a página do município desmentem.
 
 **Interdições temporárias.** O ficheiro da ANAC não traz todas: a 31 de Dezembro de 2026 tinha 3 NOTAM, e a página de
-restrições da AAN mais dez, em vigor ou por começar. A aplicação avisa e liga a essa página.
+restrições da AAN mais nove interdições. Essa página copia-se de hora a hora para o ramo `dados-aan`
+(`scripts/aan-copia.mjs`, `src/mission/airspace/aan.js`), e juntam-se às zonas as que a ANAC não traz, pelo número do
+NOTAM. A tabela é escrita à mão: uma linha sem coordenadas ou datas legíveis não se desenha, mas diz-se o nome no mapa
+nacional e no preflight; se a tabela mudar de forma, a cópia falha e fica a anterior, com a hora. Uma lista com mais de
+`AAN_OLD_H`, ou que não se leu, dá um aviso. A página não diz se as horas são UTC ou de Lisboa: no Verão conta-se a hora
+a mais. Sem altura indicada, conta desde o solo. As linhas que dizem que não se voa são interdições; as outras (Mirandela, Lousã e Monchique, para
+os drones do Estado que vigiam os incêndios) são reservas, e pede-se que se confirme com a AAN.
 
 **Capitanias.** As regras vêm dos editais publicados em amn.pt e no Diário da República, lidos em 31 de Dezembro de 2026
 (`src/data/capitanias.js`). As áreas (`public/capitanias.json`) são aproximadas: linha de costa da DGT
@@ -5235,6 +5241,7 @@ Espaço aéreo (secção 14.3).
 | `COAST_NEAR_M` | 150 | m | distância ao mar, à ria ou ao estuário em que conta a capitania |
 | `RIVER_NEAR_M` | 300 | m | o mesmo, ao eixo de um rio |
 | `COPY_OLD_H` | 24 | h | cópia da ANAC mais antiga: o preflight avisa |
+| `AAN_OLD_H` | 6 | h | lista das interdições da AAN mais antiga: o preflight avisa |
 | `PERMANENT_DAYS` | 730 | dias | uma zona em vigor por mais tempo é permanente, e não se mostram datas |
 | `NATIONAL_SPAN_DEG` | 12 | ° | uma zona mais larga cobre o país: é uma nota, não se desenha |
 | `DOT_PX` | 14 | px | no mapa nacional, uma zona mais pequena é um ponto |

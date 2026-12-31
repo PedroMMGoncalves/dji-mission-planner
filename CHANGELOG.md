@@ -16,6 +16,9 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
   missão, e o preflight avisa das que ela toca. As zonas são uma cópia com a hora à vista, e pode abrir o ficheiro
   que descarregar da ANAC para as ter em dia; as regras das capitanias são as dos editais lidos em 31 de Dezembro
   de 2026.
+- **Interdições temporárias da AAN**: as festas, provas e outros eventos que a Autoridade Aeronáutica Nacional
+  publica aparecem no mapa, com as horas, e o preflight avisa. A lista copia-se de hora a hora; uma que não se
+  consiga desenhar é dita pelo nome.
 
 ### Melhorado
 
