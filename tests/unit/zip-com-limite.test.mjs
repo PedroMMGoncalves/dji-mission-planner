@@ -15,9 +15,16 @@ const zipar = (/** @type {Record<string, any>} */ files) => {
 const ficheiro = (/** @type {Uint8Array} */ b) => ({
   arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength),
 })
-const grande = new Uint8Array((UNZIPPED_MB + 1) * MB).fill(32)
+// 2 MB de limite em vez dos 200 de sempre: com esses, passavam dos 30 s no GitHub
+const maxBytes = 2 * MB
+const grande = new Uint8Array(3 * MB).fill(32)
 
 describe('limite ao descompactar', () => {
+  test('sem outro pedido, são os 200 MB', () => {
+    expect(UNZIPPED_MB).toBe(200)
+    expect(unzipBudget().left).toBe(200 * MB)
+    expect(unzipBudget(undefined).left).toBe(200 * MB)
+  })
   test('dentro do limite, o conteúdo chega inteiro e gasta o que ocupa', async () => {
     const dados = Uint8Array.from({ length: 300_000 }, (_, i) => (i * 7919) % 251)
     const z = await JSZip.loadAsync(await zipar({ a: dados }))
@@ -36,17 +43,19 @@ describe('limite ao descompactar', () => {
   test('área: um KML enorme num arquivo pequeno recusa-se, também num ZIP dentro de outro', async () => {
     const bomba = await zipar({ 'doc.kml': grande })
     expect(bomba.length).toBeLessThan(MB)
-    await expect(readArchive(ficheiro(bomba))).rejects.toMatchObject({
+    await expect(readArchive(ficheiro(bomba), { maxBytes })).rejects.toMatchObject({
       code: 'import.zip-too-large',
       params: { max: UNZIPPED_MB },
     })
     const dentro = await zipar({ 'area.zip': bomba })
-    await expect(readArchive(ficheiro(dentro))).rejects.toMatchObject({
+    await expect(readArchive(ficheiro(dentro), { maxBytes })).rejects.toMatchObject({
       code: 'import.zip-too-large',
     })
-  }, 30_000)
+  })
   test('missão WPML: o mesmo limite', async () => {
     const kmz = await zipar({ 'wpmz/waylines.wpml': grande })
-    await expect(parseWpmlKmz(kmz)).rejects.toMatchObject({ code: 'import.zip-too-large' })
-  }, 30_000)
+    await expect(parseWpmlKmz(kmz, maxBytes)).rejects.toMatchObject({
+      code: 'import.zip-too-large',
+    })
+  })
 })

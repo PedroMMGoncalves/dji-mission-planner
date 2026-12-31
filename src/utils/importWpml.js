@@ -236,6 +236,7 @@ function pickEntry(zip, suffix) {
  *  - campos ausentes no ficheiro vêm a null
  *
  * @param {File|Blob|ArrayBuffer|Uint8Array} file ficheiro .kmz
+ * @param {number} [maxBytes] quanto pode ocupar, descompactado
  * @returns {Promise<{ring: number[][], waypoints: number[][], altitude: number|null,
  *   speed: number|null, name: string|null, heightMode: string|null,
  *   droneEnumValue: number|null, droneSubEnumValue: number|null,
@@ -243,7 +244,7 @@ function pickEntry(zip, suffix) {
  *   waypointCount: number}>}
  * @throws {Error} mensagem legível (KMZ ilegível, sem waylines/template, …)
  */
-export async function parseWpmlKmz(file) {
+export async function parseWpmlKmz(file, maxBytes) {
   let zip
   try {
     zip = await JSZip.loadAsync(await toZipInput(file))
@@ -259,7 +260,7 @@ export async function parseWpmlKmz(file) {
     throw new AppError('wpml.not-mission', {})
   }
 
-  const budget = unzipBudget()
+  const budget = unzipBudget(maxBytes)
   const text = async (entry) => new TextDecoder().decode(await readEntry(entry, budget))
   const waylines = waylinesEntry ? extractFromDoc(parseMissionXml(await text(waylinesEntry))) : null
   const template = templateEntry ? extractFromDoc(parseMissionXml(await text(templateEntry))) : null
