@@ -4494,10 +4494,12 @@ sombra do relevo não contam. O local é o centro da rota, a 0,01°.
 diz que se pode voar, e não bloqueia a exportação, porque a autorização pode já existir.
 
 **Zonas da ANAC.** O ficheiro oficial (ED-318, `dnt.anac.pt`) reúne as zonas da aviação civil, da Autoridade
-Aeronáutica Nacional, do ICNF e as reservas por NOTAM. A página da ANAC não deixa outra lê-lo, por isso um processo do
-GitHub (`.github/workflows/anac.yml`, de três em três horas) grava uma cópia curta no ramo `dados`
-(`scripts/anac-copia.mjs`). Uma zona que não se perceba, ou um ficheiro com menos de 200 zonas, faz falhar a
-cópia, e fica a anterior. A página mostra sempre a hora da cópia, e o preflight avisa se tem mais de
+Aeronáutica Nacional, do ICNF e as reservas por NOTAM. A página da ANAC não deixa outra lê-lo, por isso a
+aplicação lê uma cópia curta do ramo `dados` (`scripts/anac-copia.mjs`) ou o ficheiro que se descarrega da ANAC e se
+abre na página: conta a mais recente. A hora do ficheiro é a mais antiga entre a do nome e a de modificação. O processo
+que refazia a cópia de três em três horas (`.github/workflows/anac.yml`) está parado, porque a ANAC recusa os servidores
+do GitHub (HTTP 403). Uma zona que não se perceba, ou um ficheiro com menos de 200 zonas, faz falhar a leitura, e fica
+a cópia anterior. A página mostra sempre a hora da cópia, e o preflight avisa se tem mais de
 `COPY_OLD_H`. Uma zona cujos períodos já acabaram não conta; uma que ainda não começou conta, com as datas. As
 horas do dia mostram-se, mas não se usam: não se sabe a que horas se voa. As alturas que contam do solo comparam-se
 com a altura máxima da rota; nas que contam do nível do mar a zona conta sempre.

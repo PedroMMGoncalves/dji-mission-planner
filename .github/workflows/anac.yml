@@ -3,6 +3,8 @@ name: Zonas da ANAC
 # Copia as zonas geográficas da ANAC para o ramo `dados`, de onde a aplicação as lê: o
 # sítio da ANAC não deixa outra página lê-las directamente. Se a ANAC não responder ou o
 # ficheiro vier incompleto, isto falha e fica a cópia anterior, com a sua hora à vista.
+# Parado no GitHub desde 31 de Dezembro de 2026: a ANAC recusa estes servidores (HTTP 403).
+# Volta a ligar-se em Actions se a ANAC o autorizar.
 on:
   schedule:
     - cron: '41 */3 * * *'

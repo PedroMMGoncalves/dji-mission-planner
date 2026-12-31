@@ -27,6 +27,8 @@ import FoundList from './FoundList.jsx'
 import { labelPoint } from './labels.js'
 
 const ANAC_URL = 'https://dnt.anac.pt/'
+/** O ficheiro oficial: o browser descarrega-o, e abre-se depois na página. */
+const ANAC_FILE_URL = 'https://dnt.anac.pt/index.php?action=download-json'
 const NOTAM_URL = 'https://ais.nav.pt/'
 
 const REGIONS = {
@@ -122,7 +124,9 @@ function usePlaces() {
 function CopyNote({ air }) {
   const t = useT()
   const lang = /** @type {'pt'|'en'} */ (useLang())
-  const { status, copy, offline, now, retry } = air
+  const { status, copy, offline, mine, now, retry, openFile } = air
+  const input = useRef(/** @type {HTMLInputElement|null} */ (null))
+  const [said, setSaid] = useState(/** @type {'ok'|'older'|'bad'|null} */ (null))
   return (
     <footer className="mt-auto space-y-2 border-t border-slate-800 pt-3 text-[13px] text-slate-400">
       {status === 'loading' && <p role="status">{t('air.copy.loading')}</p>}
@@ -133,11 +137,49 @@ function CopyNote({ air }) {
       )}
       {copy && (
         <p className="text-slate-200" data-testid="airspace-copy">
-          {t('air.copy', { when: dateTime(copy.at, lang) })}
+          {t(mine ? 'air.copy.mine' : 'air.copy', { when: dateTime(copy.at, lang) })}
         </p>
       )}
       {copy && offline && <p className="text-amber-200">{t('air.copy.offline')}</p>}
       {copy && copyIsOld(copy, now) && <p className="text-amber-200">{t('air.copy.old')}</p>}
+      <div className="rounded-lg border border-slate-800 p-3">
+        <p>{t('air.file.how')}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <a
+            href={ANAC_FILE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${buttonClass()} max-[719px]:h-11`}
+          >
+            {t('air.file.get')}
+          </a>
+          <Button className="max-[719px]:h-11" onClick={() => input.current?.click()}>
+            {t('air.file.open')}
+          </Button>
+          <input
+            ref={input}
+            type="file"
+            accept=".json,application/json"
+            data-testid="airspace-file"
+            className="hidden"
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file) setSaid(await openFile(file))
+            }}
+          />
+        </div>
+        {said && (
+          <p
+            role={said === 'ok' ? 'status' : 'alert'}
+            className={`mt-2 ${said === 'ok' ? 'text-slate-200' : 'text-amber-200'}`}
+          >
+            {t(
+              said === 'ok' ? 'air.file.ok' : said === 'older' ? 'air.file.older' : 'air.file.bad',
+            )}
+          </p>
+        )}
+      </div>
       <p>{t('air.copy.confirm')}</p>
       <div className="flex flex-wrap gap-2">
         {(status === 'failed' || offline) && status !== 'loading' && (

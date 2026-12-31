@@ -986,8 +986,9 @@ export function topicsPt({ onShowDisclaimer, t }) {
             existir.
           </p>
           <p>
-            As zonas são uma cópia do ficheiro da ANAC, feita de três em três horas, com a hora no
-            fundo do painel; sem rede fica a última lida. As áreas das capitanias são aproximadas, e
+            As zonas são uma cópia do ficheiro da ANAC, com a hora no fundo do painel. Para as ter
+            em dia, descarregue o ficheiro antes do voo e abra-o em <strong>Abrir ficheiro</strong>:
+            fica guardado neste browser, também sem rede. As áreas das capitanias são aproximadas, e
             as regras são as dos editais lidos na data indicada. Que não apareça nenhuma zona não
             quer dizer que se possa voar: confirme na ANAC e nos NOTAM antes do voo.
           </p>

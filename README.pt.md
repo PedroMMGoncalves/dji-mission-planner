@@ -221,7 +221,7 @@ Os parâmetros de viragem seguem o modo em vez de serem fixos: as fachadas e os 
 
 - **Mapas base:** Esri World Imagery / etiquetas / topográfico, OpenStreetMap.
 - **Geologia:** cartas geológicas de Portugal a 1:50 000, 1:200 000, 1:500 000 e 1:1 000 000 e carta da anomalia magnética do sul de Portugal, © LNEG, dos serviços públicos de `sig.lneg.pt`, como camadas semitransparentes para ler a direcção das estruturas e orientar as linhas de um levantamento geofísico. A 1:50 000 só existe onde há folha publicada.
-- **Zonas de voo:** ANAC (zonas geográficas UAS), numa cópia feita de três em três horas. Capitanias: editais da Autoridade Marítima Nacional; áreas aproximadas, a partir da linha de costa da DGT, dos limites marítimos da DGRM e dos rios © OpenStreetMap contributors.
+- **Zonas de voo:** ANAC (zonas geográficas UAS), numa cópia datada, ou no ficheiro que se descarrega da ANAC e se abre na aplicação. Capitanias: editais da Autoridade Marítima Nacional; áreas aproximadas, a partir da linha de costa da DGT, dos limites marítimos da DGRM e dos rios © OpenStreetMap contributors.
 - **Limites administrativos:** CAOP © Direção-Geral do Território (CC-BY 4.0) — municípios como vectores simplificados, freguesias via WMS da DGT.
 - **Elevação global:** tiles Terrarium (Mapzen / AWS Open Data, ~30 m).
 - **Elevação de alta resolução:** [Levantamento LiDAR de Portugal continental](https://www.dgterritorio.gov.pt/levantamento-lidar-de-portugal-continental-0) © DGT (CC-BY 4.0) — descarregue o MDT GeoTIFF (50 cm ou 2 m) da sua área no [portal CDD](https://cdd.dgterritorio.gov.pt/) e importe-o; só a janela sobre a área é lida, pelo que ficheiros municipais de vários GB abrem em segundos.

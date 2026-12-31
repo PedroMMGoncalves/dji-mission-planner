@@ -64,6 +64,21 @@ const ZONAS = [
     periods: [{ from: '2020-01-01T00:00:00Z', to: '2020-01-02T00:00:00Z' }],
   }),
 ]
+/** O ficheiro ED-318 da ANAC, com as zonas que o tornam completo. */
+const ficheiroAnac = () => ({
+  features: Array.from({ length: 200 }, (_, i) => ({
+    properties: {
+      identifier: `F${i}`,
+      name: [{ lang: 'pt-PT', text: `Zona do ficheiro ${i}` }],
+      type: 'PROHIBITED',
+    },
+    geometry: {
+      type: 'Polygon',
+      coordinates: ZONAS[1].areas[0].map((anel) => anel.map(([x, y]) => [x + i, y])),
+      layer: { lower: 0, upper: 120, uom: 'M', lowerReference: 'AGL', upperReference: 'AGL' },
+    },
+  })),
+})
 const pagina = (p) => p.getByTestId('airspace-page')
 const texto = (p) => pagina(p).innerText()
 
@@ -185,6 +200,29 @@ await scenario('espaco-aereo-sem-rede', async () => {
     /Sem ligação/.test(offline) && /Reserva de Teste/.test(offline),
     offline,
   )
+  // o ficheiro descarregado da ANAC, aberto à mão
+  const abrir = (name, dados) =>
+    page.getByTestId('airspace-file').setInputFiles({
+      name,
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(dados)),
+    })
+  await abrir('outro.json', { features: [] })
+  await pagina(page).getByText('Este não é o ficheiro das zonas').waitFor()
+  check('um ficheiro incompleto não troca as zonas', /Reserva de Teste/.test(await texto(page)))
+  await abrir('UASZoneVersion ED-318 01012025100000.json', ficheiroAnac())
+  await pagina(page).getByText('mais antigo do que as zonas').waitFor()
+  await abrir('zonas.json', ficheiroAnac())
+  await pagina(page).getByText('Zonas actualizadas.').waitFor()
+  const aberto = await texto(page)
+  check(
+    'o ficheiro aberto passa a contar, com a sua hora',
+    /aberto por si/.test(aberto) && !/mais de um dia|Sem ligação/.test(aberto),
+    aberto,
+  )
+  await page.reload()
+  await pagina(page).getByText('aberto por si').waitFor()
+  check('e fica guardado, sem rede', /Zona do ficheiro/.test(await texto(page)))
   check('sem erros na página', errors.length === 0, errors.join(' | '))
   await page.close()
 })

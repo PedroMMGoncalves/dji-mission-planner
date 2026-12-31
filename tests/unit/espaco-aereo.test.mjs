@@ -15,7 +15,7 @@ import {
   zoneSaid,
   zoneWhen,
 } from '../../src/i18n/airspace.js'
-import { compactCopy, readCopy } from '../../src/mission/airspace/anac.js'
+import { compactCopy, fileTime, newest, readCopy } from '../../src/mission/airspace/anac.js'
 import {
   capitaniasAt,
   copyIsOld,
@@ -187,6 +187,20 @@ describe('o que toca um ponto ou uma missão', () => {
     expect(zonesAt(pointFootprint([-8, 39]), [passada, vem], { now: NOW })).toEqual([vem])
     expect(isTemporary(vem)).toBe(true)
     expect(isTemporary(comDatas('2016-01-01T00:00:00Z', '2027-12-31T00:00:00Z'))).toBe(false)
+  })
+  test('a hora de um ficheiro da ANAC, e a mais recente de duas cópias', () => {
+    const at = (name, lastModified) => new Date(fileTime({ name, lastModified }, NOW)).toISOString()
+    const nome = 'UASZoneVersion ED-318 30122026064521.json'
+    // um telemóvel dá a hora de abertura: conta a do nome
+    expect(at(nome, NOW)).toBe('2026-12-30T06:45:21.000Z')
+    expect(at(nome, Date.parse('2026-12-29T00:00:00Z'))).toBe('2026-12-29T00:00:00.000Z')
+    expect(at('zonas.json', Date.parse('2026-12-29T00:00:00Z'))).toBe('2026-12-29T00:00:00.000Z')
+    expect(at('zonas.json', NOW + 9e9)).toBe(new Date(NOW).toISOString())
+    const [a, b] = ['2026-12-30T00:00:00Z', '2026-12-31T00:00:00Z'].map((d) =>
+      compactCopy({ features: [feature()] }, d, 1),
+    )
+    expect([newest(a, b), newest(b, a), newest(null, a), newest(a, null)]).toEqual([b, b, a, a])
+    expect(newest(null, null)).toBeNull()
   })
   test('com um dia escolhido, só as desse dia', () => {
     const r = comDatas('2027-01-10T10:00:00Z', '2027-01-12T10:00:00Z')

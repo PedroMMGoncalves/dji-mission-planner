@@ -995,10 +995,11 @@ export function topicsEn({ onShowDisclaimer, t }) {
             you may already have the authorisation.
           </p>
           <p>
-            The zones are a copy of the ANAC file, made every three hours, with its time at the
-            bottom of the panel; offline you get the last one read. The harbour office areas are
-            approximate, and the rules are those of the notices read on the date shown. No zone
-            showing does not mean that you can fly: check ANAC and the NOTAM before flying.
+            The zones are a copy of the ANAC file, with its time at the bottom of the panel. To
+            bring them up to date, download the file before flying and open it with{' '}
+            <strong>Open file</strong>: it is kept in this browser, offline too. The harbour office
+            areas are approximate, and the rules are those of the notices read on the date shown. No
+            zone showing does not mean that you can fly: check ANAC and the NOTAM before flying.
           </p>
         </>
       ),

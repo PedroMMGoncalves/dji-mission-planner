@@ -69,6 +69,25 @@ export default {
   'air.mission.see': { pt: 'Ver a missão', en: 'See the mission' },
 
   'air.copy': { pt: 'Cópia da ANAC: {when}', en: 'ANAC copy: {when}' },
+  'air.copy.mine': {
+    pt: 'Ficheiro da ANAC aberto por si: {when}',
+    en: 'ANAC file you opened: {when}',
+  },
+  'air.file.how': {
+    pt: 'Antes do voo, descarregue o ficheiro da ANAC e abra-o aqui para ter as zonas em dia.',
+    en: 'Before flying, download the ANAC file and open it here to bring the zones up to date.',
+  },
+  'air.file.get': { pt: 'Descarregar', en: 'Download' },
+  'air.file.open': { pt: 'Abrir ficheiro', en: 'Open file' },
+  'air.file.ok': { pt: 'Zonas actualizadas.', en: 'Zones updated.' },
+  'air.file.older': {
+    pt: 'Este ficheiro é mais antigo do que as zonas à vista: não se usou.',
+    en: 'This file is older than the zones shown, so it was not used.',
+  },
+  'air.file.bad': {
+    pt: 'Este não é o ficheiro das zonas da ANAC, ou está incompleto.',
+    en: 'This is not the ANAC zones file, or it is incomplete.',
+  },
   'air.copy.offline': {
     pt: 'Sem ligação: é a última cópia lida neste browser.',
     en: 'Offline: this is the last copy read in this browser.',
