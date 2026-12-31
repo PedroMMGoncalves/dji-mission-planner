@@ -46,7 +46,7 @@ describe('a página da AAN', () => {
     expect(de('Mirandela')).toMatchObject({
       circle: { center: [-7.09389, 41.4975], radiusM: 15742 },
       name: { pt: 'Mirandela, reserva temporária' },
-      type: 'restricted',
+      type: 'conditional',
       upperM: 2286,
       ref: 'AMSL',
       // só a data: vale até ao fim do dia

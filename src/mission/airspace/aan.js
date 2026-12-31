@@ -173,7 +173,7 @@ function zoneOf([event, place, said, , from, to, notam]) {
     name: banned
       ? { pt: `${name}, interdição temporária`, en: `${name}, temporary restriction` }
       : { pt: `${name}, reserva temporária`, en: `${name}, temporary reservation` },
-    type: banned ? 'prohibited' : 'restricted',
+    type: banned ? 'prohibited' : 'conditional',
     group: 'notam',
     lowerM: 0,
     ...heightOf(said),
