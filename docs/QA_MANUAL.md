@@ -390,7 +390,7 @@ A app é usada em campo: numa janela de **1024 × 768** e noutra de **834 ×
 - ☐ **Espaço aéreo** (o escudo no cabeçalho), no computador e no telemóvel: procurar um sítio que conheça,
   tocar no mapa e comparar com `dnt.anac.pt`; abrir o e-mail de uma capitania.
   **Esperado:** as mesmas zonas que a ANAC mostra nesse ponto, com o que se tem de pedir e a quem; a hora da cópia no
-  fundo do painel, com menos de um dia. Com a rede desligada e a página recarregada, diz que é a última cópia lida.
+  fundo do painel. Em «Descarregar» e «Abrir ficheiro», as zonas passam a ter a hora do ficheiro. Com a rede desligada e a página recarregada, diz que é a última cópia lida.
 - ☐ **Checklist de campo** e **Relatório**, e imprimir.
   **Esperado:** uma ficha por base: coordenadas (6 casas) que abrem nos
   mapas, zona (reduzida e porquê), cota de referência, voos com tempo

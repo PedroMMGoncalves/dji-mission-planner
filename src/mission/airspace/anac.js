@@ -1,7 +1,7 @@
 /**
- * As zonas geográficas da ANAC (ED-318) em formato curto: a cópia que o GitHub faz de
- * tempos a tempos (scripts/anac-copia.mjs) e que a aplicação lê. O sítio da ANAC não
- * deixa outra página ler o ficheiro directamente. Lógica pura.
+ * As zonas geográficas da ANAC (ED-318) em formato curto: a cópia que vem com a aplicação
+ * (scripts/anac-copia.mjs) ou o ficheiro que se descarrega da ANAC e se abre aqui. O sítio
+ * da ANAC não deixa outra página ler o ficheiro directamente. Lógica pura.
  */
 import { NATIONAL_SPAN_DEG } from '../limits/airspace.js'
 
@@ -142,6 +142,21 @@ export function compactCopy(ed318, copiedAt, least = 200) {
   })
   return { v: COPY_VERSION, at: copiedAt, zones }
 }
+
+/**
+ * De quando é um ficheiro da ANAC. O nome traz a hora («… 31122026064521.json»), e alguns
+ * telemóveis dão a de abertura como a do ficheiro: conta a mais antiga.
+ * @param {{name: string, lastModified: number}} file
+ * @param {number} now
+ */
+export function fileTime({ name, lastModified }, now) {
+  const m = /(\d\d)(\d\d)(20\d\d)(\d\d)(\d\d)(\d\d)/.exec(name)
+  const named = m ? Date.parse(`${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:${m[6]}Z`) : NaN
+  return Math.min(...[now, lastModified, named].filter((x) => Number.isFinite(x)))
+}
+
+/** A mais recente de duas cópias. @param {AirspaceCopy|null} a @param {AirspaceCopy|null} b */
+export const newest = (a, b) => (a && b ? (Date.parse(b.at) > Date.parse(a.at) ? b : a) : (a ?? b))
 
 /** Uma cópia lida da rede que tem a forma esperada, ou null. @returns {AirspaceCopy|null} */
 export function readCopy(data) {
