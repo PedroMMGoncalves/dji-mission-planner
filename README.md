@@ -106,7 +106,7 @@ An obstacle **outside the area**, or across its outline, is marked where it is: 
 ### 5. Preflight and export
 
 - The **preflight**, in the header, lists the **blockers**, which prevent the export (no terrain, a route that enters the ground or a no-overflight zone, a base the battery cannot reach, consecutive waypoints closer than 2 m), the warnings and the notes, with a button that opens the place to solve each one.
-- **Airspace**, the shield in the header: a national map (Portugal) with the ANAC zones (aviation, nature, military and NOTAM) and the harbour offices. A tap says what applies at that point, what to request, from whom and up to what height. The preflight warns about what the mission touches. It is a copy, with its time shown: check ANAC and the NOTAM before flying.
+- **Airspace**, the shield in the header: a national map (Portugal) with the ANAC zones (aviation, nature, military and NOTAM) and the harbour offices. A tap says what applies at that point, what to request, from whom and up to what height. In protected areas it says whether the ICNF (or the IFCN, in Madeira) may authorise the flight and for what purposes, and it shows the strip of land counted for each harbour office. The preflight warns about what the mission touches. It is a copy, with its time shown: check ANAC and the NOTAM before flying.
 - **Safety actions**: what the aircraft does at the end of the mission and when the signal is lost.
 - The export gives one KMZ per flight, grouped by base. All the files are in [Exports](#exports).
 
@@ -221,7 +221,7 @@ Turn parameters follow the turn mode rather than being fixed: face and inspectio
 
 - **Base maps:** Esri World Imagery / labels / topographic, OpenStreetMap.
 - **Geology:** geological maps of Portugal at 1:50 000, 1:200 000, 1:500 000 and 1:1 000 000 and the magnetic anomaly map of southern Portugal, © LNEG, from the public services at `sig.lneg.pt`, as semi-transparent layers for reading the strike of the structures and orienting the lines of a geophysical survey. The 1:50 000 map exists only where a sheet has been published.
-- **Flight zones:** ANAC (UAS geographical zones), a dated copy, or the file you download from ANAC and open in the app. Harbour offices: notices from the Autoridade Marítima Nacional; approximate areas, from the DGT coastline, the DGRM maritime limits and rivers © OpenStreetMap contributors.
+- **Flight zones:** ANAC (UAS geographical zones), a dated copy, or the file you download from ANAC and open in the app. Protected areas: the regulations published in the Diário da República and on the IFCN website, read on 31 December 2026. Harbour offices: notices from the Autoridade Marítima Nacional; approximate areas, from the DGT coastline, the DGRM maritime limits and rivers © OpenStreetMap contributors.
 - **Administrative boundaries:** CAOP © Direcção-Geral do Território (CC-BY 4.0) — municipalities bundled as simplified vectors, parishes via the DGT WMS.
 - **Global elevation:** Terrarium terrain tiles (Mapzen / AWS Open Data, ~30 m).
 - **High-resolution elevation:** [LiDAR survey of mainland Portugal](https://www.dgterritorio.gov.pt/levantamento-lidar-de-portugal-continental-0) © DGT (CC-BY 4.0) — download the DTM GeoTIFF (50 cm or 2 m) for your area from the [CDD portal](https://cdd.dgterritorio.gov.pt/) and import it; only the window covering the survey area is read, so multi-GB files open in seconds.
