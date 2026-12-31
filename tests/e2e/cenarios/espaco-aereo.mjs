@@ -37,7 +37,18 @@ const zona = (o) => ({
   ],
   ...o,
 })
+const emDias = (n) => new Date(Date.now() + n * 86400000)
+/** O dia daqui a `n` dias, como o campo o escreve. */
+const dia = (n) => emDias(n).toLocaleDateString('sv-SE')
 const ZONAS = [
+  zona({
+    id: 'R',
+    name: duas('Reserva de amanhã', 'Later reservation'),
+    type: 'authorization',
+    group: 'notam',
+    message: duas('Cat Aberta ate 30mSFC ou obstaculo raio 75m.', 'Open Cat up to 30mSFC.'),
+    periods: [{ from: emDias(4.5).toISOString(), to: emDias(5.5).toISOString() }],
+  }),
   zona({
     id: 'P',
     name: duas('Reserva de Teste', 'Test Reserve'),
@@ -83,7 +94,7 @@ await scenario('espaco-aereo', async () => {
   )
   check(
     'com o contacto',
-    await pagina(page).locator('a[href="mailto:zona@exemplo.pt"]').isVisible(),
+    await pagina(page).locator('a[href="mailto:zona@exemplo.pt"]').first().isVisible(),
   )
 
   await page.keyboard.press('Escape')
@@ -107,6 +118,26 @@ await scenario('espaco-aereo', async () => {
   // um toque no mapa
   await page.getByTestId('airspace-map').click({ position: { x: 300, y: 300 } })
   check('um toque no mapa mostra o ponto', /Neste ponto/.test(await texto(page)))
+  // o dia do voo: a reserva de Janeiro só conta nesse dia
+  await page.keyboard.press('Escape')
+  const voo = page.getByTestId('airspace-flight')
+  const daMissao = () => page.getByTestId('airspace-mission').innerText()
+  check('sem dia, a reserva por começar conta', /Reserva de amanhã/.test(await daMissao()))
+  await voo.locator('input[type="date"]').fill(dia(20))
+  check('noutro dia, não', !/Reserva de amanhã/.test(await daMissao()), await daMissao())
+  await voo.locator('input[type="date"]').fill(dia(5))
+  await voo.locator('input[type="number"]').fill('50')
+  await page.getByTestId('airspace-mission').getByRole('button').click()
+  const comVoo = await texto(page)
+  check('no dia dela, sim', /Reserva de amanhã/.test(comVoo) && /a 50 m/.test(comVoo))
+  check('e a altura contra o limite', /A 50 m, o voo passa do limite de 30 m/.test(comVoo))
+  // o nome realça a zona no mapa
+  const nome = pagina(page).getByRole('button', { name: 'Reserva de Teste' })
+  await nome.click()
+  const realce = page.locator('.leaflet-air-pick-pane path')
+  check('o nome da zona realça-a', (await realce.count()) === 1)
+  await nome.click()
+  check('e outro toque tira o realce', (await realce.count()) === 0)
   // os filtros
   await page.keyboard.press('Escape')
   const militares = pagina(page).getByRole('button', { name: 'Militares' })

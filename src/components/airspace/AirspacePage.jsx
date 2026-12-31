@@ -13,6 +13,7 @@ import {
   copyIsOld,
   footprintBox,
   pointFootprint,
+  zoneCounts,
   zonesAt,
 } from '../../mission/airspace/check.js'
 import { boxOf, inAreas } from '../../mission/airspace/shape.js'
@@ -39,6 +40,12 @@ const HITS = 8
 const CHIP = 'h-9 rounded-lg border px-3 text-[13px] font-medium transition-colors max-[719px]:h-11'
 const chip = (on) =>
   `${CHIP} ${on ? 'border-sky-400 bg-[#16324A] text-sky-100' : 'border-slate-700 text-slate-300 hover:bg-raised'}`
+
+const FIELD =
+  'mt-1 block h-11 w-full min-w-0 rounded-lg border border-slate-700 bg-field px-2.5 text-[13px] text-slate-100 focus:border-sky-400'
+
+/** O dia de hoje, no fuso de quem vê: «2026-12-31». */
+const today = (now) => new Date(now).toLocaleDateString('sv-SE')
 
 /** Um símbolo da legenda. */
 const Sign = ({ children }) => (
@@ -189,6 +196,23 @@ export default function AirspacePage({ air, mission, showMission, onClose }) {
     }
   }
   const point = shown && shown !== 'mission' ? shown.point : null
+  // o dia e a altura do voo: vazios, contam todas as que vigoram ou estão por começar
+  const [day, setDay] = useState('')
+  const [height, setHeight] = useState('')
+  const heightM = Number(height) > 0 ? Number(height) : null
+  const forFlight = [
+    day && dateTime(`${day}T12:00:00`, lang, false),
+    heightM != null && t('air.flight.at', { h: heightM }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  // a zona da lista realçada no mapa; outro ponto, outra lista
+  const [picked, setPicked] = useState(/** @type {string|null} */ (null))
+  const [pickedIn, setPickedIn] = useState(shown)
+  if (pickedIn !== shown) {
+    setPickedIn(shown)
+    setPicked(null)
+  }
   const titleRef = useRef(/** @type {HTMLHeadingElement|null} */ (null))
   const titleId = useId()
 
@@ -209,17 +233,19 @@ export default function AirspacePage({ air, mission, showMission, onClose }) {
   const found = useMemo(() => {
     if (!point) return null
     const what = pointFootprint(point)
-    return { zones: zonesAt(what, zones, { now }), capitanias: capitaniasAt(what, coast) }
-  }, [point, zones, coast, now])
+    return { zones: zonesAt(what, zones, { now, day }), capitanias: capitaniasAt(what, coast) }
+  }, [point, zones, coast, now, day])
   const place = point ? places.find((p) => inAreas(point, p.areas))?.name : null
 
   const hits = useMemo(() => {
     const q = foldText(query.trim())
     if (q.length < 2) return []
     const all = [
-      ...drawnZones(zones, now).map((z) => ({
+      ...drawnZones(zones, now, day).map((z) => ({
         key: z.id,
         name: zoneName(z, lang),
+        // e o código, para quem o conhece
+        code: z.name.pt,
         kind: t(`air.group.${z.group}`),
         at: z.circle ? z.circle.center : labelPoint(z.areas),
         box: z.circle
@@ -248,10 +274,10 @@ export default function AirspacePage({ air, mission, showMission, onClose }) {
     ]
     const start = (h) => (foldText(h.name).startsWith(q) ? 0 : 1)
     return all
-      .filter((h) => foldText(h.name).includes(q))
+      .filter((h) => foldText(`${h.name} ${h.code ?? ''}`).includes(q))
       .sort((a, b) => start(a) - start(b))
       .slice(0, HITS)
-  }, [query, zones, coast, places, now, lang, t])
+  }, [query, zones, coast, places, now, day, lang, t])
 
   const go = (hit) => {
     setView({ key: Date.now(), box: hit.box })
@@ -264,9 +290,10 @@ export default function AirspacePage({ air, mission, showMission, onClose }) {
       if (!next.delete(g)) next.add(g)
       return next
     })
+  const missionZones = mission?.zones.filter((z) => zoneCounts(z, now, day)) ?? []
   const touched = mission
     ? [
-        ...mission.zones.filter((z) => z.type !== 'info').map((z) => zoneName(z, lang)),
+        ...missionZones.filter((z) => z.type !== 'info').map((z) => zoneName(z, lang)),
         ...mission.capitanias.map((c) => t('air.coast.office', { name: c.name })),
       ]
     : []
@@ -295,6 +322,11 @@ export default function AirspacePage({ air, mission, showMission, onClose }) {
                   ? null
                   : t('air.hint')}
             </p>
+            {shown && forFlight && (
+              <p className="text-[13px] font-medium text-sky-200">
+                {t('air.flight.for', { flight: forFlight })}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -308,10 +340,22 @@ export default function AirspacePage({ air, mission, showMission, onClose }) {
           </button>
         </div>
 
-        {point && found && <FoundList {...found} read={status === 'ready'} now={now} />}
+        {point && found && (
+          <FoundList
+            {...found}
+            read={status === 'ready'}
+            now={now}
+            heightM={heightM}
+            picked={picked}
+            onPick={setPicked}
+          />
+        )}
         {shown === 'mission' && mission && (
           <FoundList
-            zones={mission.zones}
+            zones={missionZones}
+            heightM={heightM}
+            picked={picked}
+            onPick={setPicked}
             capitanias={mission.capitanias}
             read={status === 'ready'}
             now={now}
@@ -388,6 +432,36 @@ export default function AirspacePage({ air, mission, showMission, onClose }) {
                 ))}
               </div>
             </div>
+            <fieldset data-testid="airspace-flight" className="min-w-0">
+              <legend className="mb-2 text-[13px] text-slate-400">{t('air.flight')}</legend>
+              <div className="flex gap-2">
+                <label className="min-w-0 flex-1 text-[13px] text-slate-300">
+                  {t('air.flight.day')}
+                  <input
+                    type="date"
+                    value={day}
+                    min={today(now)}
+                    onChange={(e) => setDay(e.target.value >= today(now) ? e.target.value : '')}
+                    className={`${FIELD} scheme-dark`}
+                  />
+                </label>
+                <label className="w-24 flex-none text-[13px] text-slate-300">
+                  {t('air.flight.height')}
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={500}
+                    value={height}
+                    onChange={(e) => setHeight(e.target.value)}
+                    className={FIELD}
+                  />
+                </label>
+              </div>
+              {day > today(now) && (
+                <p className="mt-2 text-[13px] text-slate-400">{t('air.flight.later')}</p>
+              )}
+            </fieldset>
             <div
               data-testid="airspace-mission"
               className="space-y-2 rounded-xl border border-slate-800 bg-panel p-3.5 text-[13px] text-slate-300"
@@ -428,6 +502,8 @@ export default function AirspacePage({ air, mission, showMission, onClose }) {
           coast={coast}
           groups={groups}
           now={now}
+          day={day}
+          picked={picked}
           point={point}
           mission={mission?.what ?? null}
           view={view}

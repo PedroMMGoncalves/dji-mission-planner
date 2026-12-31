@@ -10,12 +10,14 @@ import {
   readOn,
   shortName,
   zoneAction,
+  zoneFit,
   zoneHeights,
   zoneMessage,
   zoneName,
   zoneWhen,
 } from '../../i18n/airspace.js'
 import { worstOf } from '../../mission/airspace/check.js'
+import { IconTarget } from '../Icons.jsx'
 import { buttonClass } from '../ui/Button.jsx'
 
 const TONE = {
@@ -49,24 +51,49 @@ const Link = ({ href, label, children }) => (
   </a>
 )
 
-/** @param {{tone: keyof typeof TONE, title: string, action: string, children: any, links?: any}} props */
-const Entry = ({ tone, title, action, children, links = null }) => (
-  <li className={`border-l-[3px] pl-3 ${TONE[tone].bar}`}>
-    <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
+/**
+ * O nome é um botão que realça a zona no mapa.
+ * @param {{tone: keyof typeof TONE, title: string, action: string, children: any, links?: any,
+ *   picked: boolean, onPick: () => void, hint: string}} props
+ */
+const Entry = ({ tone, title, action, children, links = null, picked, onPick, hint }) => (
+  <li
+    className={`rounded-r-lg border-l-[3px] pl-3 transition-colors ${TONE[tone].bar} ${picked ? 'bg-raised py-2 pr-2' : ''}`}
+  >
+    <h3 className="text-sm font-semibold text-slate-100">
+      <button
+        type="button"
+        aria-pressed={picked}
+        title={hint}
+        onClick={onPick}
+        className="flex min-h-7 w-full items-center gap-2 rounded-sm text-left hover:text-white hover:underline max-[719px]:min-h-11"
+      >
+        <span className="min-w-0 flex-1">{title}</span>
+        <IconTarget
+          className={`h-4 w-4 flex-none ${picked ? TONE[tone].text : 'text-slate-500'}`}
+        />
+      </button>
+    </h3>
     <p className={`mt-0.5 text-[13px] font-semibold ${TONE[tone].text}`}>{action}</p>
     <div className="mt-0.5 space-y-1 text-[13px] leading-snug text-slate-300">{children}</div>
     {links && <div className="mt-2 flex flex-wrap gap-2">{links}</div>}
   </li>
 )
 
-/** @param {{zone: import('../../mission/airspace/anac.js').Zone, now: number}} props */
-function ZoneEntry({ zone, now }) {
+/**
+ * @param {{zone: import('../../mission/airspace/anac.js').Zone, now: number,
+ *   heightM: number|null, picked: boolean, onPick: () => void}} props
+ */
+function ZoneEntry({ zone, now, heightM, ...pick }) {
   const t = useT()
   const lang = /** @type {'pt'|'en'} */ (useLang())
   const by = zone.by[0]
   const who = shortName(by?.name[lang] ?? 'ANAC')
+  const fit = zoneFit(t, zone, heightM)
   return (
     <Entry
+      {...pick}
+      hint={t('air.pick')}
       tone={/** @type {keyof typeof TONE} */ (zone.type)}
       title={zoneName(zone, lang)}
       action={zoneAction(t, zone, lang)}
@@ -91,6 +118,7 @@ function ZoneEntry({ zone, now }) {
       }
     >
       <p>{zoneMessage(t, zone, lang)}</p>
+      {fit && <p className="font-semibold text-slate-100">{fit}</p>}
       <p>
         {zoneHeights(t, zone)} {zoneWhen(t, zone, lang, now)}
       </p>
@@ -103,13 +131,18 @@ function ZoneEntry({ zone, now }) {
   )
 }
 
-/** @param {{office: import('../../data/capitanias.js').Capitania}} props */
-function CoastEntry({ office }) {
+/**
+ * @param {{office: import('../../data/capitanias.js').Capitania, picked: boolean,
+ *   onPick: () => void}} props
+ */
+function CoastEntry({ office, ...pick }) {
   const t = useT()
   const lang = /** @type {'pt'|'en'} */ (useLang())
   const who = t('air.coast.office', { name: office.name })
   return (
     <Entry
+      {...pick}
+      hint={t('air.pick')}
       tone="coast"
       title={who}
       action={capitaniaAction(t, office)}
@@ -139,15 +172,18 @@ function CoastEntry({ office }) {
 
 /**
  * @param {{zones: import('../../mission/airspace/anac.js').Zone[],
- *   capitanias: import('../../data/capitanias.js').Capitania[], read: boolean, now: number}} props
- *   `read`: as zonas da ANAC leram-se
+ *   capitanias: import('../../data/capitanias.js').Capitania[], read: boolean, now: number,
+ *   heightM: number|null, picked: string|null, onPick: (id: string|null) => void}} props
+ *   `read`: as zonas da ANAC leram-se; `heightM`: a altura do voo, se se sabe; `picked`: a zona
+ *   ou capitania realçada no mapa
  */
-export default function FoundList({ zones, capitanias, read, now }) {
+export default function FoundList({ zones, capitanias, read, now, heightM, picked, onPick }) {
   const t = useT()
   const lang = /** @type {'pt'|'en'} */ (useLang())
   const worst = worstOf(zones, capitanias)
   const said = worst === 'none' && !read ? 'unread' : worst
   const know = zones.filter((z) => z.type === 'info')
+  const pick = (id) => ({ picked: picked === id, onPick: () => onPick(picked === id ? null : id) })
   return (
     <div className="space-y-4">
       <p
@@ -161,10 +197,10 @@ export default function FoundList({ zones, capitanias, read, now }) {
         {zones
           .filter((z) => z.type !== 'info')
           .map((z) => (
-            <ZoneEntry key={z.id} zone={z} now={now} />
+            <ZoneEntry key={z.id} zone={z} now={now} heightM={heightM} {...pick(z.id)} />
           ))}
         {capitanias.map((c) => (
-          <CoastEntry key={c.id} office={c} />
+          <CoastEntry key={c.id} office={c} {...pick(c.id)} />
         ))}
         <li className="border-l-[3px] border-slate-600 pl-3 text-[13px] leading-snug text-slate-400">
           <h3 className="text-sm font-semibold text-slate-200">{t('air.know')}</h3>

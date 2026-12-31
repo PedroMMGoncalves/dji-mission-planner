@@ -4502,6 +4502,11 @@ cópia, e fica a anterior. A página mostra sempre a hora da cópia, e o preflig
 horas do dia mostram-se, mas não se usam: não se sabe a que horas se voa. As alturas que contam do solo comparam-se
 com a altura máxima da rota; nas que contam do nível do mar a zona conta sempre.
 
+No mapa nacional pode escolher-se o dia do voo: contam então as zonas em vigor nalguma hora desse dia, no fuso do
+browser. O preflight não segue essa escolha. Nas zonas que a ANAC deixa voar até uma altura (30, 60 ou 80 m), compara-se
+o limite com a altura do voo, ou com a máxima da missão. O nome de um código militar diz o tipo de área do AIP: D
+perigosa, R restrita, P proibida, TRA reserva temporária.
+
 **Capitanias.** As regras vêm dos editais publicados em amn.pt, lidos em 31 de Dezembro de 2026
 (`src/data/capitanias.js`). As áreas (`public/capitanias.json`) são aproximadas: linha de costa da DGT
 (EuroRegionalMap, 1:250 000), limite das 12 milhas da DGRM, limites laterais do quadro n.º 1 do Regulamento

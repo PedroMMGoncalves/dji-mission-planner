@@ -26,15 +26,31 @@ const label = (text, kind) =>
     iconSize: [0, 0],
   })
 
+const PICK_PANE = 'air-pick'
+const MARK_PANE = 'air-mark'
+/** A escolhida: as mesmas cores, e cinzento para o que é só para saber. */
+const PICK_COLORS = { ...ZONE_COLORS, info: '#cbd5e1' }
+
 /** Os nomes com mais proveito primeiro: as capitanias, a natureza e os aeroportos, e os militares. */
 const LABEL_ORDER = { nature: 0, air: 1, notam: 1, military: 2 }
 
 /**
  * @param {{zones: any[], coast: any, groups: Set<string>, now: number, point: number[]|null,
- *   mission: any, view: {key: number, box: number[], maxZoom?: number}|null,
+ *   day: string, picked: string|null, mission: any, view: {key: number, box: number[], maxZoom?: number}|null,
  *   onPoint: (p: number[]) => void}} props
  */
-export default function AirspaceMap({ zones, coast, groups, now, point, mission, view, onPoint }) {
+export default function AirspaceMap({
+  zones,
+  coast,
+  groups,
+  now,
+  day,
+  picked,
+  point,
+  mission,
+  view,
+  onPoint,
+}) {
   const t = useT()
   const lang = /** @type {'pt'|'en'} */ (useLang())
   const boxRef = useRef(/** @type {HTMLDivElement|null} */ (null))
@@ -108,7 +124,7 @@ export default function AirspaceMap({ zones, coast, groups, now, point, mission,
     if (!map || !zoom) return
     const group = L.layerGroup()
     if (coast && groups.has('coast')) coastShapes(coast, {}).forEach((s) => s.addTo(group))
-    const shown = drawnZones(zones, now)
+    const shown = drawnZones(zones, now, day)
       .filter((z) => groups.has(z.group))
       .sort((a, b) => Number(a.type === 'prohibited') - Number(b.type === 'prohibited'))
     /** @type {{text: string, kind: string, at: number[], order: number, size: number}[]} */
@@ -171,7 +187,38 @@ export default function AirspaceMap({ zones, coast, groups, now, point, mission,
     return () => {
       group.remove()
     }
-  }, [map, zoom, zones, coast, groups, now, lang])
+  }, [map, zoom, zones, coast, groups, now, day, lang])
+
+  // a escolhida na lista desenha-se por cima, inteira, e o resto fica esbatido (airspace.css)
+  useEffect(() => {
+    if (!map || !picked) return
+    const zone = zones.find((z) => z.id === picked)
+    if (!zone && !coast?.[picked]) return
+    if (!map.getPane(PICK_PANE)) map.createPane(PICK_PANE)
+    const renderer = L.svg({ pane: PICK_PANE, padding: 0.5 })
+    const style = { renderer, pane: PICK_PANE, interactive: false, weight: 3, opacity: 1 }
+    const group = L.layerGroup(
+      zone
+        ? [zoneShape(zone, { ...style, color: PICK_COLORS[zone.type], fillOpacity: 0.3 })]
+        : coastShapes({ [picked]: coast[picked] }, { ...style, fillOpacity: 0.2 }),
+    ).addTo(map)
+    // só o nome dela: noutra por cima, com o centro no mesmo sítio, o nome enganava
+    const [at, name] = zone
+      ? [zone.circle ? zone.circle.center : labelPoint(zone.areas), zoneName(zone, lang)]
+      : [coast[picked].at, CAPITANIAS.find((c) => c.id === picked)?.name ?? '']
+    L.marker(toLatLng(at), {
+      icon: label(name, 'picked'),
+      interactive: false,
+      keyboard: false,
+    }).addTo(group)
+    const box = map.getContainer()
+    box.classList.add('air-picked')
+    return () => {
+      box.classList.remove('air-picked')
+      group.remove()
+      renderer.remove()
+    }
+  }, [map, picked, zones, coast, lang])
 
   useEffect(() => {
     if (!map || !mission) return
@@ -194,6 +241,9 @@ export default function AirspaceMap({ zones, coast, groups, now, point, mission,
   useEffect(() => {
     if (!map || !point) return
     const at = toLatLng(point)
+    // num painel seu: uma zona realçada esbate as outras, e não o ponto
+    if (!map.getPane(MARK_PANE)) map.createPane(MARK_PANE)
+    const renderer = L.svg({ pane: MARK_PANE })
     const mark = L.layerGroup([
       L.circleMarker(at, {
         radius: 13,
@@ -201,6 +251,8 @@ export default function AirspaceMap({ zones, coast, groups, now, point, mission,
         weight: 2,
         fillOpacity: 0,
         interactive: false,
+        pane: MARK_PANE,
+        renderer,
       }),
       L.circleMarker(at, {
         radius: 4,
@@ -209,12 +261,15 @@ export default function AirspaceMap({ zones, coast, groups, now, point, mission,
         fillColor: '#fff',
         fillOpacity: 1,
         interactive: false,
+        pane: MARK_PANE,
+        renderer,
       }),
     ]).addTo(map)
     // um ponto escolhido na lista fica à vista
     if (!map.getBounds().contains(at)) map.panTo(at, { animate: false })
     return () => {
       mark.remove()
+      renderer.remove()
     }
   }, [map, point])
 

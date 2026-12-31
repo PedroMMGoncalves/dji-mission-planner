@@ -37,3 +37,22 @@
 .air-map .leaflet-control-attribution a {
   color: #7dd3fc;
 }
+/* Uma zona escolhida na lista: as outras esbatem-se, e só ela tem nome */
+.air-map .leaflet-air-pick-pane,
+.air-map .leaflet-air-mark-pane {
+  z-index: 450;
+  pointer-events: none;
+}
+.air-map .leaflet-air-mark-pane {
+  z-index: 460;
+}
+.air-map.air-picked .leaflet-overlay-pane {
+  opacity: 0.35;
+}
+.air-map.air-picked .air-label:not(.air-label-picked) {
+  display: none;
+}
+.air-map .air-label-picked span {
+  color: #fff;
+  font-size: 13px;
+}

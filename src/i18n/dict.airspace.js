@@ -37,6 +37,25 @@ export default {
   'air.legend.coast': { pt: 'Capitania: mar e rios', en: 'Harbour office: sea and rivers' },
   'air.legend.mission': { pt: 'A missão aberta', en: 'The open mission' },
 
+  'air.flight': { pt: 'O seu voo', en: 'Your flight' },
+  'air.flight.day': { pt: 'Dia', en: 'Day' },
+  'air.flight.height': { pt: 'Altura (m)', en: 'Height (m)' },
+  'air.flight.at': { pt: 'a {h} m', en: 'at {h} m' },
+  'air.flight.for': { pt: 'Para o voo: {flight}', en: 'For the flight: {flight}' },
+  'air.flight.later': {
+    pt: 'Até lá podem sair outras reservas por NOTAM: volte a ver na véspera.',
+    en: 'More NOTAM reservations may be published by then: check again the day before.',
+  },
+  'air.pick': { pt: 'Realçar no mapa', en: 'Highlight on the map' },
+  'air.fits': {
+    pt: 'A {h} m, o voo fica dentro do limite de {m} m.',
+    en: 'At {h} m, the flight stays within the {m} m limit.',
+  },
+  'air.over': {
+    pt: 'A {h} m, o voo passa do limite de {m} m.',
+    en: 'At {h} m, the flight exceeds the {m} m limit.',
+  },
+
   'air.mission': { pt: 'A missão aberta', en: 'The open mission' },
   'air.mission.none': {
     pt: 'Ainda sem área nem rota.',
