@@ -182,6 +182,7 @@ export default {
     en: 'Up to {to} m above sea level.',
   },
   'air.when.always': { pt: 'Sempre em vigor.', en: 'Always in force.' },
+  'air.when.until': { pt: 'Em vigor até {to}.', en: 'In force until {to}.' },
   'air.when.span': { pt: 'De {from} a {to}.', en: 'From {from} to {to}.' },
   'air.when.daylight': { pt: 'Durante o dia.', en: 'During daylight.' },
   'air.when.hours': { pt: 'Das {hours} (UTC).', en: '{hours} (UTC).' },
