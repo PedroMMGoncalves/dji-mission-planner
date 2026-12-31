@@ -5,14 +5,16 @@ import { browserStorage } from '../utils/browserStorage.js'
 /** Camada «Bacias de visão» ligada neste aparelho ('1') ou não. */
 const VIEWSHED_LAYER_KEY = 'dji-mission-planner:viewshedLayer'
 
-/** A página aberta, com a sua ligação directa. */
+/** As páginas por cima do planeador, com a ligação directa de cada uma. */
+const HASHES = { checklist: '#checklist', airspace: '#espaco-aereo' }
+
+/** A página aberta: 'planner', 'checklist' ou 'airspace'. */
 export function useAppView() {
-  // 'planner' | 'checklist' — o hash #checklist permite ligação direta
-  const [view, setView] = useState(() =>
-    window.location.hash === '#checklist' ? 'checklist' : 'planner',
+  const [view, setView] = useState(
+    () => Object.keys(HASHES).find((v) => HASHES[v] === window.location.hash) ?? 'planner',
   )
   useEffect(() => {
-    const hash = view === 'checklist' ? '#checklist' : ''
+    const hash = HASHES[view] ?? ''
     if (window.location.hash !== hash) {
       history.replaceState(null, '', window.location.pathname + window.location.search + hash)
     }
@@ -79,6 +81,7 @@ export function useIdlePrefetch() {
       import('../components/Map3D.jsx').catch(() => {})
       import('../components/MissionReport.jsx').catch(() => {})
       import('../components/ElevationProfile.jsx').catch(() => {})
+      import('../components/airspace/AirspacePage.jsx').catch(() => {})
     })
     return () => cancel(id)
   }, [])

@@ -131,6 +131,14 @@ const FIELD = 'resolve-se no comando ou no campo, não na aplicação'
 /** @type {Record<string, PreflightRule>} */
 export const PREFLIGHT_ACTIONS = {
   'no-plan': open('draw'),
+  'airspace-prohibited': { do: 'open-airspace' },
+  'airspace-authorization': { do: 'open-airspace' },
+  'airspace-conditional': { do: 'open-airspace' },
+  'airspace-notam': { do: 'open-airspace' },
+  'airspace-coast': { do: 'open-airspace' },
+  'airspace-know': why(NOTE),
+  'airspace-old': { do: 'open-airspace' },
+  'airspace-unread': { do: 'open-airspace' },
   // os da inclinação e da altura do circular são do cartão do voo; o contorno
   // inválido corrige-se no da área
   'plan-error': {
@@ -485,6 +493,7 @@ export function preflightActionsFor(
         ...(rule.label ? { label: rule.label } : {}),
       },
     ]
+  if (rule.do === 'open-airspace') return [{ do: 'open-airspace' }]
   if (rule.do === 'go-mode') return [{ do: 'go-mode', mode: rule.mode }]
   const version = item.params?.ref
   /** @type {Record<string, boolean>} */

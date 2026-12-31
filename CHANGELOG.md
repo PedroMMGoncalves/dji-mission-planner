@@ -6,6 +6,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Novo
+
+- **Espaço aéreo**: um mapa nacional, no escudo do cabeçalho, com as zonas da ANAC (aviação, natureza, militares e
+  NOTAM) e as capitanias. Um toque no mapa diz o que há nesse ponto, o que se tem de pedir, a quem e até que altura.
+  As zonas vêem-se também no mapa da missão, e o preflight avisa das que ela toca. As zonas são uma cópia feita de três
+  em três horas, com a hora à vista; as regras das capitanias são as dos editais lidos em 31 de Dezembro de 2026.
+
 ### Melhorado
 
 - **Perfil de elevação**: abre na altura ao terreno, com a faixa da altura pedida, e pode ver-se linha a linha, com

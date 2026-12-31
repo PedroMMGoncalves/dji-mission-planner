@@ -1,0 +1,41 @@
+name: Zonas da ANAC
+
+# Copia as zonas geográficas da ANAC para o ramo `dados`, de onde a aplicação as lê: o
+# sítio da ANAC não deixa outra página lê-las directamente. Se a ANAC não responder ou o
+# ficheiro vier incompleto, isto falha e fica a cópia anterior, com a sua hora à vista.
+on:
+  schedule:
+    - cron: '41 */3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: anac
+  cancel-in-progress: false
+
+jobs:
+  copiar:
+    name: Copiar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: mkdir -p "$RUNNER_TEMP/dados" && node scripts/anac-copia.mjs "$RUNNER_TEMP/dados/anac.json"
+      # um só commit de cada vez: o histórico não cresce com as cópias
+      - name: Gravar no ramo dados
+        run: |
+          remote="$(git config --get remote.origin.url)"
+          auth="$(git config --get-regexp 'http\..*\.extraheader' | head -1 | cut -d' ' -f2-)"
+          cd "$RUNNER_TEMP/dados"
+          git init -q -b dados
+          git config user.name "$GITHUB_REPOSITORY_OWNER"
+          git config user.email "$GITHUB_REPOSITORY_OWNER@users.noreply.github.com"
+          git add anac.json
+          git commit -q -m "Zonas da ANAC: copia de $(date -u '+%Y-%m-%d %H:%M') UTC"
+          git -c http.extraheader="$auth" push -q --force "$remote" dados

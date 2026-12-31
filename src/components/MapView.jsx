@@ -26,6 +26,7 @@ import { drawImu } from './map/drawImu.js'
 import { drawPlan } from './map/drawPlan.js'
 import { drawZoneDraft } from './map/drawZones.js'
 import { drawGcps, drawInspect, drawPhotos } from './map/drawPoints.js'
+import { drawAirspace } from './map/drawAirspace.js'
 import { drawReference, REFERENCE_COLOR } from './map/drawReference.js'
 import { drawCircular, drawCorridor, drawFace, drawOrbit } from './map/drawPreviews.js'
 import { BLOCK_COLORS, toLatLng } from './map/leaflet.js'
@@ -138,6 +139,8 @@ export default function MapView({
   viewsheds = null,
   viewshedLayerOn = false,
   onViewshedLayer,
+  // as zonas da ANAC e as capitanias (useAirspace)
+  air,
   // a margem só se desenha quando existe: a 0 % a linha tracejada caía
   // por cima do contorno da área
   bufferOn = true,
@@ -230,6 +233,7 @@ export default function MapView({
       onGcpDrag,
       onOrbitPoiDrag,
       onViewshedLayer,
+      air,
     }
   })
 
@@ -353,6 +357,21 @@ export default function MapView({
     if (viewshedLayerOn && !map.hasLayer(g)) g.addTo(map)
     if (!viewshedLayerOn && map.hasLayer(g)) g.remove()
   }, [viewshedLayerOn])
+
+  // O espaço aéreo, por baixo do plano
+  const { copy: airCopy, coast, now: airNow, layerOn: airOn, setLayerOn: onAirLayer } = air
+  useEffect(
+    () =>
+      drawAirspace({
+        mapRef,
+        layersRef,
+        on: airOn,
+        zones: airCopy?.zones ?? [],
+        coast,
+        now: airNow,
+      }),
+    [airOn, airCopy, coast, airNow],
+  )
 
   const radioLabel = t('map.viewshedRadio', { vis: '{vis}', pct: '{pct}' })
   // Bacias de visão: faixas de quadrados tapados (gridStepM de lado) e a
@@ -818,6 +837,16 @@ export default function MapView({
         { kind: 'radio', text: t('legend.viewshedRadio') },
         { kind: 'pct', text: t('legend.viewshedPct') },
       ],
+    })
+  if (airCopy || coast)
+    legendItems.push({
+      key: 'airspace',
+      label: t('legend.airspace'),
+      kind: 'airspace',
+      group: 'analysis',
+      checked: airOn,
+      onToggle: () => onAirLayer(!airOn),
+      desc: t('legend.airspaceDesc'),
     })
   for (const l of reference.layers)
     legendItems.push({

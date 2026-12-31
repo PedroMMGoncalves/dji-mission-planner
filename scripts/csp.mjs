@@ -17,6 +17,11 @@ export const MAP_HOSTS = [
 /** Relevo global: lido como dados. */
 export const TERRAIN_HOSTS = ['https://s3.amazonaws.com/elevation-tiles-prod/']
 
+/** A cópia das zonas da ANAC, no ramo `dados` deste repositório (src/hooks/useAirspace.js). */
+export const DATA_HOSTS = [
+  'https://raw.githubusercontent.com/PedroMMGoncalves/dji-mission-planner/',
+]
+
 const POLICY = {
   'default-src': ["'none'"],
   // o WebAssembly é o que lê os GeoTIFF comprimidos em LERC
@@ -26,7 +31,7 @@ const POLICY = {
   'font-src': ["'self'"],
   'img-src': ["'self'", 'data:', 'blob:', ...MAP_HOSTS, ...TERRAIN_HOSTS],
   // `data:`: o módulo do LERC vem dentro do próprio ficheiro
-  'connect-src': ["'self'", 'data:', ...TERRAIN_HOSTS],
+  'connect-src': ["'self'", 'data:', ...TERRAIN_HOSTS, ...DATA_HOSTS],
   'base-uri': ["'none'"],
   'form-action': ["'none'"],
   'object-src': ["'none'"],

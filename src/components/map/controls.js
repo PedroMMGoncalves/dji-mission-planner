@@ -64,6 +64,7 @@ export function addControls({ mapRef, layersRef, t }) {
         [t('map.geo1m')]: refs.geologia.geo1m,
         [t('map.magnetic')]: refs.geologia.magnetic,
         [t('map.viewsheds')]: refs.viewshed,
+        [t('map.airspace')]: refs.airspace,
       },
       { position: 'topleft' },
     )

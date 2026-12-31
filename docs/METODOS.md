@@ -4488,6 +4488,31 @@ passagem pelo meridiano. A refracção não entra: a 20° ou mais fica abaixo de
 menos de 5° da maior. Sombra por metro de altura: $1/\tan$ da altura. Nuvens e a
 sombra do relevo não contam. O local é o centro da rota, a 0,01°.
 
+### 14.3 Espaço aéreo
+
+`src/mission/airspace/` (#323). Diz o que uma cópia dos dados oficiais tem num ponto ou na missão; nunca
+diz que se pode voar, e não bloqueia a exportação, porque a autorização pode já existir.
+
+**Zonas da ANAC.** O ficheiro oficial (ED-318, `dnt.anac.pt`) reúne as zonas da aviação civil, da Autoridade
+Aeronáutica Nacional, do ICNF e as reservas por NOTAM. A página da ANAC não deixa outra lê-lo, por isso um processo do
+GitHub (`.github/workflows/anac.yml`, de três em três horas) grava uma cópia curta no ramo `dados`
+(`scripts/anac-copia.mjs`). Uma zona que não se perceba, ou um ficheiro com menos de 200 zonas, faz falhar a
+cópia, e fica a anterior. A página mostra sempre a hora da cópia, e o preflight avisa se tem mais de
+`COPY_OLD_H`. Uma zona cujos períodos já acabaram não conta; uma que ainda não começou conta, com as datas. As
+horas do dia mostram-se, mas não se usam: não se sabe a que horas se voa. As alturas que contam do solo comparam-se
+com a altura máxima da rota; nas que contam do nível do mar a zona conta sempre.
+
+**Capitanias.** As regras vêm dos editais publicados em amn.pt, lidos em 31 de Dezembro de 2026
+(`src/data/capitanias.js`). As áreas (`public/capitanias.json`) são aproximadas: linha de costa da DGT
+(EuroRegionalMap, 1:250 000), limite das 12 milhas da DGRM, limites laterais do quadro n.º 1 do Regulamento
+Geral das Capitanias (Decreto-Lei 265/72) e, para os rios, o eixo do OpenStreetMap. Em Aveiro, Caminha e Figueira da Foz
+juntou-se o polígono oficial da DGRM; a área traçada coincide com ele em 96 %, 82 % e 99,8 % (intersecção sobre
+reunião). O limite entre a Praia da Vitória e Angra é aproximado. Conta-se a capitania até `COAST_NEAR_M` da orla e
+`RIVER_NEAR_M` do eixo de um rio: os 50 m da margem mais a incerteza do desenho.
+
+**O que toca.** Verificam-se a área, cada voo (sem os saltos entre voos) e as bases: pontos dentro da zona, troços
+que cruzam o contorno e zonas pequenas dentro da área. As distâncias são planas, com o cosseno da latitude local.
+
 ## 15. Tabela de constantes e tolerâncias
 
 Os limiares vivem em `src/mission/limits/`, um módulo por assunto, e são
@@ -5173,6 +5198,19 @@ Quando se pergunta antes de calcular um plano de área (secção 13.1).
 | `PLAN_TURN_S` | 8 | s | mudança de linha de um sensor sem um tempo medido, nessa estimativa |
 | `DENSE_AGREED_FACTOR` | 1,2 | factor | até quantas vezes o plano já confirmado não se volta a perguntar |
 
+#### `limits/airspace.js`
+
+Espaço aéreo (secção 14.3).
+
+| Constante | Valor | Unidade | Grandeza |
+|---|---|---|---|
+| `COAST_NEAR_M` | 150 | m | distância ao mar, à ria ou ao estuário em que conta a capitania |
+| `RIVER_NEAR_M` | 300 | m | o mesmo, ao eixo de um rio |
+| `COPY_OLD_H` | 24 | h | cópia da ANAC mais antiga: o preflight avisa |
+| `PERMANENT_DAYS` | 730 | dias | uma zona em vigor por mais tempo é permanente, e não se mostram datas |
+| `NATIONAL_SPAN_DEG` | 12 | ° | uma zona mais larga cobre o país: é uma nota, não se desenha |
+| `DOT_PX` | 14 | px | no mapa nacional, uma zona mais pequena é um ponto |
+
 #### `limits/interface.js`
 
 Esperas, fatias de cálculo, histórico, cena 3D e desenho no mapa.
@@ -5326,6 +5364,8 @@ das fotos, da nuvem LAS e do registo de voo as grandezas destas secções e
   `common-element.md` (WPML 1.0.2).
 - Mapzen/AWS Terrarium: `elevation-tiles-prod`, codificação RGB.
 - YellowScan Mapper+ (Livox AVIA): ficha técnica de 09/2025.
+- ANAC, zonas geográficas UAS (ED-318), `dnt.anac.pt`.
+- Autoridade Marítima Nacional, editais das capitanias, `amn.pt`; Decreto-Lei n.º 265/72, quadro n.º 1.
 - DJI, *Zenmuse L3 User Manual* (2025), «Point Cloud Density», página 7.
 - TU Delft, *Dynamic Remote Sensing with the LIVOX AVIA LiDAR: Technical Evaluation and
   Comparative Analysis* (tese de mestrado; só o resumo foi consultado).

@@ -963,6 +963,33 @@ export function topicsPt({ onShowDisclaimer, t }) {
       ),
     },
     {
+      id: 'espaco-aereo',
+      title: 'Espaço aéreo',
+      body: (
+        <>
+          <p>
+            O escudo no cabeçalho abre o mapa nacional das zonas com voo condicionado: as da{' '}
+            <strong>ANAC</strong> (aviação, natureza, militares e reservas por NOTAM) e as{' '}
+            <strong>capitanias</strong>, no mar e nos rios. Toque no mapa, ou procure uma zona, uma
+            capitania ou um concelho, para ver o que se aplica nesse ponto, o que tem de pedir, a
+            quem e até que altura. A vermelho estão as zonas proibidas; a amarelo, as que pedem
+            autorização ou têm condições.
+          </p>
+          <p>
+            As zonas vêem-se também no mapa da missão (desligam-se na <strong>Legenda</strong>), e o
+            preflight avisa das que a missão toca. Não impedem a exportação: a autorização pode já
+            existir.
+          </p>
+          <p>
+            As zonas são uma cópia do ficheiro da ANAC, feita de três em três horas, com a hora no
+            fundo do painel; sem rede fica a última lida. As áreas das capitanias são aproximadas, e
+            as regras são as dos editais lidos na data indicada. Que não apareça nenhuma zona não
+            quer dizer que se possa voar: confirme na ANAC e nos NOTAM antes do voo.
+          </p>
+        </>
+      ),
+    },
+    {
       id: 'operacao',
       title: 'Operação do dia e tablet',
       body: (
@@ -1361,6 +1388,10 @@ export function topicsPt({ onShowDisclaimer, t }) {
           body: (
             <ul>
               <li>Imagens de satélite e topónimos © Esri · OpenStreetMap contributors.</li>
+              <li>
+                Zonas de voo: ANAC. Capitanias: editais da Autoridade Marítima Nacional, linha de
+                costa © DGT, limites marítimos da DGRM e rios © OpenStreetMap contributors.
+              </li>
               <li>Limites administrativos: CAOP © Direção-Geral do Território (CC-BY 4.0).</li>
               <li>Elevação global: terrain tiles Terrarium (Mapzen/AWS Open Data).</li>
               <li>

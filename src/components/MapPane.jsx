@@ -71,6 +71,8 @@ export default function MapPane({
   handleGcpDrag,
   viewshedLayerOn,
   setViewshedLayerOn,
+  // as zonas de voo (useAirspace)
+  air,
   // a operação do dia (useDayOperation) e o botão que a abre
   // ({flights, totalS, onOpen, buttonRef}, ou null sem voos com bases)
   day = null,
@@ -436,6 +438,7 @@ export default function MapPane({
           viewsheds={missionMode === 'area' ? viewshedByBlock : null}
           viewshedLayerOn={viewshedLayerOn}
           onViewshedLayer={setViewshedLayerOn}
+          air={air}
           bufferOn={params.bufferPct > 0 || params.bufferM > 0}
           day={day?.map ?? null}
         />

@@ -8,8 +8,9 @@
  * o ouvinte seguinte correr, e então só o `defaultPrevented` diz que a tecla já teve dono.
  */
 
-/** O que tapa a aplicação inteira: uma janela, ou a checklist, que é uma página. */
-const PAGE = '[aria-modal="true"], .chk-root'
+/** O que tapa a aplicação inteira: uma janela, ou a checklist e o espaço aéreo, que são páginas. */
+const WINDOW = '[aria-modal="true"]'
+const PAGE = `${WINDOW}, .chk-root, .air-page`
 /** Uma gaveta de um cartão, por cima do mapa. */
 const DRAWER = '[role="dialog"][aria-modal="false"]:not([hidden])'
 /** O que se abre por cima sem tapar o resto: a lista do preflight e os menus. */
@@ -24,6 +25,10 @@ const has = (/** @type {string} */ selector) =>
 export const pageOpen = () => has(PAGE)
 /** Isso, ou uma gaveta. */
 export const layerOpen = () => pageOpen() || has(DRAWER)
+
+/** Se a tecla é da página aberta: sem janela, lista do preflight nem menu por cima dela. */
+export const pageOwnsKey = (/** @type {KeyboardEvent} */ e) =>
+  !e.defaultPrevented && !has(WINDOW) && !has(POPOVER)
 
 /**
  * Se a tecla é dos atalhos do mapa. Com a lista do preflight ou um menu aberto, só com o

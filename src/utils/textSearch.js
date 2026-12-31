@@ -12,6 +12,9 @@ const WORD = /[\p{L}\p{N}]/u
 /** Uma letra sem acentos e em minúscula (pode dar nenhuma ou várias). */
 const fold = (/** @type {string} */ c) => c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
+/** Um texto sem acentos e em minúsculas. */
+export const foldText = (/** @type {string} */ s) => [...s].map(fold).join('')
+
 /**
  * Os termos de uma pesquisa: as palavras, sem acentos e em minúsculas, sem
  * repetidos. Com menos de duas letras não se procura nada (uma letra

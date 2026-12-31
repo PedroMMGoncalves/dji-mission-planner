@@ -31,6 +31,7 @@ import {
   IconPencil,
   IconReport,
   IconReset,
+  IconShield,
 } from './Icons.jsx'
 import { focusMap } from '../hooks/useDraftEntry.js'
 import { useMedia } from './MapOverlay.jsx'
@@ -505,6 +506,7 @@ export default function AppHeader({
   setShow3d,
   missionMode,
   setShowReport,
+  view,
   setView,
   showPreflight,
   setShowPreflight,
@@ -565,7 +567,7 @@ export default function AppHeader({
   // exportar passa para uma linha sua, à largura toda
   const small = useMedia('(max-width: 719px)')
   const phone = useMedia('(max-width: 559px)')
-  // as três vistas: botões no cabeçalho, ou itens do menu «Mais»
+  // as vistas: botões no cabeçalho, ou itens do menu «Mais»
   const views = [
     {
       key: '3d',
@@ -594,6 +596,18 @@ export default function AppHeader({
       onSelect: () => setView('checklist'),
       disabled: false,
       title: t('app.checklistTitle'),
+    },
+    {
+      key: 'airspace',
+      label: t('air.title'),
+      icon: IconShield,
+      onSelect: () => {
+        closePreflight()
+        setView(view === 'airspace' ? 'planner' : 'airspace')
+      },
+      disabled: false,
+      title: t('air.open'),
+      pressed: view === 'airspace',
     },
   ]
   return (
@@ -644,7 +658,9 @@ export default function AppHeader({
                 onClick={v.onSelect}
                 disabled={v.disabled}
                 title={v.title}
-                className={compact ? VIEW_BUTTON_TOUCH : VIEW_BUTTON}
+                aria-pressed={v.pressed}
+                data-testid={`view-${v.key}`}
+                className={`${compact ? VIEW_BUTTON_TOUCH : VIEW_BUTTON} ${v.pressed ? 'bg-[#16324A]' : ''}`}
               >
                 <v.icon className="h-4 w-4" />
                 <span className={compact ? 'sr-only' : VIEW_LABEL}>{v.label}</span>

@@ -1,0 +1,246 @@
+/** Espaço aéreo: as zonas da ANAC e as capitanias, no mapa nacional, na missão e no preflight. */
+export default {
+  'air.title': { pt: 'Espaço aéreo', en: 'Airspace' },
+  'air.open': {
+    pt: 'Zonas com voo condicionado: mapa nacional da ANAC e das capitanias',
+    en: 'Areas with flight restrictions: national map from ANAC and the harbour offices',
+  },
+  'air.hint': {
+    pt: 'Toque no mapa para ver o que há num ponto',
+    en: 'Tap the map to see what applies at a point',
+  },
+  'air.close': { pt: 'Voltar à missão', en: 'Back to the mission' },
+  'air.search': {
+    pt: 'Procurar zona, capitania ou concelho',
+    en: 'Search for a zone, harbour office or municipality',
+  },
+  'air.noHits': { pt: 'Nada com esse nome.', en: 'Nothing with that name.' },
+  'air.place': { pt: 'Concelho', en: 'Municipality' },
+  'air.office': { pt: 'Capitania', en: 'Harbour office' },
+  'air.region': { pt: 'Região', en: 'Region' },
+  'air.region.mainland': { pt: 'Continente', en: 'Mainland' },
+  'air.region.azores': { pt: 'Açores', en: 'Azores' },
+  'air.region.madeira': { pt: 'Madeira', en: 'Madeira' },
+  'air.show': { pt: 'Mostrar', en: 'Show' },
+  'air.group.air': { pt: 'Aviação', en: 'Aviation' },
+  'air.group.nature': { pt: 'Natureza', en: 'Nature' },
+  'air.group.military': { pt: 'Militares', en: 'Military' },
+  'air.group.coast': { pt: 'Capitanias', en: 'Harbour offices' },
+  'air.group.notam': { pt: 'NOTAM', en: 'NOTAM' },
+  'air.legend': { pt: 'Legenda', en: 'Legend' },
+  'air.legend.prohibited': { pt: 'Proibida', en: 'Prohibited' },
+  'air.legend.limited': {
+    pt: 'Com autorização ou condições',
+    en: 'With authorisation or conditions',
+  },
+  'air.legend.small': { pt: 'Zona pequena a esta escala', en: 'Small zone at this scale' },
+  'air.legend.coast': { pt: 'Capitania: mar e rios', en: 'Harbour office: sea and rivers' },
+  'air.legend.mission': { pt: 'A missão aberta', en: 'The open mission' },
+
+  'air.mission': { pt: 'A missão aberta', en: 'The open mission' },
+  'air.mission.none': {
+    pt: 'Ainda sem área nem rota.',
+    en: 'No area or route yet.',
+  },
+  'air.mission.clear': {
+    pt: 'Nenhuma zona desta cópia toca a missão.',
+    en: 'No zone in this copy touches the mission.',
+  },
+  'air.mission.zones': { pt: 'Zonas que toca: {names}.', en: 'Zones it touches: {names}.' },
+  'air.mission.see': { pt: 'Ver a missão', en: 'See the mission' },
+
+  'air.copy': { pt: 'Cópia da ANAC: {when}', en: 'ANAC copy: {when}' },
+  'air.copy.offline': {
+    pt: 'Sem ligação: é a última cópia lida neste browser.',
+    en: 'Offline: this is the last copy read in this browser.',
+  },
+  'air.copy.old': {
+    pt: 'Tem mais de um dia: pode faltar uma reserva recente.',
+    en: 'It is more than a day old: a recent reservation may be missing.',
+  },
+  'air.copy.confirm': {
+    pt: 'Confirme na ANAC e nos NOTAM antes do voo.',
+    en: 'Check ANAC and the NOTAM before flying.',
+  },
+  'air.copy.loading': { pt: 'A ler as zonas da ANAC…', en: 'Reading the ANAC zones…' },
+  'air.copy.failed': {
+    pt: 'Não foi possível ler as zonas da ANAC. O mapa só mostra as capitanias.',
+    en: 'The ANAC zones could not be read. The map only shows the harbour offices.',
+  },
+  'air.copy.retry': { pt: 'Tentar de novo', en: 'Try again' },
+  'air.openAnac': { pt: 'Abrir ANAC', en: 'Open ANAC' },
+  'air.openNotam': { pt: 'NOTAM na NAV', en: 'NOTAM at NAV' },
+
+  'air.point': { pt: 'Neste ponto', en: 'At this point' },
+  'air.point.close': { pt: 'Fechar o ponto', en: 'Close the point' },
+  'air.worst.prohibited': { pt: 'Zona proibida a drones', en: 'Prohibited to drones' },
+  'air.worst.authorization': {
+    pt: 'Precisa de autorização para voar aqui',
+    en: 'You need an authorisation to fly here',
+  },
+  'air.worst.conditional': { pt: 'Voo com condições', en: 'Flight with conditions' },
+  'air.worst.coast': {
+    pt: 'Orla marítima: fale com a capitania',
+    en: 'Coast: contact the harbour office',
+  },
+  'air.worst.none': { pt: 'Nenhuma zona nesta cópia', en: 'No zone in this copy' },
+  'air.worst.unread': { pt: 'Zonas da ANAC por ler', en: 'ANAC zones not read' },
+  'air.national': {
+    pt: 'As regras nacionais aplicam-se em todo o lado, e as fotografias aéreas podem precisar de autorização da AAN.',
+    en: 'National rules apply everywhere, and aerial photographs may need an authorisation from the AAN.',
+  },
+  'air.know': { pt: 'Para saber', en: 'Good to know' },
+  'air.know.nature': {
+    pt: '{name}: zona de protecção das aves, que não se podem perturbar.',
+    en: '{name}: bird protection area; birds must not be disturbed.',
+  },
+  'air.know.aerodrome': {
+    pt: '{name}: aeródromo perto; o ponto está fora das áreas com restrições.',
+    en: '{name}: aerodrome nearby; the point is outside its restricted areas.',
+  },
+
+  // o que se tem de fazer, por tipo de zona
+  'air.do.prohibited': { pt: 'Voo proibido', en: 'Flight prohibited' },
+  'air.do.authorization': { pt: 'Pedir autorização: {by}', en: 'Request authorisation: {by}' },
+  'air.do.conditional': { pt: 'Voo com condições', en: 'Flight with conditions' },
+  'air.heights': { pt: 'Do solo a {to} m.', en: 'From the ground to {to} m.' },
+  'air.heightsFrom': { pt: 'Dos {from} aos {to} m.', en: 'From {from} to {to} m.' },
+  'air.heightsSea': {
+    pt: 'Até {to} m acima do nível do mar.',
+    en: 'Up to {to} m above sea level.',
+  },
+  'air.when.always': { pt: 'Sempre em vigor.', en: 'Always in force.' },
+  'air.when.span': { pt: 'De {from} a {to}.', en: 'From {from} to {to}.' },
+  'air.when.daylight': { pt: 'Durante o dia.', en: 'During daylight.' },
+  'air.when.hours': { pt: 'Das {hours} (UTC).', en: '{hours} (UTC).' },
+  'air.when.hoursJoin': { pt: '{from} às {to}', en: '{from} to {to}' },
+  'air.when.and': { pt: ' e das ', en: ' and ' },
+  'air.call': { pt: 'Ligar', en: 'Call' },
+  'air.callTo': { pt: 'Ligar para {who}: {phone}', en: 'Call {who}: {phone}' },
+  'air.writeTo': { pt: 'Escrever a {who}: {email}', en: 'Write to {who}: {email}' },
+  'air.website': { pt: 'Página', en: 'Website' },
+  'air.websiteOf': { pt: 'Página de {who}', en: '{who} website' },
+
+  // as mensagens da ANAC, por extenso (src/i18n/airspace.js)
+  'air.msg.openProhibited': {
+    pt: 'Na categoria aberta não se pode voar.',
+    en: 'No flights in the open category.',
+  },
+  'air.msg.aan': {
+    pt: 'Em todas as categorias, só com autorização da AAN.',
+    en: 'In all categories, only with an authorisation from the AAN.',
+  },
+  'air.msg.obstacle': {
+    pt: 'Na categoria aberta, sem autorização só até à altura dos obstáculos num raio de 75 m. Acima disso, pedir a {who}.',
+    en: 'In the open category, without authorisation only up to the height of the obstacles within 75 m. Above that, ask {who}.',
+  },
+  'air.msg.runway': { pt: 'quem dirige a pista', en: 'the airfield manager' },
+  'air.msg.aerodrome': { pt: 'quem dirige o aeródromo', en: 'the aerodrome manager' },
+  'air.msg.heliport': { pt: 'quem dirige o heliporto', en: 'the heliport manager' },
+  'air.msg.afis': {
+    pt: 'AFIS ou a quem dirige o aeródromo',
+    en: 'AFIS or the aerodrome manager',
+  },
+  'air.msg.upTo': {
+    pt: 'Na categoria aberta, até {m} m do solo ou à altura dos obstáculos num raio de 75 m. O drone tem de indicar a altura.',
+    en: 'In the open category, up to {m} m above ground or the height of the obstacles within 75 m. The drone must show its height.',
+  },
+  'air.msg.reserve': {
+    pt: 'Reserva de espaço aéreo por NOTAM. Informações: {who}.',
+    en: 'Airspace reservation by NOTAM. Information: {who}.',
+  },
+  'air.msg.web': {
+    pt: 'As condições estão na página da entidade.',
+    en: 'See the conditions on the authority’s website.',
+  },
+
+  'air.coast.office': { pt: 'Capitania do Porto de {name}', en: '{name} Harbour Office' },
+  'air.coast.authorization': {
+    pt: 'Pedir autorização ao Capitão do Porto',
+    en: 'Request authorisation from the Harbour Master',
+  },
+  'air.coast.authorizationHours': {
+    pt: 'Pedir autorização ao Capitão do Porto, {h} h antes ou mais',
+    en: 'Request authorisation from the Harbour Master, at least {h} h ahead',
+  },
+  'air.coast.notice': {
+    pt: 'Comunicar o voo à capitania, {h} h antes ou mais',
+    en: 'Notify the harbour office, at least {h} h ahead',
+  },
+  'air.coast.aan': {
+    pt: 'Levantamento permitido com autorização da AAN',
+    en: 'Surveys allowed with an authorisation from the AAN',
+  },
+  'air.coast.ask': { pt: 'Perguntar à capitania', en: 'Ask the harbour office' },
+  'air.coast.edital': { pt: 'Edital n.º {n}.', en: 'Notice no. {n}.' },
+  'air.coast.silent': {
+    pt: 'O edital n.º {n} não fala de drones.',
+    en: 'Notice no. {n} does not mention drones.',
+  },
+  'air.coast.noEdital': {
+    pt: 'Sem edital sobre drones na página da capitania.',
+    en: 'No notice about drones on the harbour office page.',
+  },
+  'air.coast.where': {
+    pt: 'Vale no mar, nas rias, nos rios indicados na lei e nos 50 m da margem. O limite no mapa é aproximado.',
+    en: 'Applies at sea, in lagoons, in the rivers set by law and within 50 m of the shore. The limit on the map is approximate.',
+  },
+  'air.coast.read': { pt: 'Editais lidos em {date}.', en: 'Notices read on {date}.' },
+  'air.coast.page': { pt: 'Editais', en: 'Notices' },
+  'air.coast.pageOf': { pt: 'Editais da {who}', en: '{who} notices' },
+  'air.note.beachClosed': {
+    pt: 'Praias interditas a drones na época balnear.',
+    en: 'Beaches closed to drones in the bathing season.',
+  },
+  'air.note.beachUnits': {
+    pt: 'Na época balnear, não sobre as zonas concessionadas das praias.',
+    en: 'In the bathing season, not over the serviced beach areas.',
+  },
+  'air.note.beachPhotos': {
+    pt: 'Imagens nas praias entre as 9 h e as 19 h, na época balnear: só com autorização.',
+    en: 'Images on beaches from 9:00 to 19:00 in the bathing season: only with authorisation.',
+  },
+  'air.note.port': {
+    pt: 'Sobre o porto, também a autorização da autoridade portuária.',
+    en: 'Over the port, the port authority must also agree.',
+  },
+  'air.note.portWeek': {
+    pt: 'No porto de Sines: autorização da capitania e da autoridade portuária, com uma semana de antecedência.',
+    en: 'In the port of Sines: authorisation from the harbour office and the port authority, one week ahead.',
+  },
+  'air.note.wind': {
+    pt: 'Proibido com aviso amarelo de vento, ou pior, do IPMA.',
+    en: 'Prohibited under an IPMA wind warning, yellow or above.',
+  },
+  'air.note.lighthouses': {
+    pt: 'Não sobre faróis, farolins e zonas militares.',
+    en: 'Not over lighthouses, beacons or military areas.',
+  },
+  'air.note.facilities': {
+    pt: 'Não sobre as instalações da Autoridade Marítima.',
+    en: 'Not over Maritime Authority facilities.',
+  },
+  'air.note.park': {
+    pt: 'No parque natural, só com parecer favorável do ICNF.',
+    en: 'In the nature park, only with a favourable opinion from ICNF.',
+  },
+  'air.note.commercial': {
+    pt: 'A autorização é para voos comerciais, e também a de quem administra o local.',
+    en: 'The authorisation is for commercial flights, along with that of whoever manages the site.',
+  },
+  'air.note.people': { pt: 'Não sobre pessoas.', en: 'Not over people.' },
+  'air.note.data': {
+    pt: 'Juntar as autorizações da ANAC e da AAN, e a da CNPD se houver imagens.',
+    en: 'Attach the ANAC and AAN authorisations, and the CNPD one if images are taken.',
+  },
+
+  'map.airspace': {
+    pt: 'Zonas de voo (ANAC e capitanias)',
+    en: 'Flight zones (ANAC and harbour offices)',
+  },
+  'legend.airspace': { pt: 'Zonas de voo', en: 'Flight zones' },
+  'legend.airspaceDesc': {
+    pt: 'vermelho: proibida · amarelo: autorização ou condições · azul: capitania',
+    en: 'red: prohibited · yellow: authorisation or conditions · blue: harbour office',
+  },
+}

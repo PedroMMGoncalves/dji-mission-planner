@@ -24,6 +24,7 @@ export const SEE_ALSO = {
   bacias: ['bases', 'configuracao'],
   relevo: ['bases', 'mapa'],
   mapa: ['relevo', 'painel', 'operacao'],
+  'espaco-aereo': ['preflight', 'mapa'],
   operacao: ['mapa', 'divisao', 'bases', 'editar'],
   kml: ['wpml'],
   wpml: ['kml', 'seguranca', 'projecto'],

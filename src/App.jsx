@@ -3,6 +3,7 @@ import { checklistStorageKey } from './data/checklistStore.js'
 import { PAYLOADS, isGeophysical } from './data/drones.js'
 import MissionModeSelector from './components/MissionModeSelector.jsx'
 import ChecklistPage from './components/ChecklistPage.jsx'
+import AirspaceOverlay from './components/airspace/AirspaceOverlay.jsx'
 import AppOverlays from './components/AppOverlays.jsx'
 import MapPane from './components/MapPane.jsx'
 import AppHeader from './components/AppHeader.jsx'
@@ -15,6 +16,7 @@ import { useHardware } from './hooks/useHardware.js'
 import { useAreaParams } from './hooks/useAreaParams.js'
 import { useTerrainStore } from './hooks/useTerrain.js'
 import { useBaseActions, useBasesState } from './hooks/useBases.js'
+import { useAirspace } from './hooks/useAirspace.js'
 import { useAreaTools } from './hooks/useAreaTools.js'
 import { useMapInteractions } from './hooks/useMapInteractions.js'
 import { useDayOperation } from './hooks/useDayOperation.js'
@@ -118,6 +120,11 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
   const t = useT()
   /* ----------------------------- Estado ----------------------------- */
   const { view, setView } = useAppView()
+  // as zonas da ANAC e as capitanias (src/hooks/useAirspace.js); `airAsked` muda quando se
+  // pede para ver a missão no mapa delas
+  const air = useAirspace()
+  const [airAsked, setAirAsked] = useState(0)
+  const airOpen = view === 'airspace'
   const [missionName, setAnyName] = useState(DEFAULT_MISSION_NAME)
   // cortado já aqui: o projecto corta-o ao gravar, e recarregado abria outra checklist
   const setMissionName = useCallback(
@@ -308,7 +315,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
 
   // bases: zonas no painel, arrasto, remoção, raio, «Propor bases» e
   // atribuição de blocos (src/hooks/useBases.js)
-  const overlayOpen =
+  const windowOpen =
     show3d ||
     showProfile ||
     showHelp ||
@@ -319,6 +326,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     Boolean(fileLog.question) ||
     Boolean(importCheck.question) ||
     Boolean(disclaimer)
+  const overlayOpen = windowOpen || airOpen
   const baseActions = useBaseActions({
     hw,
     basesState,
@@ -498,6 +506,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     dsmLoaded,
     faceClearance,
     done: day.done,
+    air,
   })
   const { leaveOut } = area
   useEffect(() => leaveOut(preflightState.leftOut), [leaveOut, preflightState.leftOut])
@@ -600,6 +609,10 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
     // aberto sem tirar o foco nem mostrar um painel recolhido: o passo é no mapa
     revealCard: (card) => setReveal({ mode: missionMode, card, quiet: true }),
     showMode,
+    showAirspace: () => {
+      setAirAsked((n) => n + 1)
+      setView('airspace')
+    },
   })
 
   // modelos de missão, no cartão da aeronave de cada modo
@@ -654,7 +667,7 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
       [draftVertices, setDraftVertices],
       [reference.layers, reference.setLayers],
     ],
-    locked: view === 'checklist',
+    locked: view !== 'planner',
     onReset: () => {
       day.setOpen(false)
       mapActions.ruler.clear()
@@ -726,10 +739,11 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
           onReset={() => setShowReset(true)}
           missionName={missionName}
           setMissionName={guarded.setMissionName}
-          overlayOpen={overlayOpen || Boolean(session.opening)}
+          overlayOpen={windowOpen || Boolean(session.opening)}
           setShow3d={setShow3d}
           missionMode={missionMode}
           setShowReport={setShowReport}
+          view={view}
           setView={setView}
           showPreflight={showPreflight}
           setShowPreflight={setShowPreflight}
@@ -751,147 +765,162 @@ function AppInner({ lang, setLang, phone, panelOpen, setPanelOpen, reveal, setRe
           onAcceptDense={geom.acceptDense}
           setExportError={setExportError}
         />
-        <div className="flex min-h-0 flex-1">
-          {/* a barra dos modos à esquerda e o painel do modo; o mapa fica com o resto */}
-          <div className="flex h-full shrink-0">
-            <MissionModeSelector
-              mode={geoActive ? 'geo' : missionMode}
-              // um modo escolhido mostra o seu painel (e fecha a operação do dia)
-              onChange={showMode}
-              panelOpen={panelShown}
-              onTogglePanel={togglePanel}
+        <div className="relative flex min-h-0 flex-1">
+          {airOpen && (
+            <AirspaceOverlay
+              air={air}
+              mission={preflightState.airspace}
+              showMission={airAsked}
+              onClose={() => {
+                setAirAsked(0)
+                setView('planner')
+              }}
             />
-            <ModePanels
-              reveal={reveal}
-              t={t}
-              missionName={missionName}
-              setMissionName={guarded.setMissionName}
-              safety={safety}
-              setSafety={guarded.setSafety}
+          )}
+          {/* por trás do espaço aéreo nada recebe o foco */}
+          <div className="contents" inert={airOpen}>
+            {/* a barra dos modos à esquerda e o painel do modo; o mapa fica com o resto */}
+            <div className="flex h-full shrink-0">
+              <MissionModeSelector
+                mode={geoActive ? 'geo' : missionMode}
+                // um modo escolhido mostra o seu painel (e fecha a operação do dia)
+                onChange={showMode}
+                panelOpen={panelShown}
+                onTogglePanel={togglePanel}
+              />
+              <ModePanels
+                reveal={reveal}
+                t={t}
+                missionName={missionName}
+                setMissionName={guarded.setMissionName}
+                safety={safety}
+                setSafety={guarded.setSafety}
+                hw={guarded.hw}
+                setShowSettings={setShowSettings}
+                setShowReset={setShowReset}
+                obstacleM={obstacleM}
+                setObstacleM={setObstacleM}
+                demMemory={demMemory}
+                viewshedLayerOn={viewshedLayerOn}
+                setViewshedLayerOn={setViewshedLayerOn}
+                mode={mode}
+                setMode={setMode}
+                missionMode={missionMode}
+                draftVertices={draftVertices}
+                setDraftVertices={setDraftVertices}
+                basesState={basesState}
+                setShowProfile={setShowProfile}
+                setShowPreflight={setShowPreflight}
+                areaParams={guarded.areaParams}
+                corridor={guarded.corridor}
+                orbit={guarded.orbit}
+                face={guarded.face}
+                inspect={inspect}
+                geom={guarded.geom}
+                terrainState={guarded.terrainState}
+                inspectTerrainOk={inspectTerrainOk}
+                inspectCrossesZone={inspectCrossesZone}
+                inspectIssues={inspectIssues}
+                exportInspection={exportInspection}
+                dsmLoaded={dsmLoaded}
+                faceClearance={faceClearance}
+                corridorOnTerrain={corridorOnTerrain}
+                area={area}
+                lidar={lidar}
+                circular={guarded.circular}
+                ops={ops}
+                viewshedState={viewshedState}
+                baseActions={baseActions}
+                mapActions={mapActions}
+                areaTools={areaTools}
+                reference={reference}
+                routeView={routeView}
+                safetyChecks={safetyChecks}
+                sheets={sheets}
+                // voos marcados feitos que o plano de agora não tem
+                flownOut={day.unmatched.length}
+                done={day.done}
+                panelShown={panelShown}
+                showMode={showMode}
+                openPlace={openPlace}
+                preflightState={preflightState}
+                modeExportLabel={modeExportLabel}
+                modeExportTitle={modeExportTitle}
+                gated={gated}
+                session={session}
+                templates={templates}
+              />
+            </div>
+
+            <MapPane
               hw={guarded.hw}
-              setShowSettings={setShowSettings}
-              setShowReset={setShowReset}
-              obstacleM={obstacleM}
-              setObstacleM={setObstacleM}
-              demMemory={demMemory}
-              viewshedLayerOn={viewshedLayerOn}
-              setViewshedLayerOn={setViewshedLayerOn}
-              mode={mode}
-              setMode={setMode}
-              missionMode={missionMode}
-              draftVertices={draftVertices}
-              setDraftVertices={setDraftVertices}
               basesState={basesState}
-              setShowProfile={setShowProfile}
-              setShowPreflight={setShowPreflight}
               areaParams={guarded.areaParams}
               corridor={guarded.corridor}
               orbit={guarded.orbit}
               face={guarded.face}
               inspect={inspect}
               geom={guarded.geom}
-              terrainState={guarded.terrainState}
-              inspectTerrainOk={inspectTerrainOk}
-              inspectCrossesZone={inspectCrossesZone}
-              inspectIssues={inspectIssues}
-              exportInspection={exportInspection}
-              dsmLoaded={dsmLoaded}
-              faceClearance={faceClearance}
-              corridorOnTerrain={corridorOnTerrain}
               area={area}
-              lidar={lidar}
+              pointDensity={lidar.pointDensity}
+              reference={reference}
               circular={guarded.circular}
               ops={ops}
               viewshedState={viewshedState}
               baseActions={baseActions}
               mapActions={mapActions}
-              areaTools={areaTools}
-              reference={reference}
               routeView={routeView}
-              safetyChecks={safetyChecks}
-              sheets={sheets}
-              // voos marcados feitos que o plano de agora não tem
-              flownOut={day.unmatched.length}
-              done={day.done}
-              panelShown={panelShown}
-              showMode={showMode}
-              openPlace={openPlace}
               preflightState={preflightState}
-              modeExportLabel={modeExportLabel}
-              modeExportTitle={modeExportTitle}
-              gated={gated}
-              session={session}
-              templates={templates}
-            />
-          </div>
-
-          <MapPane
-            hw={guarded.hw}
-            basesState={basesState}
-            areaParams={guarded.areaParams}
-            corridor={guarded.corridor}
-            orbit={guarded.orbit}
-            face={guarded.face}
-            inspect={inspect}
-            geom={guarded.geom}
-            area={area}
-            pointDensity={lidar.pointDensity}
-            reference={reference}
-            circular={guarded.circular}
-            ops={ops}
-            viewshedState={viewshedState}
-            baseActions={baseActions}
-            mapActions={mapActions}
-            routeView={routeView}
-            preflightState={preflightState}
-            mode={mode}
-            // o guia: o relevo, o ponto de calibração, a lista do preflight, a
-            // folga da face, a rota do corredor e a secção onde se desenha
-            terrainState={guarded.terrainState}
-            corridorOnTerrain={corridorOnTerrain}
-            faceClearance={faceClearance}
-            onRevealCard={(card) => setReveal({ mode: missionMode, card, quiet: true })}
-            setMode={setMode}
-            onShowPreflight={() => setShowPreflight(true)}
-            draftVertices={draftVertices}
-            missionMode={missionMode}
-            handleGcpDrag={handleGcpDrag}
-            viewshedLayerOn={viewshedLayerOn}
-            setViewshedLayerOn={setViewshedLayerOn}
-            lineFit={lineFit}
-            day={day}
-            sunAt={sunAt}
-            projectEpoch={session.epoch}
-            overlayOpen={overlayOpen}
-            fixedNote={flown.note}
-            onCloseFixedNote={flown.dismissNote}
-            dayOpener={
-              day.available
-                ? {
-                    flights: day.flights.length,
-                    totalS: statsOps?.totalS ?? null,
-                    buttonRef: dayToggleFocus.ref,
-                    onOpen: () => {
-                      dayToggleFocus.mark()
-                      day.setOpen(true)
-                    },
-                  }
-                : null
-            }
-          />
-          {day.open && (
-            <DayPane
-              t={t}
-              hw={guarded.hw}
-              setShowSettings={setShowSettings}
-              area={area}
-              ops={ops}
-              sheets={sheets}
+              mode={mode}
+              // o guia: o relevo, o ponto de calibração, a lista do preflight, a
+              // folga da face, a rota do corredor e a secção onde se desenha
+              terrainState={guarded.terrainState}
+              corridorOnTerrain={corridorOnTerrain}
+              faceClearance={faceClearance}
+              onRevealCard={(card) => setReveal({ mode: missionMode, card, quiet: true })}
+              setMode={setMode}
+              onShowPreflight={() => setShowPreflight(true)}
+              draftVertices={draftVertices}
+              missionMode={missionMode}
+              handleGcpDrag={handleGcpDrag}
+              viewshedLayerOn={viewshedLayerOn}
+              setViewshedLayerOn={setViewshedLayerOn}
+              air={air}
+              lineFit={lineFit}
               day={day}
-              dayToggleFocus={dayToggleFocus}
-              openPlace={openPlace}
+              sunAt={sunAt}
+              projectEpoch={session.epoch}
+              overlayOpen={overlayOpen}
+              fixedNote={flown.note}
+              onCloseFixedNote={flown.dismissNote}
+              dayOpener={
+                day.available
+                  ? {
+                      flights: day.flights.length,
+                      totalS: statsOps?.totalS ?? null,
+                      buttonRef: dayToggleFocus.ref,
+                      onOpen: () => {
+                        dayToggleFocus.mark()
+                        day.setOpen(true)
+                      },
+                    }
+                  : null
+              }
             />
-          )}
+            {day.open && (
+              <DayPane
+                t={t}
+                hw={guarded.hw}
+                setShowSettings={setShowSettings}
+                area={area}
+                ops={ops}
+                sheets={sheets}
+                day={day}
+                dayToggleFocus={dayToggleFocus}
+                openPlace={openPlace}
+              />
+            )}
+          </div>
         </div>
 
         <AppOverlays

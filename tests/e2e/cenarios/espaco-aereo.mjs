@@ -1,0 +1,186 @@
+import { check, scenario } from '../apoio/contas.mjs'
+import { fx } from '../apoio/dados.mjs'
+import { copiaAnac, openMission } from '../apoio/pagina.mjs'
+import { toLL } from '../fixtures.mjs'
+
+// Espaço aéreo (#323): o mapa nacional, o que há num ponto, a missão aberta e o preflight.
+const duas = (pt, en) => ({ pt, en })
+const [x0, y0] = toLL(-3000, -3000)
+const [x1, y1] = toLL(4000, 4000)
+const zona = (o) => ({
+  id: 'Z',
+  lowerM: 0,
+  upperM: 120,
+  ref: 'AGL',
+  message: duas(
+    'Categoria aberta: todos os voos proibidos',
+    'Open category: all flights prohibited',
+  ),
+  by: [
+    {
+      name: duas('ICNF - Instituto', 'ICNF - Institute'),
+      email: 'zona@exemplo.pt',
+      phone: '+351210000000',
+    },
+  ],
+  periods: [],
+  areas: [
+    [
+      [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1],
+        [x0, y0],
+      ],
+    ],
+  ],
+  ...o,
+})
+const ZONAS = [
+  zona({
+    id: 'P',
+    name: duas('Reserva de Teste', 'Test Reserve'),
+    type: 'prohibited',
+    group: 'nature',
+  }),
+  zona({ id: 'I', name: duas('Aves de Teste', 'Test Birds'), type: 'info', group: 'nature' }),
+  zona({
+    id: 'V',
+    name: duas('Já passou', 'Gone'),
+    type: 'prohibited',
+    group: 'notam',
+    periods: [{ from: '2020-01-01T00:00:00Z', to: '2020-01-02T00:00:00Z' }],
+  }),
+]
+const pagina = (p) => p.getByTestId('airspace-page')
+const texto = (p) => pagina(p).innerText()
+
+await scenario('espaco-aereo', async () => {
+  const { page, errors } = await openMission({
+    area: fx.rect,
+    anac: copiaAnac(ZONAS),
+    capitanias: true,
+  })
+  await page.getByTestId('preflight-pill').click()
+  const lista = page.locator('#preflight-dialog')
+  await lista.getByText('Reserva de Teste').first().waitFor()
+  await page.getByTestId('preflight-notes').click()
+  const dito = await lista.innerText()
+  check('o preflight avisa da zona proibida', /Reserva de Teste: voo proibido/.test(dito))
+  check('e da capitania', /Capitania do Porto de Lisboa: levantamento permitido/.test(dito))
+  check('não fala da que já passou', !dito.includes('Já passou'))
+  check('a zona sem restrição é só uma nota', /toca Aves de Teste/.test(dito), dito.slice(0, 400))
+
+  await lista.getByRole('button', { name: 'Ver no mapa do espaço aéreo' }).first().click()
+  await pagina(page).waitFor()
+  await page.waitForFunction(() => location.hash === '#espaco-aereo')
+  check('a lista do preflight fecha-se', !(await lista.isVisible()))
+  const missao = await texto(page)
+  check(
+    'abre na missão, com o pior em cima',
+    /A missão aberta\s+.*Zona proibida a drones/s.test(missao),
+  )
+  check(
+    'com o contacto',
+    await pagina(page).locator('a[href="mailto:zona@exemplo.pt"]').isVisible(),
+  )
+
+  await page.keyboard.press('Escape')
+  const cartao = await page.getByTestId('airspace-mission').innerText()
+  check('o cartão da missão diz as zonas', /Reserva de Teste/.test(cartao), cartao)
+
+  // a pesquisa: um concelho do interior, sem zona nem capitania
+  await pagina(page).getByRole('searchbox').fill('evora')
+  await page.getByTestId('airspace-hits').getByText('Évora').first().click()
+  check(
+    'um ponto sem zonas diz isso, e não que se pode voar',
+    (await page.getByTestId('airspace-worst').innerText()) === 'Nenhuma zona nesta cópia',
+  )
+  check('diz o concelho', /^Évora/.test(await page.getByTestId('airspace-where').innerText()))
+  await page.getByTestId('airspace-close').click()
+  await pagina(page).getByRole('searchbox').fill('nazare')
+  await page.getByTestId('airspace-hits').getByText('Capitania').first().click()
+  const naz = await texto(page)
+  check('no mar, a capitania com o prazo do edital', /Nazaré/.test(naz) && /48 h/.test(naz), naz)
+
+  // um toque no mapa
+  await page.getByTestId('airspace-map').click({ position: { x: 300, y: 300 } })
+  check('um toque no mapa mostra o ponto', /Neste ponto/.test(await texto(page)))
+  // os filtros
+  await page.keyboard.press('Escape')
+  const militares = pagina(page).getByRole('button', { name: 'Militares' })
+  await militares.click()
+  check('um grupo desliga-se', (await militares.getAttribute('aria-pressed')) === 'false')
+
+  await page.keyboard.press('Escape')
+  await pagina(page).waitFor({ state: 'detached' })
+  check('o Esc volta à missão', !(await page.evaluate(() => location.hash)))
+  check('sem erros na página', errors.length === 0, errors.join(' | '))
+  await page.close()
+})
+
+await scenario('espaco-aereo-sem-rede', async () => {
+  const { page, errors } = await openMission({
+    area: fx.rect,
+    dem: false,
+    anac: null,
+    capitanias: true,
+  })
+  await page.getByTestId('view-airspace').click()
+  await pagina(page).getByRole('alert').waitFor()
+  check('diz que as zonas não se leram', /Não foi possível ler/.test(await texto(page)))
+  const cartao = await page.getByTestId('airspace-mission').innerText()
+  check('e não que a missão está livre', /por ler/.test(cartao), cartao)
+  // a rede volta, e depois falha outra vez: fica a última, com a sua hora
+  let rede = true
+  await page.route(/\/dados\/anac\.json$/, (r) =>
+    rede
+      ? r.fulfill({
+          json: copiaAnac(ZONAS, '2026-01-02T10:00:00Z'),
+          headers: { 'access-control-allow-origin': '*' },
+        })
+      : r.abort(),
+  )
+  await pagina(page).getByRole('button', { name: 'Tentar de novo' }).click()
+  await page.getByTestId('airspace-copy').waitFor()
+  check('uma cópia antiga avisa', /mais de um dia/.test(await texto(page)))
+  rede = false
+  await page.reload()
+  await page.getByTestId('airspace-copy').waitFor()
+  const offline = await texto(page)
+  check(
+    'sem rede, a última cópia',
+    /Sem ligação/.test(offline) && /Reserva de Teste/.test(offline),
+    offline,
+  )
+  check('sem erros na página', errors.length === 0, errors.join(' | '))
+  await page.close()
+})
+
+await scenario('espaco-aereo-telemovel', async () => {
+  const { page } = await openMission({
+    area: fx.rect,
+    dem: false,
+    anac: copiaAnac(ZONAS),
+    capitanias: true,
+    viewport: { width: 390, height: 844 },
+  })
+  const pintados = () =>
+    page.evaluate(() => {
+      const c = document.querySelector('.leaflet-airspace-pane canvas')
+      if (!(c instanceof HTMLCanvasElement)) return 0
+      const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height)
+      let n = 0
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 0) n += 1
+      return n
+    })
+  await page.waitForTimeout(800)
+  check('as zonas vêem-se no mapa da missão', (await pintados()) > 0)
+  await page.getByTestId('header-more').click()
+  await page.getByRole('menuitem', { name: 'Espaço aéreo' }).click()
+  await pagina(page).waitFor()
+  const mapa = await page.getByTestId('airspace-map').boundingBox()
+  check('o mapa fica por cima do painel, à largura toda', mapa.width >= 388 && mapa.height > 200)
+  await page.close()
+})

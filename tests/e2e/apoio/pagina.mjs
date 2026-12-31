@@ -34,6 +34,9 @@ export function solidTerrariumPng([r, g, b]) {
 }
 export const FLAT_TILE = solidTerrariumPng([128, 0, 0])
 
+/** Uma cópia das zonas da ANAC sem zonas: as que um cenário queira vão em `anac`. */
+export const copiaAnac = (zones = [], at = new Date().toISOString()) => ({ v: 1, at, zones })
+
 export async function openMission({
   viewport = { width: 1500, height: 950 },
   area = null,
@@ -45,6 +48,11 @@ export async function openMission({
   initScript = null,
   // pedidos locais a abortar (um bloco sob demanda que «não chega»)
   abort = null,
+  // a cópia das zonas da ANAC que a página lê; null: não chega
+  anac = copiaAnac(),
+  // as áreas das capitanias: a área de teste fica no Tejo, e o aviso dela aparecia em
+  // todos os cenários
+  capitanias = false,
   // num contexto próprio, onde se podem abrir outros separadores (fecha-se com a página)
   separadores = false,
 }) {
@@ -76,9 +84,18 @@ export async function openMission({
   await page.route('**/*', (route) => {
     const url = route.request().url()
     if (abort && abort.test(url)) return route.abort()
+    if (!capitanias && url.endsWith('/capitanias.json'))
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
     if (url.startsWith(`http://127.0.0.1:${PORT}/`)) return route.continue()
     if (globalTerrain && /elevation-tiles-prod\/terrarium\//.test(url))
       return route.fulfill({ status: 200, contentType: 'image/png', body: FLAT_TILE })
+    if (anac && /raw\.githubusercontent\.com\/.*\/dados\/anac\.json$/.test(url))
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify(anac),
+      })
     return route.abort()
   })
   await page.goto(URL, { waitUntil: 'domcontentloaded' })

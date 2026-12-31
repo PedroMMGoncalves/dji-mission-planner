@@ -33,6 +33,8 @@ export function usePreflightActions({
   openPlace,
   revealCard,
   showMode,
+  // «Espaço aéreo», na missão aberta
+  showAirspace,
 }) {
   const { terrain, terrainCovers, setTerrainFollow, handleLoadTerrain } = terrainState
   const context = {
@@ -63,6 +65,8 @@ export function usePreflightActions({
           ...(a.link ? { link: true } : {}),
         }
       }
+      case 'open-airspace':
+        return { label: t('preflight.act.airspace'), onClick: showAirspace, leaves: 'panel' }
       case 'use-spacing':
         return {
           label: t('preflight.act.useSpacing', { s: spacing.wanted }),

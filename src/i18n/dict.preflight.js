@@ -1565,4 +1565,23 @@ export default {
   'preflight.cell.radio': { pt: '{pct} %', en: '{pct} %' },
   'preflight.col.radioAt': { pt: 'Relevo a', en: 'Terrain at' },
   'preflight.cell.radioAt': { pt: '~{m} m', en: '~{m} m' },
+  /* ---- Espaço aéreo (#323) ---- */
+  'preflight.airspace-prohibited': { pt: '{name}: {what}', en: '{name}: {what}' },
+  'preflight.airspace-authorization': { pt: '{name}: {what}', en: '{name}: {what}' },
+  'preflight.airspace-conditional': { pt: '{name}: {what}', en: '{name}: {what}' },
+  'preflight.airspace-notam': { pt: 'NOTAM {name}: {what}', en: 'NOTAM {name}: {what}' },
+  'preflight.airspace-coast': { pt: '{name}: {what}', en: '{name}: {what}' },
+  'preflight.airspace-know': {
+    pt: 'A missão toca {names}: sem restrição ao voo, mas não se podem perturbar as aves nem os aviões.',
+    en: 'The mission touches {names}: no flight restriction, but birds and aircraft must not be disturbed.',
+  },
+  'preflight.airspace-old': {
+    pt: 'A cópia das zonas da ANAC é de {when}: pode faltar uma reserva recente. Confirme na ANAC antes do voo.',
+    en: 'The copy of the ANAC zones is from {when}: a recent reservation may be missing. Check with ANAC before flying.',
+  },
+  'preflight.airspace-unread': {
+    pt: 'As zonas de voo da ANAC não se leram: consulte-as na página da ANAC antes do voo.',
+    en: 'The ANAC flight zones were not read: check them on the ANAC website before flying.',
+  },
+  'preflight.act.airspace': { pt: 'Ver no mapa do espaço aéreo', en: 'See on the airspace map' },
 }
