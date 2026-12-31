@@ -132,6 +132,7 @@ const FIELD = 'resolve-se no comando ou no campo, não na aplicação'
 export const PREFLIGHT_ACTIONS = {
   'no-plan': open('draw'),
   'airspace-prohibited': { do: 'open-airspace' },
+  'airspace-restricted': { do: 'open-airspace' },
   'airspace-authorization': { do: 'open-airspace' },
   'airspace-conditional': { do: 'open-airspace' },
   'airspace-notam': { do: 'open-airspace' },

@@ -980,6 +980,7 @@ export function topicsEn({ onShowDisclaimer, t }) {
             reservations) and the <strong>harbour offices</strong>, at sea and on rivers. Tap the
             map, or search for a zone, a harbour office or a municipality, to see what applies at
             that point, what to request, from whom and up to what height. Red zones are prohibited;
+            orange ones are prohibited unless authorised, like many of the ICNF protected areas;
             yellow ones need an authorisation or have conditions. The name of each zone in the list
             highlights it on the map.
           </p>

@@ -22,6 +22,11 @@ import { buttonClass } from '../ui/Button.jsx'
 
 const TONE = {
   prohibited: { bar: 'border-red-400', text: 'text-red-300', head: 'bg-[#2A1216] text-red-200' },
+  restricted: {
+    bar: 'border-orange-400',
+    text: 'text-orange-300',
+    head: 'bg-[#2E190C] text-orange-200',
+  },
   authorization: {
     bar: 'border-amber-400',
     text: 'text-amber-300',

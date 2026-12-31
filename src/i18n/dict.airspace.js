@@ -29,6 +29,14 @@ export default {
   'air.group.notam': { pt: 'NOTAM', en: 'NOTAM' },
   'air.legend': { pt: 'Legenda', en: 'Legend' },
   'air.legend.prohibited': { pt: 'Proibida', en: 'Prohibited' },
+  'air.legend.restricted': {
+    pt: 'Proibida, salvo autorização',
+    en: 'Prohibited unless authorised',
+  },
+  'air.legend.shore': {
+    pt: 'Margem que conta para a capitania',
+    en: 'Shore counted for the harbour office',
+  },
   'air.legend.limited': {
     pt: 'Com autorização ou condições',
     en: 'With authorisation or conditions',
@@ -111,7 +119,11 @@ export default {
 
   'air.point': { pt: 'Neste ponto', en: 'At this point' },
   'air.point.close': { pt: 'Fechar o ponto', en: 'Close the point' },
-  'air.worst.prohibited': { pt: 'Zona proibida a drones', en: 'Prohibited to drones' },
+  'air.worst.prohibited': { pt: 'Zona proibida', en: 'Prohibited zone' },
+  'air.worst.restricted': {
+    pt: 'Proibido voar sem autorização',
+    en: 'No flights without an authorisation',
+  },
   'air.worst.authorization': {
     pt: 'Precisa de autorização para voar aqui',
     en: 'You need an authorisation to fly here',
@@ -139,6 +151,14 @@ export default {
 
   // o que se tem de fazer, por tipo de zona
   'air.do.prohibited': { pt: 'Voo proibido', en: 'Flight prohibited' },
+  'air.do.openProhibited': {
+    pt: 'Voo proibido na categoria aberta',
+    en: 'Flight prohibited in the open category',
+  },
+  'air.do.restricted': {
+    pt: 'Voo proibido, salvo autorização: {by}',
+    en: 'Flight prohibited unless authorised: {by}',
+  },
   'air.do.authorization': { pt: 'Pedir autorização: {by}', en: 'Request authorisation: {by}' },
   'air.do.conditional': { pt: 'Voo com condições', en: 'Flight with conditions' },
   'air.heights': { pt: 'Do solo a {to} m.', en: 'From the ground to {to} m.' },
@@ -161,8 +181,8 @@ export default {
 
   // as mensagens da ANAC, por extenso (src/i18n/airspace.js)
   'air.msg.openProhibited': {
-    pt: 'Na categoria aberta não se pode voar.',
-    en: 'No flights in the open category.',
+    pt: 'Na categoria específica, fale com a ANAC.',
+    en: 'In the specific category, contact ANAC.',
   },
   'air.msg.aan': {
     pt: 'Em todas as categorias, só com autorização da AAN.',
@@ -186,6 +206,43 @@ export default {
   'air.msg.reserve': {
     pt: 'Reserva de espaço aéreo por NOTAM. Informações: {who}.',
     en: 'Airspace reservation by NOTAM. Information: {who}.',
+  },
+  // o que o diploma da área protegida deixa autorizar (src/data/planosNatureza.js)
+  'air.plan.science': {
+    pt: 'O ICNF pode autorizar voos para trabalhos científicos.',
+    en: 'The ICNF may authorise flights for scientific work.',
+  },
+  'air.plan.island': {
+    pt: 'Em terra, o ICNF pode autorizar voos para trabalhos científicos; no mar, o diploma não o prevê.',
+    en: 'On land, the ICNF may authorise flights for scientific work; at sea, the regulation does not provide for it.',
+  },
+  'air.plan.manage': {
+    pt: 'Podem ser autorizados voos com fins científicos ou de gestão da reserva: fale com o ICNF.',
+    en: 'Flights for science or for managing the reserve may be authorised: contact the ICNF.',
+  },
+  'air.plan.works': {
+    pt: 'O ICNF pode autorizar voos para trabalhos específicos.',
+    en: 'The ICNF may authorise flights for specific work.',
+  },
+  'air.plan.study': {
+    pt: 'O ICNF pode autorizar voos de investigação científica, monitorização ou educação ambiental.',
+    en: 'The ICNF may authorise flights for research, monitoring or environmental education.',
+  },
+  'air.plan.mapping': {
+    pt: 'O ICNF pode autorizar voos com fins científicos, de cartografia ou de monitorização.',
+    en: 'The ICNF may authorise flights for science, mapping or monitoring.',
+  },
+  'air.plan.monitoring': {
+    pt: 'O ICNF pode autorizar voos com fins científicos, de monitorização, de protecção florestal ou de controlo de infra-estruturas públicas.',
+    en: 'The ICNF may authorise flights for science, monitoring, forest protection or checking public infrastructure.',
+  },
+  'air.plan.drones': {
+    pt: 'O uso de drones depende de autorização prévia do IFCN.',
+    en: 'Drones need prior authorisation from the IFCN.',
+  },
+  'air.plan.none': {
+    pt: 'O diploma não prevê autorização para este voo: confirme com o ICNF.',
+    en: 'The regulation has no authorisation for this flight: check with the ICNF.',
   },
   'air.msg.web': {
     pt: 'As condições estão na página da entidade.',
@@ -220,8 +277,8 @@ export default {
     en: 'No notice about drones on the harbour office page.',
   },
   'air.coast.where': {
-    pt: 'Vale no mar, nas rias, nos rios indicados na lei e nos 50 m da margem. O limite no mapa é aproximado.',
-    en: 'Applies at sea, in lagoons, in the rivers set by law and within 50 m of the shore. The limit on the map is approximate.',
+    pt: 'Vale no mar, nas rias, nos rios indicados na lei e nos 50 m da margem. O limite no mapa é aproximado, e por isso contam-se 150 m em terra (300 m do eixo dos rios).',
+    en: 'Applies at sea, in lagoons, in the rivers set by law and within 50 m of the shore. The limit on the map is approximate, so 150 m inland are counted (300 m from the centreline of rivers).',
   },
   'air.coast.read': { pt: 'Editais lidos em {date}.', en: 'Notices read on {date}.' },
   'air.coast.page': { pt: 'Editais', en: 'Notices' },
@@ -278,7 +335,7 @@ export default {
   },
   'legend.airspace': { pt: 'Zonas de voo', en: 'Flight zones' },
   'legend.airspaceDesc': {
-    pt: 'vermelho: proibida · amarelo: autorização ou condições · azul: capitania',
-    en: 'red: prohibited · yellow: authorisation or conditions · blue: harbour office',
+    pt: 'vermelho: proibida · laranja: proibida, salvo autorização · amarelo: autorização ou condições · azul: capitania',
+    en: 'red: prohibited · orange: prohibited unless authorised · yellow: authorisation or conditions · blue: harbour office',
   },
 }

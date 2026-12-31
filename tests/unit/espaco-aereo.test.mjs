@@ -8,6 +8,7 @@ import {
   capitaniaAction,
   capitaniaDetail,
   capitaniaSaid,
+  zoneAction,
   zoneFit,
   zoneHeights,
   zoneMessage,
@@ -15,7 +16,13 @@ import {
   zoneSaid,
   zoneWhen,
 } from '../../src/i18n/airspace.js'
-import { compactCopy, fileTime, newest, readCopy } from '../../src/mission/airspace/anac.js'
+import {
+  compactCopy,
+  fileTime,
+  newest,
+  readCopy,
+  reviewed,
+} from '../../src/mission/airspace/anac.js'
 import {
   capitaniasAt,
   copyIsOld,
@@ -293,13 +300,46 @@ describe('os textos', () => {
   test('as abreviaturas da ANAC por extenso; as que não se conhecem ficam', () => {
     const diz = (pt) => zoneMessage(t, zona({ message: lang2(pt) }), 'pt')
     expect(diz('Categoria aberta: todos os voos proibidos')).toBe(
-      'Na categoria aberta não se pode voar.',
+      'Na categoria específica, fale com a ANAC.',
     )
     expect(
       diz('RESERVA (NO FLY ZONE) Os voos UAS sao proibidos. Contatar a ANAC para mais.'),
     ).toMatch(/NOTAM\. Informações: ANAC\./)
     expect(diz('Outra coisa')).toBe('Outra coisa.')
     expect(diz('')).toBe('')
+  })
+  test('o que é proibido salvo autorização, pelo diploma que a ANAC cita', () => {
+    const area = (msg, o = {}) => reviewed(zona({ reason: ['NATURE'], message: lang2(msg), ...o }))
+    const montesinho = area(
+      'Interdito fora dos perímetros urbanos nos termos da RCM nº 179/2008, de 24 de novembro.',
+    )
+    expect(montesinho).toMatchObject({ type: 'restricted', plan: 'science' })
+    expect(zoneMessage(t, montesinho, 'pt')).toMatch(
+      /179\/2008.*O ICNF pode autorizar voos para trabalhos científicos\.$/,
+    )
+    expect(zoneAction(t, montesinho, 'pt')).toMatch(/^Voo proibido, salvo autorização: /)
+    const tipo = (...a) => [area(...a).type, area(...a).plan]
+    expect(tipo('Interdito nos termos da RCM nº 176/2008, de 24 de novembro.')).toEqual([
+      'prohibited',
+      'none',
+    ])
+    expect(tipo('Interdito nos termos da RCM nº 11-B/2011, de 04/02, exceto')[0]).toBe('restricted')
+    expect(tipo('nos termos da Port.nº 670-A/99, de 30 de junho.')[1]).toBe('monitoring')
+    const ilhas = { name: lang2('Reserva Natural das Ilhas Desertas') }
+    expect(tipo('Consultar a página web do IFCN, IP-RAM.', ilhas)).toEqual(['restricted', 'drones'])
+    expect(zoneMessage(t, area('Consultar a página web.', ilhas), 'pt')).toMatch(/do IFCN\.$/)
+    // um diploma por ler fica como a ANAC o dá
+    expect(tipo('Interdito nos termos da RCM nº 1/2030.')).toEqual(['prohibited', undefined])
+  })
+  test('as militares que carecem de autorização não são proibidas', () => {
+    const aan = lang2('Todas as categorias: todos os voos UAS carecem de autorização da AAN')
+    expect(reviewed(zona({ message: aan })).type).toBe('authorization')
+    expect(reviewed(zona()).type).toBe('prohibited')
+    const copy = copia(feature({ message: aan }))
+    expect(copy.zones[0].type).toBe('prohibited')
+    expect(readCopy(copy)?.zones[0].type).toBe('authorization')
+    const aberta = zona({ message: lang2('Categoria aberta: todos os voos proibidos') })
+    expect(zoneAction(t, aberta, 'pt')).toBe('Voo proibido na categoria aberta')
   })
   test('o limite de altura contra a do voo', () => {
     const l = zona({
@@ -329,6 +369,32 @@ describe('os textos', () => {
     expect(
       quando([{ startDateTime: '2027-01-10T00:00:00Z', endDateTime: '2027-01-11T00:00:00Z' }]),
     ).toMatch(/^De .*2027.* a .*2027/)
+  })
+})
+
+describe('a margem que conta para a capitania', () => {
+  test('a faixa desenhada é a do aviso', () => {
+    const coast = JSON.parse(readFileSync('public/capitanias.json', 'utf8'))
+    const seas = Object.values(coast)
+    let on = 0
+    let off = 0
+    let seen = 0
+    for (const [id, own] of Object.entries(coast)) {
+      const shore = own.orla.flat(2)
+      for (let i = 0; i < 60; i++) {
+        const [x, y] = shore[(i * 7919) % shore.length]
+        const p = [x + Math.sin(i * 1.3) * 0.004, y + Math.cos(i * 2.1) * 0.003]
+        if (seas.some((s) => inAreas(p, s.areas))) continue
+        seen++
+        const drawn = inAreas(p, own.orla)
+        const warned = capitaniasAt(pointFootprint(p), { [id]: own }).length > 0
+        if (drawn && !warned) on++
+        if (warned && !drawn) off++
+      }
+    }
+    // a faixa desenha-se com 20 m de tolerância
+    expect(seen).toBeGreaterThan(500)
+    expect((on + off) / seen).toBeLessThan(0.03)
   })
 })
 

@@ -20,6 +20,9 @@
 .air-map .air-label-red span {
   color: #fecaca;
 }
+.air-map .air-label-orange span {
+  color: #fed7aa;
+}
 .air-map .air-label-amber span {
   color: #fde68a;
 }

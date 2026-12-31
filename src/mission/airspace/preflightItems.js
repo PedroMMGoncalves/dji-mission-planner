@@ -8,6 +8,7 @@ import { capitaniasAt, copyIsOld, zonesAt } from './check.js'
 /** O código de cada aviso, no preflight (src/mission/preflightActions.js). */
 export const AIRSPACE_CODES = {
   prohibited: 'airspace-prohibited',
+  restricted: 'airspace-restricted',
   authorization: 'airspace-authorization',
   conditional: 'airspace-conditional',
   notam: 'airspace-notam',

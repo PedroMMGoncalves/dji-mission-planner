@@ -68,21 +68,26 @@ const WHO = [
 /** A mensagem da ANAC, por extenso quando se conhece. @param {T} t @param {Zone} z @param {Lang} lang */
 export function zoneMessage(t, z, lang) {
   const pt = z.message.pt
+  if (z.plan === 'drones') return t('air.plan.drones')
+  if (z.plan) return `${asSentence(z.message[lang])} ${t(`air.plan.${z.plan}`)}`
   const upTo = heightLimitM(z)
   if (upTo != null) return t('air.msg.upTo', { m: upTo })
   if (/^CAT Aberta:? Ate a altura obst[aá]culo raio ?75 ?m/i.test(pt)) {
     const who = WHO.find(([re]) => re.test(pt))
     if (who) return t('air.msg.obstacle', { who: t(`air.msg.${who[1]}`) })
   }
-  if (/^Categoria aberta: todos os voos proibidos/i.test(pt)) return t('air.msg.openProhibited')
+  if (OPEN_ONLY.test(pt)) return t('air.msg.openProhibited')
   if (/^Todas as categorias: todos os voos UAS carecem de autoriza[cç][aã]o da AAN/i.test(pt))
     return t('air.msg.aan')
   if (/^RESERVA \(NO FLY ZONE\)/i.test(pt))
     return t('air.msg.reserve', { who: /Contatar a AAN/i.test(pt) ? 'AAN' : 'ANAC' })
   if (/^Consultar a p[aá]gina web/i.test(pt)) return t('air.msg.web')
-  const raw = z.message[lang]
-  return raw && !/[.!?]$/.test(raw) ? `${raw}.` : raw
+  return asSentence(z.message[lang])
 }
+
+const asSentence = (raw) => (raw && !/[.!?]$/.test(raw) ? `${raw}.` : raw)
+
+const OPEN_ONLY = /^Categoria aberta: todos os voos proibidos/i
 
 /** Se um voo a `h` metros cabe no limite de altura da zona; sem limite nem altura, nada. @param {T} t @param {Zone} z @param {number|null} [h] */
 export function zoneFit(t, z, h = null) {
@@ -93,7 +98,9 @@ export function zoneFit(t, z, h = null) {
 
 /** O que a zona pede, numa linha. @param {T} t @param {Zone} z @param {Lang} lang */
 export const zoneAction = (t, z, lang) =>
-  t(`air.do.${z.type}`, { by: shortName(z.by[0]?.name[lang] ?? 'ANAC') })
+  z.type === 'prohibited' && OPEN_ONLY.test(z.message.pt)
+    ? t('air.do.openProhibited')
+    : t(`air.do.${z.type}`, { by: shortName(z.by[0]?.name[lang] ?? 'ANAC') })
 
 /** @param {T} t @param {Zone} z */
 export function zoneHeights(t, z) {

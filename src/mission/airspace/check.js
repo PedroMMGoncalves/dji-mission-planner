@@ -10,12 +10,14 @@ import { boxOf, nearLines, touchesAreas, touchesCircle } from './shape.js'
 /**
  * @typedef {import('./anac.js').Zone} Zone
  * @typedef {import('./shape.js').Footprint} Footprint
- * @typedef {Record<string, {at: number[], areas: number[][][][], rios: number[][][]}>} CoastAreas
+ * @typedef {Record<string, {at: number[], areas: number[][][][], rios: number[][][],
+ *   orla?: number[][][][]}>} CoastAreas `orla`: a faixa de terra que conta, para o mapa
  */
 
 /** Da mais grave para a mais leve: a ordem de tudo o que se mostra. */
 export const ZONE_TYPES = /** @type {const} */ ([
   'prohibited',
+  'restricted',
   'authorization',
   'conditional',
   'info',
@@ -125,7 +127,7 @@ export const copyAgeH = (copy, now) => (now - Date.parse(copy.at)) / 3600000
 export const copyIsOld = (copy, now) => copyAgeH(copy, now) > COPY_OLD_H
 
 /**
- * O pior que há num sítio, para a frase de cima: 'prohibited', 'authorization',
+ * O pior que há num sítio, para a frase de cima: 'prohibited', 'restricted', 'authorization',
  * 'conditional', 'coast' ou 'none'.
  */
 export function worstOf(zones, capitanias) {
