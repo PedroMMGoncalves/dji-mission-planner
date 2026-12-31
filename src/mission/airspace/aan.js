@@ -18,7 +18,13 @@ const NM = 1852
 
 const ENTITIES = { nbsp: ' ', ndash: '-', mdash: '-', amp: '&', lt: '<', gt: '>', quot: '"' }
 
-/** O texto de uma célula, sem etiquetas nem os comentários que o Word lá deixa. */
+/** Sem os comentários que o Word lá deixa; um por fechar leva o resto da página consigo. */
+const withoutComments = (html) => {
+  const [first, ...rest] = html.split('<!--')
+  return first + rest.map((x) => (x.includes('-->') ? x.slice(x.indexOf('-->') + 3) : '')).join('')
+}
+
+/** O texto de uma célula, sem etiquetas. */
 const text = (html) =>
   html
     .replace(/<[^>]*>/g, ' ')
@@ -193,7 +199,7 @@ function zoneOf([event, place, said, , from, to, notam]) {
  * @returns {AanCopy}
  */
 export function readAanPage(html, at) {
-  const clean = html.replace(/<!--[\s\S]*?-->/g, '')
+  const clean = withoutComments(html)
   const table = [...clean.matchAll(/<table[\s\S]*?<\/table>/gi)]
     .map((m) => m[0])
     .find((x) => /NOTAM/.test(x) && /vig[êe]ncia/i.test(text(x)))

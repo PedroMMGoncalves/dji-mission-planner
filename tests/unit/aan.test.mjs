@@ -107,6 +107,8 @@ describe('a página da AAN', () => {
     expect(() => readAanPage('<table><tr><td>Vigência NOTAM x</td></tr></table>', AT)).toThrow(
       /outro formato/,
     )
+    // um comentário por fechar esconde a tabela: erro, e não meia lista
+    expect(() => readAanPage(`<!-- ${PAGINA.replaceAll('-->', '')}`, AT)).toThrow(/falta a tabela/)
     expect(readAanCopy({ v: 9 })).toBe(null)
     expect(readAanCopy({ ...lida, zones: [{ id: 'x' }] })).toBe(null)
   })
