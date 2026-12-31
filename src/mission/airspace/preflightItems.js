@@ -3,7 +3,7 @@
  * capitania, e uma nota quando a cópia falta ou é antiga. Nunca bloqueia: a autorização
  * pode já existir, e quem voa é que sabe. Lógica pura; os textos vêm de fora.
  */
-import { capitaniasAt, copyIsOld, zonesAt } from './check.js'
+import { aanIsMissing, capitaniasAt, copyIsOld, zonesAt } from './check.js'
 
 /** O código de cada aviso, no preflight (src/mission/preflightActions.js). */
 export const AIRSPACE_CODES = {
@@ -16,33 +16,36 @@ export const AIRSPACE_CODES = {
   know: 'airspace-know',
   unread: 'airspace-unread',
   old: 'airspace-old',
+  aan: 'airspace-aan',
+  aanUnread: 'airspace-aan-unread',
 }
 const C = AIRSPACE_CODES
 
 /**
  * O que a missão toca.
  * @param {import('./shape.js').Footprint|null} what
- * @param {{copy: import('./anac.js').AirspaceCopy|null,
+ * @param {{zones: import('./anac.js').Zone[],
  *   coast: import('./check.js').CoastAreas|null, now: number}} air
  * @param {number|null} [maxAglM]
  */
-export function missionAirspace(what, { copy, coast, now }, maxAglM = null) {
+export function missionAirspace(what, { zones, coast, now }, maxAglM = null) {
   if (!what) return null
   return {
     what,
-    zones: copy ? zonesAt(what, copy.zones, { now, maxAglM }) : [],
+    zones: zonesAt(what, zones, { now, maxAglM }),
     capitanias: capitaniasAt(what, coast),
   }
 }
 
 /**
  * @param {ReturnType<typeof missionAirspace>} found
- * @param {{status: string, copy: import('./anac.js').AirspaceCopy|null, now: number}} air
+ * @param {{status: string, copy: import('./anac.js').AirspaceCopy|null,
+ *   aan?: import('./aan.js').AanCopy|null, now: number}} air
  * @param {{zone: (z: import('./anac.js').Zone) => {name: string, what: string},
  *   capitania: (c: import('../../data/capitanias.js').Capitania) => {name: string, what: string},
  *   when: (iso: string) => string}} say
  */
-export function airspaceItems(found, { status, copy, now }, say) {
+export function airspaceItems(found, { status, copy, aan, now }, say) {
   if (!found) return []
   const item = (level, code, params = {}) => ({
     level: /** @type {'warn'|'info'} */ (level),
@@ -63,5 +66,7 @@ export function airspaceItems(found, { status, copy, now }, say) {
       : []),
     ...(status === 'failed' ? [item('info', C.unread)] : []),
     ...(copy && copyIsOld(copy, now) ? [item('info', C.old, { when: say.when(copy.at) })] : []),
+    ...(aanIsMissing(aan, now) ? [item('info', C.aan)] : []),
+    ...(aan?.unread.length ? [item('info', C.aanUnread, { names: aan.unread.join(', ') })] : []),
   ]
 }

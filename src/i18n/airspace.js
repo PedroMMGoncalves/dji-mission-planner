@@ -68,6 +68,10 @@ const WHO = [
 /** A mensagem da ANAC, por extenso quando se conhece. @param {T} t @param {Zone} z @param {Lang} lang */
 export function zoneMessage(t, z, lang) {
   const pt = z.message.pt
+  if (z.aan)
+    return z.type === 'prohibited'
+      ? t('air.msg.aanBan', { event: z.message[lang] })
+      : t('air.msg.aanReserve', { event: z.message[lang] })
   if (z.plan === 'drones') return t('air.plan.drones')
   if (z.plan) return `${asSentence(z.message[lang])} ${t(`air.plan.${z.plan}`)}`
   const upTo = heightLimitM(z)
@@ -104,6 +108,7 @@ export const zoneAction = (t, z, lang) =>
 
 /** @param {T} t @param {Zone} z */
 export function zoneHeights(t, z) {
+  if (z.upperM == null) return t('air.heightsUnsaid')
   if (z.ref === 'AMSL') return t('air.heightsSea', { to: z.upperM })
   return z.lowerM > 0
     ? t('air.heightsFrom', { from: z.lowerM, to: z.upperM })

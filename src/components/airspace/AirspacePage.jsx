@@ -10,6 +10,7 @@ import { pageOwnsKey } from '../../hooks/keyLayers.js'
 import { useLang, useT } from '../../i18n.jsx'
 import { dateTime, zoneName } from '../../i18n/airspace.js'
 import {
+  aanIsMissing,
   capitaniasAt,
   copyIsOld,
   footprintBox,
@@ -131,7 +132,7 @@ function usePlaces() {
 function CopyNote({ air }) {
   const t = useT()
   const lang = /** @type {'pt'|'en'} */ (useLang())
-  const { status, copy, offline, mine, now, retry, openFile } = air
+  const { status, copy, aan, offline, mine, now, retry, openFile } = air
   const input = useRef(/** @type {HTMLInputElement|null} */ (null))
   const [said, setSaid] = useState(/** @type {'ok'|'older'|'bad'|null} */ (null))
   return (
@@ -149,6 +150,15 @@ function CopyNote({ air }) {
       )}
       {copy && offline && <p className="text-amber-200">{t('air.copy.offline')}</p>}
       {copy && copyIsOld(copy, now) && <p className="text-amber-200">{t('air.copy.old')}</p>}
+      {aan && (
+        <p className="text-slate-200" data-testid="airspace-aan">
+          {t('air.aan', { when: dateTime(aan.at, lang) })}
+        </p>
+      )}
+      {aanIsMissing(aan, now) && <p className="text-amber-200">{t('air.aan.missing')}</p>}
+      {!!aan?.unread.length && (
+        <p className="text-amber-200">{t('air.aan.unread', { names: aan.unread.join(', ') })}</p>
+      )}
       <div className="rounded-lg border border-slate-800 p-3">
         <p>{t('air.file.how')}</p>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -187,7 +197,6 @@ function CopyNote({ air }) {
           </p>
         )}
       </div>
-      <p>{t('air.missing')}</p>
       <p>{t('air.copy.confirm')}</p>
       <div className="flex flex-wrap gap-2">
         {(status === 'failed' || offline) && status !== 'loading' && (
@@ -224,8 +233,7 @@ function CopyNote({ air }) {
 export default function AirspacePage({ air, mission, showMission, onClose }) {
   const t = useT()
   const lang = /** @type {'pt'|'en'} */ (useLang())
-  const { copy, coast, now, status, refresh } = air
-  const zones = useMemo(() => copy?.zones ?? [], [copy])
+  const { zones, coast, now, status, refresh } = air
   const places = usePlaces()
   const [groups, setGroups] = useState(() => new Set(GROUPS))
   const [query, setQuery] = useState('')

@@ -1,0 +1,41 @@
+name: Interdições da AAN
+
+# Copia as interdições temporárias da página da AAN para o ramo `dados-aan`, de onde a
+# aplicação as lê. Se a página não responder ou mudar de forma, isto falha e fica a cópia
+# anterior, com a sua hora à vista.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: aan
+  cancel-in-progress: false
+
+jobs:
+  copiar:
+    name: Copiar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: mkdir -p "$RUNNER_TEMP/dados" && node scripts/aan-copia.mjs "$RUNNER_TEMP/dados/aan.json"
+      # um só commit de cada vez: o histórico não cresce com as cópias
+      - name: Gravar no ramo dados-aan
+        run: |
+          remote="$(git config --get remote.origin.url)"
+          auth="$(git config --get-regexp 'http\..*\.extraheader' | head -1 | cut -d' ' -f2-)"
+          cd "$RUNNER_TEMP/dados"
+          git init -q -b dados-aan
+          git config user.name "$GITHUB_REPOSITORY_OWNER"
+          git config user.email "$GITHUB_REPOSITORY_OWNER@users.noreply.github.com"
+          git add aan.json
+          git commit -q -m "Interdicoes da AAN: copia de $(date -u '+%Y-%m-%d %H:%M') UTC"
+          git -c http.extraheader="$auth" push -q --force "$remote" dados-aan

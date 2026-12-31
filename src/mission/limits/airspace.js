@@ -16,6 +16,9 @@ export const RIVER_NEAR_M = 300
 /** [h] Cópia da ANAC mais antiga do que isto: o preflight avisa. */
 export const COPY_OLD_H = 24
 
+/** [h] Lista das interdições da AAN mais antiga do que isto: avisa-se. Copia-se de hora a hora. */
+export const AAN_OLD_H = 6
+
 /** [dias] Uma zona em vigor por mais do que isto é permanente: não se mostram datas. */
 export const PERMANENT_DAYS = 730
 

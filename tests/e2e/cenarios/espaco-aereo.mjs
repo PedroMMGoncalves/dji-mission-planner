@@ -1,6 +1,6 @@
 import { check, scenario } from '../apoio/contas.mjs'
 import { fx } from '../apoio/dados.mjs'
-import { copiaAnac, openMission } from '../apoio/pagina.mjs'
+import { copiaAan, copiaAnac, openMission } from '../apoio/pagina.mjs'
 import { toLL } from '../fixtures.mjs'
 
 // Espaço aéreo (#323): o mapa nacional, o que há num ponto, a missão aberta e o preflight.
@@ -64,6 +64,23 @@ const ZONAS = [
     periods: [{ from: '2020-01-01T00:00:00Z', to: '2020-01-02T00:00:00Z' }],
   }),
 ]
+/** Uma interdição da AAN, sem altura indicada, por cima da área de teste. */
+const INTERDICAO = zona({
+  id: 'aan:festa',
+  name: duas('Festa de Teste, interdição temporária', 'Test Party, temporary restriction'),
+  type: 'prohibited',
+  group: 'notam',
+  aan: true,
+  upperM: null,
+  message: duas('evento social', 'social event'),
+  by: [
+    {
+      name: duas('Autoridade Aeronáutica Nacional', 'AAN'),
+      email: 'ala.imagens.aereas@aan.gov.pt',
+    },
+  ],
+  periods: [{ from: emDias(-1).toISOString(), to: emDias(5).toISOString() }],
+})
 /** O ficheiro ED-318 da ANAC, com as zonas que o tornam completo. */
 const ficheiroAnac = () => ({
   features: Array.from({ length: 200 }, (_, i) => ({
@@ -86,6 +103,7 @@ await scenario('espaco-aereo', async () => {
   const { page, errors } = await openMission({
     area: fx.rect,
     anac: copiaAnac(ZONAS),
+    aan: copiaAan([INTERDICAO], ['Leiria']),
     capitanias: true,
   })
   await page.getByTestId('preflight-pill').click()
@@ -95,6 +113,12 @@ await scenario('espaco-aereo', async () => {
   const dito = await lista.innerText()
   check('o preflight avisa da zona proibida', /Reserva de Teste: voo proibido/.test(dito))
   check('e da capitania', /Capitania do Porto de Lisboa: levantamento permitido/.test(dito))
+  check(
+    'e da interdição da AAN, com o que quer dizer',
+    /Festa de Teste.*Interdição temporária \(evento social\).*A altura não vem indicada/.test(dito),
+    dito,
+  )
+  check('diz a que não se conseguiu desenhar', /não se conseguiram desenhar: Leiria/.test(dito))
   check('não fala da que já passou', !dito.includes('Já passou'))
   check('a zona sem restrição é só uma nota', /toca Aves de Teste/.test(dito), dito.slice(0, 400))
 
@@ -168,6 +192,7 @@ await scenario('espaco-aereo-sem-rede', async () => {
     area: fx.rect,
     dem: false,
     anac: null,
+    aan: copiaAan([INTERDICAO]),
     capitanias: true,
   })
   await page.getByTestId('view-airspace').click()
@@ -175,6 +200,7 @@ await scenario('espaco-aereo-sem-rede', async () => {
   check('diz que as zonas não se leram', /Não foi possível ler/.test(await texto(page)))
   const cartao = await page.getByTestId('airspace-mission').innerText()
   check('e não que a missão está livre', /por ler/.test(cartao), cartao)
+  check('mas as interdições da AAN contam na mesma', /Festa de Teste/.test(cartao), cartao)
   // a rede volta, e depois falha outra vez: fica a última, com a sua hora
   let rede = true
   await page.route(/\/dados\/anac\.json$/, (r) =>

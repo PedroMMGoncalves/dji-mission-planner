@@ -359,18 +359,18 @@ export default function MapView({
   }, [viewshedLayerOn])
 
   // O espaço aéreo, por baixo do plano
-  const { copy: airCopy, coast, now: airNow, layerOn: airOn, setLayerOn: onAirLayer } = air
+  const { zones: airZones, coast, now: airNow, layerOn: airOn, setLayerOn: onAirLayer } = air
   useEffect(
     () =>
       drawAirspace({
         mapRef,
         layersRef,
         on: airOn,
-        zones: airCopy?.zones ?? [],
+        zones: airZones,
         coast,
         now: airNow,
       }),
-    [airOn, airCopy, coast, airNow],
+    [airOn, airZones, coast, airNow],
   )
 
   const radioLabel = t('map.viewshedRadio', { vis: '{vis}', pct: '{pct}' })
@@ -838,7 +838,7 @@ export default function MapView({
         { kind: 'pct', text: t('legend.viewshedPct') },
       ],
     })
-  if (airCopy || coast)
+  if (airZones.length || coast)
     legendItems.push({
       key: 'airspace',
       label: t('legend.airspace'),

@@ -139,6 +139,8 @@ export const PREFLIGHT_ACTIONS = {
   'airspace-coast': { do: 'open-airspace' },
   'airspace-know': why(NOTE),
   'airspace-old': { do: 'open-airspace' },
+  'airspace-aan': { do: 'open-airspace' },
+  'airspace-aan-unread': { do: 'open-airspace' },
   'airspace-unread': { do: 'open-airspace' },
   // os da inclinação e da altura do circular são do cartão do voo; o contorno
   // inválido corrige-se no da área
