@@ -3,6 +3,7 @@
  * (scripts/anac-copia.mjs) ou o ficheiro que se descarrega da ANAC e se abre aqui. O sítio
  * da ANAC não deixa outra página ler o ficheiro directamente. Lógica pura.
  */
+import { AZORES_SEA, isAzoresSea } from '../../data/autoridades.js'
 import { DRONES_WITH_PERMIT, PLAN_ROUTES } from '../../data/planosNatureza.js'
 import { NATIONAL_SPAN_DEG } from '../limits/airspace.js'
 
@@ -162,12 +163,17 @@ export const newest = (a, b) => (a && b ? (Date.parse(b.at) > Date.parse(a.at) ?
 /**
  * O que a zona é, para além do tipo que a ANAC lhe dá. Há «proibidas» que a própria
  * mensagem diz carecerem de autorização da AAN, e áreas protegidas onde o diploma deixa
- * autorizar alguns voos: `restricted`, proibida salvo autorização.
+ * autorizar alguns voos: `restricted`, proibida salvo autorização. Um heliporto que a
+ * mensagem interdita à categoria aberta é proibido, como os outros. As áreas marinhas dos
+ * Açores têm outra entidade.
  * @param {Zone} z @returns {Zone}
  */
 export function reviewed(z) {
-  if (z.type !== 'prohibited') return z
   const said = z.message?.pt ?? ''
+  if (isAzoresSea(z)) return { ...z, by: [AZORES_SEA] }
+  if (z.type === 'authorization' && /^Categoria aberta: todos os voos proibidos/i.test(said))
+    return { ...z, type: 'prohibited' }
+  if (z.type !== 'prohibited') return z
   if (/carecem de autoriza[cç][aã]o da AAN/i.test(said)) return { ...z, type: 'authorization' }
   if (z.group !== 'nature') return z
   const law = /n\.?º\s*([\d-]+(?:-?[A-Z])?\/\d{2,4})/i.exec(said)?.[1].toUpperCase()

@@ -159,7 +159,7 @@ const FAMILIES = {
   'air.region.*': ['mainland', 'azores', 'madeira'],
   'air.group.*': ['air', 'nature', 'military', 'coast', 'notam'],
   'air.legend.*': ['prohibited', 'restricted', 'limited', 'small', 'coast', 'shore', 'mission'],
-  'air.ask.*': ['icnf', 'aan', 'ifcn', 'anacSpec'],
+  'air.ask.*': ['icnf', 'aan', 'ifcn', 'anacSpec', 'anacAbove', 'azores'],
   'air.plan.*': [...new Set(Object.values(PLAN_ROUTES))],
   'air.worst.*': [...ZONE_TYPES.filter((x) => x !== 'info'), 'coast', 'none', 'unread'],
   'air.do.*': ZONE_TYPES.filter((x) => x !== 'info'),

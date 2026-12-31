@@ -9,7 +9,7 @@ export const PLANS_READ = '2026-12-31'
 /**
  * O que se pode autorizar (textos em `air.plan.*`); `none`: o diploma só exceptua
  * vigilância, incêndios, salvamento e afins.
- * @typedef {'science'|'island'|'manage'|'works'|'study'|'mapping'|'monitoring'|'drones'|'none'} PlanRoute
+ * @typedef {'science'|'island'|'manage'|'works'|'study'|'monitoring'|'drones'|'none'} PlanRoute
  */
 
 /** Pelo número do diploma que a mensagem da ANAC cita. @type {Record<string, PlanRoute>} */
@@ -29,8 +29,9 @@ export const PLAN_ROUTES = {
   '178/2008': 'none', // Arriba Fóssil da Caparica, art. 8.º x)
   '117/2007': 'study', // Santo André e Sancha, arts. 8.º n.º 1 s) e 9.º n.º 1 ae)
   '11-B/2011': 'science', // Sudoeste Alentejano e Costa Vicentina, arts. 8.º p) e 59.º n.º 1 s)
-  '181/2008': 'mapping', // Castro Marim, e DL 24/2026, art. 5.º n.º 1 k)
-  '670-A/99': 'monitoring', // ZPE do Estuário do Tejo: DL 154/2026, art. 5.º n.º 1 j)
+  '181/2008': 'monitoring', // Castro Marim, art. 8.º z)
+  // ZPE do Estuário do Tejo; a excepção do DL 154/2026 foi revogada pelo DL 229/2026, art. 14.º e)
+  '670-A/99': 'none',
 }
 
 /** As da Madeira não citam diploma: DLR 27/2021/M e 8/2022/M, art. 7.º. */

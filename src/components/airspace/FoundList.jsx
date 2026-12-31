@@ -120,6 +120,11 @@ function ZoneEntry({ zone, now, heightM, ...pick }) {
               {by.email}
             </Link>
           )}
+          {by.email2 && (
+            <Link href={`mailto:${by.email2}`} label={t('air.writeTo', { who, email: by.email2 })}>
+              {by.email2}
+            </Link>
+          )}
           {by.phone && (
             <Link href={`tel:${by.phone}`} label={t('air.callTo', { who, phone: by.phone })}>
               {t('air.call')}
@@ -165,14 +170,15 @@ function CoastEntry({ office, ...pick }) {
       action={capitaniaAction(t, office)}
       links={
         <>
-          {office.email && (
-            <Link
-              href={`mailto:${office.email}`}
-              label={t('air.writeTo', { who, email: office.email })}
-            >
-              {office.email}
-            </Link>
-          )}
+          <Link
+            href={`mailto:${office.email}`}
+            label={t('air.writeTo', { who, email: office.email })}
+          >
+            {office.email}
+          </Link>
+          <Link href={`tel:${office.phone}`} label={t('air.callTo', { who, phone: office.phone })}>
+            {t('air.call')}
+          </Link>
           <Link href={capitaniaUrl(office)} label={t('air.coast.pageOf', { who })}>
             {t('air.coast.page')}
           </Link>

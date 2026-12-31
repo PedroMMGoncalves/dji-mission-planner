@@ -115,6 +115,11 @@ export default {
   },
   'air.copy.retry': { pt: 'Tentar de novo', en: 'Try again' },
   'air.openAnac': { pt: 'Abrir ANAC', en: 'Open ANAC' },
+  'air.openAan': { pt: 'Interdições da AAN', en: 'AAN restrictions' },
+  'air.missing': {
+    pt: 'O ficheiro da ANAC pode não trazer todas as interdições temporárias (festas, provas, incêndios): veja também a lista da AAN.',
+    en: 'The ANAC file may not include every temporary restriction (events, races, wildfires): check the AAN list too.',
+  },
   'air.openNotam': { pt: 'NOTAM na NAV', en: 'NOTAM at NAV' },
 
   'air.point': { pt: 'Neste ponto', en: 'At this point' },
@@ -185,20 +190,28 @@ export default {
   'air.photos': { pt: 'Autorização de imagens (AAN)', en: 'Image authorisation (AAN)' },
   // como cada entidade recebe os pedidos (src/data/autoridades.js)
   'air.ask.icnf': {
-    pt: 'Envie o formulário e o KML da área por email, 10 dias úteis antes ou mais. A resposta pode levar 30 a 45 dias úteis. Hélices metálicas não são permitidas.',
-    en: 'Email the form and the KML of the area at least 10 working days ahead. The reply may take 30 to 45 working days. Metal propellers are not allowed.',
+    pt: 'Envie por email o formulário e o KML (ou as coordenadas) da área, 10 dias úteis antes ou mais. A resposta pode levar 30 a 45 dias úteis. Hélices metálicas não são permitidas.',
+    en: 'Email the form and the KML (or coordinates) of the area at least 10 working days ahead. The reply may take 30 to 45 working days. Metal propellers are not allowed.',
   },
   'air.ask.aan': {
     pt: 'O pedido faz-se só na plataforma e-AAN, 10 dias antes ou mais. O email é para dúvidas.',
     en: 'Requests are made only on the e-AAN platform, at least 10 days ahead. The email is for questions.',
   },
   'air.ask.ifcn': {
-    pt: 'O pedido faz-se na plataforma SIMplifica.',
-    en: 'Requests are made on the SIMplifica platform.',
+    pt: 'O pedido faz-se na plataforma SIMplifica, 10 dias antes ou mais.',
+    en: 'Requests are made on the SIMplifica platform, at least 10 days ahead.',
+  },
+  'air.ask.anacAbove': {
+    pt: 'Acima disso, o voo é da categoria específica: a autorização pede-se na plataforma da ANAC, 60 dias antes ou mais.',
+    en: 'Above that, the flight is in the specific category: request authorisation on the ANAC platform, at least 60 days ahead.',
+  },
+  'air.ask.azores': {
+    pt: 'Para trabalhos técnicos ou científicos, o pedido faz-se por email, 10 dias antes ou mais. O formulário da página é só para voos lúdicos.',
+    en: 'For technical or scientific work, make the request by email, at least 10 days ahead. The form on the website is for recreational flights only.',
   },
   'air.ask.anacSpec': {
-    pt: 'A autorização da categoria específica pede-se na plataforma da ANAC.',
-    en: 'Authorisation for the specific category is requested on the ANAC platform.',
+    pt: 'A autorização da categoria específica pede-se na plataforma da ANAC, 60 dias antes ou mais.',
+    en: 'Authorisation for the specific category is requested on the ANAC platform, at least 60 days ahead.',
   },
 
   // as mensagens da ANAC, por extenso (src/i18n/airspace.js)
@@ -250,13 +263,9 @@ export default {
     pt: 'O ICNF pode autorizar voos de investigação científica, monitorização ou educação ambiental.',
     en: 'The ICNF may authorise flights for research, monitoring or environmental education.',
   },
-  'air.plan.mapping': {
-    pt: 'O ICNF pode autorizar voos com fins científicos, de cartografia ou de monitorização.',
-    en: 'The ICNF may authorise flights for science, mapping or monitoring.',
-  },
   'air.plan.monitoring': {
-    pt: 'O ICNF pode autorizar voos com fins científicos, de monitorização, de protecção florestal ou de controlo de infra-estruturas públicas.',
-    en: 'The ICNF may authorise flights for science, monitoring, forest protection or checking public infrastructure.',
+    pt: 'O ICNF pode autorizar voos de monitorização ambiental.',
+    en: 'The ICNF may authorise environmental monitoring flights.',
   },
   'air.plan.drones': {
     pt: 'O uso de drones depende de autorização prévia do IFCN.',
@@ -281,8 +290,16 @@ export default {
     en: 'Request authorisation from the Harbour Master, at least {h} h ahead',
   },
   'air.coast.notice': {
-    pt: 'Comunicar o voo à capitania, {h} h antes ou mais',
-    en: 'Notify the harbour office, at least {h} h ahead',
+    pt: 'Comunicar o voo à capitania antes de voar',
+    en: 'Notify the harbour office before flying',
+  },
+  'air.coast.port': {
+    pt: 'Sobre o porto, pedir autorização ao Capitão do Porto',
+    en: 'Over the port, request authorisation from the Harbour Master',
+  },
+  'air.coast.portOnly': {
+    pt: 'Fora do porto, o edital não pede autorização.',
+    en: 'Outside the port, the notice does not ask for authorisation.',
   },
   'air.coast.aan': {
     pt: 'Levantamento permitido com autorização da AAN',
@@ -295,8 +312,8 @@ export default {
     en: 'Notice no. {n} does not mention drones.',
   },
   'air.coast.noEdital': {
-    pt: 'Sem edital sobre drones na página da capitania.',
-    en: 'No notice about drones on the harbour office page.',
+    pt: 'Sem edital conhecido sobre drones.',
+    en: 'No known notice about drones.',
   },
   'air.coast.where': {
     pt: 'Vale no mar, nas rias, nos rios indicados na lei e nos 50 m da margem. O limite no mapa é aproximado, e por isso contam-se 150 m em terra (300 m do eixo dos rios).',
@@ -321,9 +338,17 @@ export default {
     pt: 'Sobre o porto, também a autorização da autoridade portuária.',
     en: 'Over the port, the port authority must also agree.',
   },
+  'air.note.portOpinion': {
+    pt: 'Sobre o porto, também o parecer da administração do porto.',
+    en: 'Over the port, the port administration must also give its opinion.',
+  },
   'air.note.portWeek': {
-    pt: 'No porto de Sines: autorização da capitania e da autoridade portuária, com uma semana de antecedência.',
-    en: 'In the port of Sines: authorisation from the harbour office and the port authority, one week ahead.',
+    pt: 'Também a da autoridade portuária, com uma semana de antecedência.',
+    en: 'The port authority must also agree, one week ahead.',
+  },
+  'air.note.others': {
+    pt: 'O mesmo edital pede autorização, 48 h antes, às «restantes aeronaves»: pergunte se se aplica ao seu voo.',
+    en: 'The same notice asks “other aircraft” for an authorisation, 48 h ahead: ask whether it applies to your flight.',
   },
   'air.note.wind': {
     pt: 'Proibido com aviso amarelo de vento, ou pior, do IPMA.',
@@ -347,8 +372,8 @@ export default {
   },
   'air.note.people': { pt: 'Não sobre pessoas.', en: 'Not over people.' },
   'air.note.data': {
-    pt: 'Juntar as autorizações da ANAC e da AAN, e a da CNPD se houver imagens.',
-    en: 'Attach the ANAC and AAN authorisations, and the CNPD one if images are taken.',
+    pt: 'Juntar as autorizações da ANAC e da AAN que se apliquem, e a da CNPD se houver imagens.',
+    en: 'Attach the ANAC and AAN authorisations that apply, and the CNPD one if images are taken.',
   },
 
   'map.airspace': {

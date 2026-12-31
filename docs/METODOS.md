@@ -4514,15 +4514,22 @@ perigosa, R restrita, P proibida, TRA reserva temporária.
 interditas nos termos de um diploma ficam «proibidas, salvo autorização» quando ele deixa o ICNF (ou o IFCN, na Madeira)
 autorizar alguns voos, e diz-se quais. Os 17 diplomas do continente e os 2 da Madeira foram lidos no Diário da República
 e na página do IFCN em 31 de Dezembro de 2026, e o artigo de cada um está em `src/data/planosNatureza.js`. Os do Tejo
-Internacional, São Jacinto, Malcata, Sado, Arriba Fóssil da Caparica e parte marinha da Arrábida não prevêem essa
+Internacional, São Jacinto, Malcata, Sado, Arriba Fóssil da Caparica, parte marinha da Arrábida e ZPE do Estuário do
+Tejo não prevêem essa
 autorização e ficam proibidas. Quase todos falam de «aeronaves com motor» abaixo de 1000 pés, e não de drones; a ANAC aplica-os
 aos drones. Um diploma que não esteja na lista fica como a ANAC o dá.
 
 **Contactos.** O email, o formulário e a plataforma de cada entidade estão em `src/data/autoridades.js`, lidos nas
 páginas da AAN, do ICNF, do IFCN e da ANAC em 31 de Dezembro de 2026; substituem os do ficheiro da ANAC, que ainda
-dá um email da AAN descontinuado a 15 de Outubro de 2026. Os dos Açores ficam como a ANAC os dá.
+dá um email da AAN descontinuado a 15 de Outubro de 2026. Nos Açores o
+pedido técnico vai por email e mostram-se os dois endereços publicados (o da ANAC e o que o ICNF indica); cinco áreas
+marinhas passam para a autoridade que as gere (DLR 28/2011/A, arts. 31.º e 33.º). Nos aeródromos corrigem-se só os
+contactos que o manual VFR da NAV ou a página do município desmentem.
 
-**Capitanias.** As regras vêm dos editais publicados em amn.pt, lidos em 31 de Dezembro de 2026
+**Interdições temporárias.** O ficheiro da ANAC não traz todas: a 31 de Dezembro de 2026 tinha 3 NOTAM, e a página de
+restrições da AAN mais dez, em vigor ou por começar. A aplicação avisa e liga a essa página.
+
+**Capitanias.** As regras vêm dos editais publicados em amn.pt e no Diário da República, lidos em 31 de Dezembro de 2026
 (`src/data/capitanias.js`). As áreas (`public/capitanias.json`) são aproximadas: linha de costa da DGT
 (EuroRegionalMap, 1:250 000), limite das 12 milhas da DGRM, limites laterais do quadro n.º 1 do Regulamento
 Geral das Capitanias (Decreto-Lei 265/72) e, para os rios, o eixo do OpenStreetMap. Em Aveiro, Caminha e Figueira da Foz
