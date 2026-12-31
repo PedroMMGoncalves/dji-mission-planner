@@ -308,6 +308,7 @@ const PINNED = {
   'preflight.airspace-coast': 'name what',
   'preflight.airspace-know': 'names',
   'preflight.airspace-old': 'when',
+  'preflight.airspace-aan-unread': 'names',
   // os avisos do relevo nos pontos de inspecção (inspectRelief.js)
   'cp.inspect.backCollision': 'base h m',
   'cp.inspect.backLow': 'base h m',
@@ -831,7 +832,7 @@ const espacoAereo = (code) => (lang) => {
   const found = /** @type {any} */ ({ zones, capitanias: [CAPITANIAS[0]] })
   const items = airspaceItems(
     found,
-    { status: 'ready', copy, now },
+    { status: 'ready', copy, aan: { v: 1, at: copy.at, zones: [], unread: ['Leiria'] }, now },
     {
       zone: (z) => zoneSaid(tl, z, /** @type {any} */ (lang), now),
       capitania: (c) => capitaniaSaid(tl, c),
@@ -848,7 +849,7 @@ const espacoAereo = (code) => (lang) => {
 const FORNECEDORES = {
   ...Object.fromEntries(
     Object.values(AIRSPACE_CODES)
-      .filter((c) => c !== AIRSPACE_CODES.unread)
+      .filter((c) => c !== AIRSPACE_CODES.unread && c !== AIRSPACE_CODES.aan)
       .map((c) => [`preflight.${c}`, [espacoAereo(c)]]),
   ),
   'bases.a4.standInFlown': [

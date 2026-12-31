@@ -230,7 +230,7 @@ describe('o que toca um ponto ou uma missão', () => {
   })
   test('sem área, rota nem base não há nada a verificar', () => {
     expect(missionFootprint({ ring: null, routes: [[]] })).toBeNull()
-    expect(missionAirspace(null, { copy: null, coast: null, now: NOW })).toBeNull()
+    expect(missionAirspace(null, { zones: [], coast: null, now: NOW })).toBeNull()
     const f = missionFootprint({
       points: [
         [-8, 39],
@@ -451,7 +451,11 @@ describe('no preflight', () => {
     when: () => 'ontem',
   }
   const itens = (copy, status = 'ready') => {
-    const found = missionAirspace(pointFootprint([-8, 39]), { copy, coast: costa, now: NOW })
+    const found = missionAirspace(pointFootprint([-8, 39]), {
+      zones: copy?.zones ?? [],
+      coast: costa,
+      now: NOW,
+    })
     return airspaceItems(found, { status, copy, now: NOW }, diz)
   }
   test('avisa por zona e por capitania, e nunca bloqueia', () => {

@@ -110,15 +110,20 @@ export default {
   },
   'air.copy.loading': { pt: 'A ler as zonas da ANAC…', en: 'Reading the ANAC zones…' },
   'air.copy.failed': {
-    pt: 'Não foi possível ler as zonas da ANAC. O mapa só mostra as capitanias.',
-    en: 'The ANAC zones could not be read. The map only shows the harbour offices.',
+    pt: 'Não foi possível ler as zonas da ANAC: não estão no mapa.',
+    en: 'The ANAC zones could not be read: they are not on the map.',
   },
   'air.copy.retry': { pt: 'Tentar de novo', en: 'Try again' },
   'air.openAnac': { pt: 'Abrir ANAC', en: 'Open ANAC' },
   'air.openAan': { pt: 'Interdições da AAN', en: 'AAN restrictions' },
-  'air.missing': {
-    pt: 'O ficheiro da ANAC pode não trazer todas as interdições temporárias (festas, provas, incêndios): veja também a lista da AAN.',
-    en: 'The ANAC file may not include every temporary restriction (events, races, wildfires): check the AAN list too.',
+  'air.aan': { pt: 'Interdições da AAN: {when}', en: 'AAN restrictions: {when}' },
+  'air.aan.missing': {
+    pt: 'A lista das interdições temporárias da AAN não se leu, ou é antiga: veja a página da AAN.',
+    en: 'The AAN list of temporary restrictions was not read, or is old: see the AAN website.',
+  },
+  'air.aan.unread': {
+    pt: 'Interdições por desenhar: {names}. Veja a página da AAN.',
+    en: 'Restrictions not drawn: {names}. See the AAN website.',
   },
   'air.openNotam': { pt: 'NOTAM na NAV', en: 'NOTAM at NAV' },
 
@@ -167,6 +172,10 @@ export default {
   'air.do.authorization': { pt: 'Pedir autorização: {by}', en: 'Request authorisation: {by}' },
   'air.do.conditional': { pt: 'Voo com condições', en: 'Flight with conditions' },
   'air.heights': { pt: 'Do solo a {to} m.', en: 'From the ground to {to} m.' },
+  'air.heightsUnsaid': {
+    pt: 'A altura não vem indicada: conte desde o solo.',
+    en: 'No height is given: assume it starts at the ground.',
+  },
   'air.heightsFrom': { pt: 'Dos {from} aos {to} m.', en: 'From {from} to {to} m.' },
   'air.heightsSea': {
     pt: 'Até {to} m acima do nível do mar.',
@@ -237,6 +246,14 @@ export default {
   'air.msg.upTo': {
     pt: 'Na categoria aberta, até {m} m do solo ou à altura dos obstáculos num raio de 75 m. O drone tem de indicar a altura.',
     en: 'In the open category, up to {m} m above ground or the height of the obstacles within 75 m. The drone must show its height.',
+  },
+  'air.msg.aanBan': {
+    pt: 'Interdição temporária ({event}): só voam aeronaves de Estado, de emergência médica e as que a AAN indicar.',
+    en: 'Temporary restriction ({event}): only State and medical emergency aircraft may fly, and those the AAN allows.',
+  },
+  'air.msg.aanReserve': {
+    pt: 'Espaço aéreo reservado ({event}): confirme com a AAN se pode voar.',
+    en: 'Reserved airspace ({event}): check with the AAN whether you may fly.',
   },
   'air.msg.reserve': {
     pt: 'Reserva de espaço aéreo por NOTAM. Informações: {who}.',

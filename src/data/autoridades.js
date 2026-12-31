@@ -31,6 +31,12 @@ const ANAC_PLATFORM = 'https://uas.anac.pt/anac-registry/'
 /** As restrições e proibições em vigor, com o desenho de cada área. */
 export const AAN_RESTRICTIONS = 'https://www.aan.pt/subPagina-AAN-001.004.007-areas-restritas'
 
+/** A entidade das interdições que se lêem na página da AAN. */
+export const AAN_ZONE_BY = {
+  name: { pt: 'Autoridade Aeronáutica Nacional', en: 'National Aeronautical Authority' },
+  email: 'ala.imagens.aereas@aan.gov.pt',
+}
+
 /** Quem gere as áreas marinhas protegidas dos Açores. */
 export const AZORES_SEA = {
   name: {
@@ -106,6 +112,10 @@ export function contactOf(zone) {
     ...(phone ? { phone } : {}),
     ...(url && !DEAD_LINK.test(url) ? { url } : {}),
     ...now,
-    ...(zone.group === 'notam' ? {} : { form, platform, how }),
+    ...(zone.group !== 'notam'
+      ? { form, platform, how }
+      : /@aan\./i.test(email)
+        ? { url: AAN_RESTRICTIONS }
+        : {}),
   }
 }

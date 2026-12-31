@@ -1584,5 +1584,13 @@ export default {
     pt: 'As zonas de voo da ANAC não se leram: consulte-as na página da ANAC antes do voo.',
     en: 'The ANAC flight zones were not read: check them on the ANAC website before flying.',
   },
+  'preflight.airspace-aan': {
+    pt: 'A lista das interdições temporárias da AAN não se leu, ou é antiga: consulte-a na página da AAN antes do voo.',
+    en: 'The AAN list of temporary restrictions was not read, or is old: check it on the AAN website before flying.',
+  },
+  'preflight.airspace-aan-unread': {
+    pt: 'A AAN publica interdições que não se conseguiram desenhar: {names}. Consulte-as na página da AAN.',
+    en: 'The AAN publishes restrictions that could not be drawn: {names}. Check them on the AAN website.',
+  },
   'preflight.act.airspace': { pt: 'Ver no mapa do espaço aéreo', en: 'See on the airspace map' },
 }

@@ -4,7 +4,13 @@
  * Lógica pura.
  */
 import { CAPITANIAS } from '../../data/capitanias.js'
-import { COAST_NEAR_M, COPY_OLD_H, PERMANENT_DAYS, RIVER_NEAR_M } from '../limits/airspace.js'
+import {
+  AAN_OLD_H,
+  COAST_NEAR_M,
+  COPY_OLD_H,
+  PERMANENT_DAYS,
+  RIVER_NEAR_M,
+} from '../limits/airspace.js'
 import { boxOf, nearLines, touchesAreas, touchesCircle } from './shape.js'
 
 /**
@@ -125,6 +131,8 @@ export const footprintBox = (what) => boxOf([...what.lines.flat(), ...what.rings
 /** A idade da cópia, em horas. */
 export const copyAgeH = (copy, now) => (now - Date.parse(copy.at)) / 3600000
 export const copyIsOld = (copy, now) => copyAgeH(copy, now) > COPY_OLD_H
+/** Sem a lista da AAN, ou com uma antiga: podem faltar interdições. `undefined`: ainda a ler. */
+export const aanIsMissing = (aan, now) => aan === null || (!!aan && copyAgeH(aan, now) > AAN_OLD_H)
 
 /**
  * O pior que há num sítio, para a frase de cima: 'prohibited', 'restricted', 'authorization',
