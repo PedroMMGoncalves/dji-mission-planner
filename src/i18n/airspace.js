@@ -121,7 +121,12 @@ export function zoneWhen(t, z, lang, now) {
   const p =
     z.periods.find((q) => !q.to || Date.parse(q.to) >= now) ?? z.periods[z.periods.length - 1]
   if (p?.from && p.to && (isTemporary(z) || zoneState(z, now) !== 'now'))
-    said.push(t('air.when.span', { from: dateTime(p.from, lang), to: dateTime(p.to, lang) }))
+    said.push(
+      // já começou: interessa até quando
+      Date.parse(p.from) <= now && now <= Date.parse(p.to)
+        ? t('air.when.until', { to: dateTime(p.to, lang) })
+        : t('air.when.span', { from: dateTime(p.from, lang), to: dateTime(p.to, lang) }),
+    )
   if (p?.hours?.length)
     said.push(
       p.hours.some((h) => /[A-Z]{4}/.test(h.from + h.to))

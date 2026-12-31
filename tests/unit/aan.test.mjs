@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
-import { zoneHeights, zoneMessage } from '../../src/i18n/airspace.js'
+import { zoneHeights, zoneMessage, zoneWhen } from '../../src/i18n/airspace.js'
 import { translate } from '../../src/i18n.jsx'
 import { contactOf } from '../../src/data/autoridades.js'
 import { onlyAan, readAanCopy, readAanPage } from '../../src/mission/airspace/aan.js'
@@ -70,6 +70,9 @@ describe('a página da AAN', () => {
     ])
     expect(z.upperM).toBe(null)
     const t = (k, v) => translate('pt', k, v)
+    // a que já começou diz até quando; a que está por começar, as duas datas
+    expect(zoneWhen(t, de('Lousã'), 'pt', NOW)).toMatch(/^Em vigor até /)
+    expect(zoneWhen(t, de('Lisboa'), 'pt', NOW)).toMatch(/^De .* a /)
     // uma reserva não proíbe, e não se diz que proíbe
     expect(zoneMessage(t, de('Lousã'), 'pt')).toBe(
       'Espaço aéreo reservado (combate a incêndios): confirme com a AAN se pode voar.',
