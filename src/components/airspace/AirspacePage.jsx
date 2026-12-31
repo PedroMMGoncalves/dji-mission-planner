@@ -4,6 +4,7 @@
  * toque no mapa troca-os pelo que há nesse ponto. Num telemóvel fica por baixo do mapa.
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { AAN_RESTRICTIONS } from '../../data/autoridades.js'
 import { CAPITANIAS } from '../../data/capitanias.js'
 import { pageOwnsKey } from '../../hooks/keyLayers.js'
 import { useLang, useT } from '../../i18n.jsx'
@@ -186,6 +187,7 @@ function CopyNote({ air }) {
           </p>
         )}
       </div>
+      <p>{t('air.missing')}</p>
       <p>{t('air.copy.confirm')}</p>
       <div className="flex flex-wrap gap-2">
         {(status === 'failed' || offline) && status !== 'loading' && (
@@ -195,6 +197,7 @@ function CopyNote({ air }) {
         )}
         {[
           [ANAC_URL, 'air.openAnac'],
+          [AAN_RESTRICTIONS, 'air.openAan'],
           [NOTAM_URL, 'air.openNotam'],
         ].map(([href, key]) => (
           <a

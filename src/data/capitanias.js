@@ -1,8 +1,9 @@
 /**
  * As capitanias dos portos e o que cada uma pede para voar um drone na sua área: mar,
  * margens, rias e troços de rio (Regulamento Geral das Capitanias, Decreto-Lei 265/72,
- * quadro n.º 1). As regras são as dos editais publicados em amn.pt, lidos em 31 de
- * Dezembro de 2026; as áreas estão em public/capitanias.json (docs/METODOS.md, secção 14.3).
+ * quadro n.º 1). As regras são as dos editais publicados em amn.pt ou no Diário da
+ * República (`editalUrl`, os que a página da capitania não tem), lidos em 31 de
+ * Dezembro de 2026; os emails e telefones, os da página de cada capitania; as áreas estão em public/capitanias.json (docs/METODOS.md, secção 14.3).
  *
  * Ao actualizar um edital: mudar aqui a regra, o número e READ_ON.
  */
@@ -11,14 +12,16 @@
 export const READ_ON = '2026-12-31'
 
 /**
- * @typedef {'authorization'|'notice'|'aan'|'ask'} CapitaniaRule
- *   'authorization': autorização prévia do Capitão do Porto; 'notice': comunicação prévia;
+ * @typedef {'authorization'|'port'|'notice'|'aan'|'ask'} CapitaniaRule
+ *   'authorization': autorização prévia do Capitão do Porto; 'port': só para
+ *   sobrevoar o espaço portuário; 'notice': comunicação prévia;
  *   'aan': o edital permite, com a autorização da AAN; 'ask': o edital não fala de drones,
  *   ou não há edital publicado
- * @typedef {'beachClosed'|'beachUnits'|'beachPhotos'|'port'|'portWeek'|'wind'|'lighthouses'|
+ * @typedef {'beachClosed'|'beachUnits'|'beachPhotos'|'port'|'portOpinion'|'portWeek'|'others'|'wind'|'lighthouses'|
  *   'facilities'|'park'|'commercial'|'people'|'data'} CapitaniaNote
  * @typedef {{id: string, name: string, page: string, rule: CapitaniaRule, hours?: number,
- *   edital?: string, notes?: CapitaniaNote[], email?: string}} Capitania
+ *   edital?: string, editalUrl?: string, notes?: CapitaniaNote[], email: string,
+ *   phone: string}} Capitania
  */
 
 /** @type {Capitania[]} */
@@ -32,6 +35,7 @@ export const CAPITANIAS = [
     edital: '653/2023',
     notes: ['beachClosed'],
     email: 'capitania.caminha@amn.pt',
+    phone: '+351258100320',
   },
   {
     id: 'viana',
@@ -41,6 +45,7 @@ export const CAPITANIAS = [
     hours: 72,
     edital: '321/2023',
     email: 'capitania.vcastelo@amn.pt',
+    phone: '+351258070553',
   },
   {
     id: 'povoa',
@@ -50,6 +55,7 @@ export const CAPITANIAS = [
     hours: 48,
     edital: '1028/2023',
     email: 'capitania.pvarzim@amn.pt',
+    phone: '+351252161350',
   },
   {
     id: 'vila-do-conde',
@@ -59,6 +65,7 @@ export const CAPITANIAS = [
     hours: 48,
     edital: '870/2020',
     email: 'capitania.vconde@amn.pt',
+    phone: '+351252161370',
   },
   {
     id: 'leixoes',
@@ -67,6 +74,7 @@ export const CAPITANIAS = [
     rule: 'ask',
     edital: '594/2018',
     email: 'capitania.leixoes@amn.pt',
+    phone: '+351220165050',
   },
   {
     id: 'douro',
@@ -76,25 +84,27 @@ export const CAPITANIAS = [
     hours: 48,
     edital: '185/2019',
     email: 'capitania.douro@amn.pt',
+    phone: '+351222070970',
   },
   {
     id: 'aveiro',
     name: 'Aveiro',
     page: 'Aveiro',
-    rule: 'authorization',
+    rule: 'port',
     edital: '102/2016',
     notes: ['port'],
     email: 'capitania.aveiro@amn.pt',
+    phone: '+351234397230',
   },
   {
     id: 'figueira',
     name: 'Figueira da Foz',
     page: 'FigueiraFoz',
     rule: 'notice',
-    hours: 48,
     edital: '490/2025',
-    notes: ['wind', 'facilities'],
-    email: 'capitania.ffoz@amn.pt',
+    notes: ['others', 'wind', 'facilities'],
+    email: 'capffoz.sec@amn.pt',
+    phone: '+351233422955',
   },
   {
     id: 'nazare',
@@ -104,6 +114,7 @@ export const CAPITANIAS = [
     hours: 48,
     edital: '171/2026',
     email: 'capitania.nazare@amn.pt',
+    phone: '+351262070620',
   },
   {
     id: 'peniche',
@@ -113,6 +124,7 @@ export const CAPITANIAS = [
     hours: 48,
     edital: '712/2024',
     email: 'capitania.peniche@amn.pt',
+    phone: '+351262790330',
   },
   {
     id: 'cascais',
@@ -123,6 +135,7 @@ export const CAPITANIAS = [
     edital: '950/2024',
     notes: ['beachPhotos'],
     email: 'capitania.cascais@amn.pt',
+    phone: '+351210732664',
   },
   {
     id: 'lisboa',
@@ -131,20 +144,39 @@ export const CAPITANIAS = [
     rule: 'aan',
     edital: '733/2019',
     email: 'capitania.lisboa@amn.pt',
+    phone: '+351210911100',
   },
   {
     id: 'setubal',
     name: 'Setúbal',
     page: 'Setubal',
     rule: 'notice',
-    hours: 48,
     edital: '97/2022',
-    notes: ['beachClosed', 'lighthouses', 'port', 'park'],
+    notes: ['others', 'beachClosed', 'lighthouses', 'portOpinion', 'park'],
     email: 'capitania.setubal@amn.pt',
+    phone: '+351265548275',
   },
-  // sem edital sobre drones; a norma é a do porto
-  { id: 'sines', name: 'Sines', page: 'Sines', rule: 'ask', notes: ['portWeek'] },
-  { id: 'lagos', name: 'Lagos', page: 'Lagos', rule: 'ask', edital: '173/2016' },
+  {
+    id: 'sines',
+    name: 'Sines',
+    page: 'Sines',
+    rule: 'port',
+    edital: '245/2016',
+    editalUrl: 'https://diariodarepublica.pt/dr/detalhe/edital/245-2016-73852364',
+    notes: ['portWeek'],
+    email: 'capitania.sines@amn.pt',
+    phone: '+351269100200',
+  },
+  {
+    id: 'lagos',
+    name: 'Lagos',
+    page: 'Lagos',
+    rule: 'ask',
+    edital: '173/2016',
+    editalUrl: 'https://diariodarepublica.pt/dr/detalhe/edital/173-2016-73699882',
+    email: 'capitania.lagos@amn.pt',
+    phone: '+351282788464',
+  },
   {
     id: 'portimao',
     name: 'Portimão',
@@ -154,6 +186,7 @@ export const CAPITANIAS = [
     edital: '1733/2023',
     notes: ['beachUnits', 'people'],
     email: 'capitania.portimao@amn.pt',
+    phone: '+351282073503',
   },
   {
     id: 'faro',
@@ -163,6 +196,7 @@ export const CAPITANIAS = [
     edital: '522/2017',
     notes: ['port', 'data'],
     email: 'capitania.faro@amn.pt',
+    phone: '+351289072150',
   },
   {
     id: 'olhao',
@@ -171,15 +205,31 @@ export const CAPITANIAS = [
     rule: 'ask',
     edital: '1-A/2016',
     email: 'capitania.olhao@amn.pt',
+    phone: '+351289079025',
   },
-  { id: 'tavira', name: 'Tavira', page: 'Tavira', rule: 'ask' },
-  { id: 'vrsa', name: 'Vila Real de Santo António', page: 'VilaRealStoAntonio', rule: 'ask' },
+  {
+    id: 'tavira',
+    name: 'Tavira',
+    page: 'Tavira',
+    rule: 'ask',
+    email: 'capitania.tavira@amn.pt',
+    phone: '+351281322438',
+  },
+  {
+    id: 'vrsa',
+    name: 'Vila Real de Santo António',
+    page: 'VilaRealStoAntonio',
+    rule: 'ask',
+    email: 'capitania.vrsantonio@amn.pt',
+    phone: '+351281101550',
+  },
   {
     id: 'funchal',
     name: 'Funchal',
     page: 'Funchal',
     rule: 'ask',
     email: 'capitania.funchal@amn.pt',
+    phone: '+351291213110',
   },
   {
     id: 'porto-santo',
@@ -187,6 +237,7 @@ export const CAPITANIAS = [
     page: 'PortoSanto',
     rule: 'ask',
     email: 'capitania.psanto@amn.pt',
+    phone: '+351291100242',
   },
   {
     id: 'ponta-delgada',
@@ -195,6 +246,7 @@ export const CAPITANIAS = [
     rule: 'ask',
     edital: '813/2017',
     email: 'capitania.pdelgada@amn.pt',
+    phone: '+351296205240',
   },
   {
     id: 'vila-do-porto',
@@ -203,6 +255,7 @@ export const CAPITANIAS = [
     rule: 'ask',
     edital: '420/2018',
     email: 'capitania.vporto@amn.pt',
+    phone: '+351296101560',
   },
   {
     id: 'angra',
@@ -211,6 +264,7 @@ export const CAPITANIAS = [
     rule: 'ask',
     edital: '419/2018',
     email: 'capitania.angra@amn.pt',
+    phone: '+351295204570',
   },
   {
     id: 'praia-da-vitoria',
@@ -219,8 +273,19 @@ export const CAPITANIAS = [
     rule: 'ask',
     edital: '327/2018',
     email: 'capitania.pvitoria@amn.pt',
+    phone: '+351295105134',
   },
-  { id: 'horta', name: 'Horta', page: 'Horta', rule: 'ask' },
+  {
+    id: 'horta',
+    name: 'Horta',
+    page: 'Horta',
+    rule: 'authorization',
+    edital: '340/2018',
+    editalUrl: 'https://diariodarepublica.pt/dr/detalhe/edital/340-2018-114921180',
+    notes: ['commercial', 'people'],
+    email: 'capitania.horta@amn.pt',
+    phone: '+351292208010',
+  },
   {
     id: 'flores',
     name: 'Santa Cruz das Flores',
@@ -229,12 +294,13 @@ export const CAPITANIAS = [
     edital: '554/2018',
     notes: ['commercial', 'people'],
     email: 'capitania.flores@amn.pt',
+    phone: '+351292592224',
   },
 ]
 
-/** A página da capitania, com os editais. */
+/** O edital, se só está no Diário da República, ou a página da capitania, com os editais. */
 export const capitaniaUrl = (/** @type {Capitania} */ c) =>
-  `https://www.amn.pt/DGAM/Capitanias/${c.page}`
+  c.editalUrl ?? `https://www.amn.pt/DGAM/Capitanias/${c.page}`
 
 export const capitaniaById = (/** @type {string} */ id) =>
   CAPITANIAS.find((c) => c.id === id) ?? null

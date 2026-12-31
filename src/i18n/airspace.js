@@ -160,6 +160,7 @@ export const capitaniaAction = (t, c) =>
 export const capitaniaDetail = (t, c) =>
   [
     ...(c.notes ?? []).map((n) => t(`air.note.${n}`)),
+    ...(c.rule === 'port' ? [t('air.coast.portOnly')] : []),
     c.edital
       ? t(c.rule === 'ask' ? 'air.coast.silent' : 'air.coast.edital', { n: c.edital })
       : t('air.coast.noEdital'),

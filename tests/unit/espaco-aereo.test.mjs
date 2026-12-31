@@ -258,7 +258,11 @@ describe('as capitanias', () => {
   test('cada uma tem a sua área, a página e textos para a regra e as notas', () => {
     expect(Object.keys(costa).sort()).toEqual(CAPITANIAS.map((c) => c.id).sort())
     for (const c of CAPITANIAS) {
-      expect(capitaniaUrl(c)).toMatch(/^https:\/\/www\.amn\.pt\/DGAM\/Capitanias\/\w+$/)
+      expect(capitaniaUrl(c)).toMatch(
+        /^https:\/\/(www\.amn\.pt\/DGAM\/Capitanias\/\w+|diariodarepublica\.pt\/dr\/detalhe\/edital\/[\d-]+)$/,
+      )
+      expect(c.email, c.id).toMatch(/^[a-z.]+@amn\.pt$/)
+      expect(c.phone, c.id).toMatch(/^\+3512\d{8}$/)
       for (const n of c.notes ?? []) expect(DICT[`air.note.${n}`], n).toBeTruthy()
       for (const l of ['pt', 'en']) {
         const s = capitaniaSaid((k, v) => translate(l, k, v), c)
@@ -281,6 +285,19 @@ describe('as capitanias', () => {
     expect(capitaniaAction(t, capitaniaById('lisboa'))).toMatch(/AAN/)
     expect(capitaniaDetail(t, capitaniaById('leixoes'))).toMatch(/594\/2018 não fala de drones/)
     expect(capitaniaDetail(t, capitaniaById('tavira'))).toMatch(/Sem edital/)
+    // só o porto: fora dele o edital não pede nada
+    for (const id of ['aveiro', 'sines']) {
+      expect(capitaniaAction(t, capitaniaById(id))).toMatch(/^Sobre o porto, pedir autorização/)
+      expect(capitaniaDetail(t, capitaniaById(id))).toMatch(/autoridade portuária.*Fora do porto/)
+    }
+    // as 48 h são da autorização das «restantes aeronaves», não da comunicação
+    for (const id of ['figueira', 'setubal']) {
+      expect(capitaniaAction(t, capitaniaById(id))).not.toMatch(/48/)
+      expect(capitaniaDetail(t, capitaniaById(id))).toMatch(/pede autorização, 48 h antes/)
+    }
+    expect(capitaniaDetail(t, capitaniaById('horta'))).toMatch(/voos comerciais.*340\/2018/)
+    expect(new Set(CAPITANIAS.map((c) => c.email)).size).toBe(CAPITANIAS.length)
+    expect(new Set(CAPITANIAS.map((c) => c.phone)).size).toBe(CAPITANIAS.length)
     expect(capitaniaById('atlantida')).toBeNull()
   })
 })
@@ -325,7 +342,9 @@ describe('os textos', () => {
       'none',
     ])
     expect(tipo('Interdito nos termos da RCM nº 11-B/2011, de 04/02, exceto')[0]).toBe('restricted')
-    expect(tipo('nos termos da Port.nº 670-A/99, de 30 de junho.')[1]).toBe('monitoring')
+    expect(tipo('nos termos da Port.nº 670-A/99, de 30 de junho.')).toEqual(['prohibited', 'none'])
+    // só monitorização: a excepção da cartografia foi revogada (DL 229/2026)
+    expect(tipo('Interdito nos termos da RCM nº 181/2008.')).toEqual(['restricted', 'monitoring'])
     const ilhas = { name: lang2('Reserva Natural das Ilhas Desertas') }
     expect(tipo('Consultar a página web do IFCN, IP-RAM.', ilhas)).toEqual(['restricted', 'drones'])
     expect(zoneMessage(t, area('Consultar a página web.', ilhas), 'pt')).toMatch(/do IFCN\.$/)
@@ -341,6 +360,31 @@ describe('os textos', () => {
     expect(readCopy(copy)?.zones[0].type).toBe('authorization')
     const aberta = zona({ message: lang2('Categoria aberta: todos os voos proibidos') })
     expect(zoneAction(t, aberta, 'pt')).toBe('Voo proibido na categoria aberta')
+    // Mafra vem como «com autorização», com a mesma mensagem
+    const mafra = reviewed({ ...aberta, type: 'authorization' })
+    expect(mafra.type).toBe('prohibited')
+    expect(zoneAction(t, mafra, 'pt')).toBe('Voo proibido na categoria aberta')
+  })
+  test('as áreas marinhas dos Açores são da entidade que as gere', () => {
+    const acores = (pt, email = 'drones.sraac@azores.gov.pt') =>
+      reviewed({
+        ...zona(),
+        type: 'authorization',
+        group: 'nature',
+        name: { pt, en: pt },
+        by: [{ name: { pt: 'DRAAC', en: 'DRAAC' }, email }],
+      })
+    for (const n of [
+      'Reserva Natural dos Ilhéus das Formigas',
+      'Área Protegida para a Gestão de Recursos da Costa Sudeste',
+      'Área Protegida de Gestão de Recursos da Caloura - Ilhéu de Vila Franca',
+      'Área Protegida de Gestão de Recursos do Canal Faial-Pico/Sector Faial',
+      'Área Protegida para a Gestão de Recursos do Canal Faial - Pico/Setor Pico',
+    ])
+      expect(acores(n).by[0].email, n).toBe('info.drpm@azores.gov.pt')
+    const terra = acores('Reserva Natural do Ilhéu da Praia')
+    expect(terra.by[0].email).toBe('drones.sraac@azores.gov.pt')
+    expect(contactOf(terra)).toMatchObject({ email2: 'info.sraac@azores.gov.pt', how: 'azores' })
   })
   test('o limite de altura contra a do voo', () => {
     const l = zona({
@@ -482,12 +526,12 @@ describe('contactos em vigor (#336)', () => {
     expect(by.form).toMatch(/^https:\/\/www\.icnf\.pt\/api\/file\/doc\//)
   })
 
-  test('Madeira e ANAC: a plataforma de cada uma; nas condições de altura, só a página', () => {
+  test('Madeira e ANAC: a plataforma de cada uma; nas condições de altura, também', () => {
     expect(contactOf(zone({ email: 'ifcn@madeira.gov.pt' })).platform).toMatch(/simplifica/)
     expect(contactOf(zone({ email: 'uas.spec@anac.pt' }, 'air')).platform).toMatch(/uas\.anac\.pt/)
     const open = contactOf(zone({ email: 'drones@anac.pt' }, 'air'))
     expect(open.email).toBe('drones@anac.pt')
-    expect(open.platform).toBeUndefined()
+    expect(open).toMatchObject({ how: 'anacAbove', platform: expect.stringMatching(/uas\.anac/) })
   })
 
   test('uma reserva por NOTAM tem o email em vigor, sem plataforma', () => {
@@ -506,5 +550,14 @@ describe('contactos em vigor (#336)', () => {
     const real = { email: 'geral@exemplo.pt', url: 'https://exemplo.pt' }
     expect(contactOf(zone(real, 'air'))).toMatchObject(real)
     expect(contactOf(zone(null))).toEqual({})
+  })
+
+  test('os aeródromos com contactos mortos ou de outra pessoa', () => {
+    const de = (email, url) => contactOf(zone({ email, phone: '+351937354535', url }, 'air'))
+    expect(de('josemvideira.aero@gmail.com').email).toBe('diretor.aerodromo@chaves.pt')
+    expect(de('geral@cm-pontedesor.pt').email).toBe('aerodromo.lpso@cm-pontedesor.pt')
+    expect(de('afis@cm-vilareal.pt').email).toBe('aerodromo@cm-vilareal.pt')
+    expect(de('ebatista@aerolezeria.pt')).toEqual({ phone: '+351937354535' })
+    expect(de('lppiydya@sata.pt', 'http://www.sata.pt').url).toBeUndefined()
   })
 })
