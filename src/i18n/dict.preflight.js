@@ -1567,6 +1567,7 @@ export default {
   'preflight.cell.radioAt': { pt: '~{m} m', en: '~{m} m' },
   /* ---- Espaço aéreo (#323) ---- */
   'preflight.airspace-prohibited': { pt: '{name}: {what}', en: '{name}: {what}' },
+  'preflight.airspace-restricted': { pt: '{name}: {what}', en: '{name}: {what}' },
   'preflight.airspace-authorization': { pt: '{name}: {what}', en: '{name}: {what}' },
   'preflight.airspace-conditional': { pt: '{name}: {what}', en: '{name}: {what}' },
   'preflight.airspace-notam': { pt: 'NOTAM {name}: {what}', en: 'NOTAM {name}: {what}' },

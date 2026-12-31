@@ -64,17 +64,23 @@ function Legend() {
       <rect key="s" x="2" y="2" width="22" height="12" fill="#f8717140" stroke="#f87171" />,
     ],
     [
+      'restricted',
+      <rect key="s" x="2" y="2" width="22" height="12" fill="#fb923c38" stroke="#fb923c" />,
+    ],
+    [
       'limited',
       <rect key="s" x="2" y="2" width="22" height="12" fill="#fbbf2418" stroke="#fbbf24" />,
     ],
     [
       'small',
       <g key="s">
-        <circle cx="8" cy="8" r="4" fill="#f87171" />
-        <circle cx="18" cy="8" r="4" fill="#fbbf24" />
+        <circle cx="4.5" cy="8" r="3.5" fill="#f87171" />
+        <circle cx="13" cy="8" r="3.5" fill="#fb923c" />
+        <circle cx="21.5" cy="8" r="3.5" fill="#fbbf24" />
       </g>,
     ],
     ['coast', <path key="s" d="M2 8h22" stroke="#67e8f9" strokeWidth="2" strokeDasharray="4 3" />],
+    ['shore', <rect key="s" x="2" y="4" width="22" height="8" fill="#67e8f960" stroke="#67e8f9" />],
     [
       'mission',
       <rect key="s" x="4" y="2" width="18" height="12" fill="#ffffff20" stroke="#f8fafc" />,

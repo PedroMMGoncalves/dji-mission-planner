@@ -972,8 +972,10 @@ export function topicsPt({ onShowDisclaimer, t }) {
             <strong>ANAC</strong> (aviação, natureza, militares e reservas por NOTAM) e as{' '}
             <strong>capitanias</strong>, no mar e nos rios. Toque no mapa, ou procure uma zona, uma
             capitania ou um concelho, para ver o que se aplica nesse ponto, o que tem de pedir, a
-            quem e até que altura. A vermelho estão as zonas proibidas; a amarelo, as que pedem
-            autorização ou têm condições. O nome de cada zona da lista realça-a no mapa.
+            quem e até que altura. A vermelho estão as zonas proibidas; a laranja, as proibidas
+            salvo autorização, como muitas áreas protegidas do ICNF; a amarelo, as que pedem
+            autorização ou têm condições. A faixa azul em terra é a margem que conta para a
+            capitania. O nome de cada zona da lista realça-a no mapa.
           </p>
           <p>
             Em <strong>O seu voo</strong> escolha o dia e a altura: ficam só as zonas desse dia, e

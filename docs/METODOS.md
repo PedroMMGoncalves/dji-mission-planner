@@ -4509,13 +4509,23 @@ browser. O preflight não segue essa escolha. Nas zonas que a ANAC deixa voar at
 o limite com a altura do voo, ou com a máxima da missão. O nome de um código militar diz o tipo de área do AIP: D
 perigosa, R restrita, P proibida, TRA reserva temporária.
 
+**Proibidas que se podem autorizar.** O tipo que a ANAC dá revê-se à leitura (`reviewed`, em `anac.js`). As zonas
+«proibidas» cuja mensagem diz que carecem de autorização da AAN passam a pedir autorização. As áreas protegidas dadas como
+interditas nos termos de um diploma ficam «proibidas, salvo autorização» quando ele deixa o ICNF (ou o IFCN, na Madeira)
+autorizar alguns voos, e diz-se quais. Os 17 diplomas do continente e os 2 da Madeira foram lidos no Diário da República
+e na página do IFCN em 31 de Dezembro de 2026, e o artigo de cada um está em `src/data/planosNatureza.js`. Os do Tejo
+Internacional, São Jacinto, Malcata, Sado, Arriba Fóssil da Caparica e parte marinha da Arrábida não prevêem essa
+autorização e ficam proibidas. Quase todos falam de «aeronaves com motor» abaixo de 1000 pés, e não de drones; a ANAC aplica-os
+aos drones. Um diploma que não esteja na lista fica como a ANAC o dá.
+
 **Capitanias.** As regras vêm dos editais publicados em amn.pt, lidos em 31 de Dezembro de 2026
 (`src/data/capitanias.js`). As áreas (`public/capitanias.json`) são aproximadas: linha de costa da DGT
 (EuroRegionalMap, 1:250 000), limite das 12 milhas da DGRM, limites laterais do quadro n.º 1 do Regulamento
 Geral das Capitanias (Decreto-Lei 265/72) e, para os rios, o eixo do OpenStreetMap. Em Aveiro, Caminha e Figueira da Foz
 juntou-se o polígono oficial da DGRM; a área traçada coincide com ele em 96 %, 82 % e 99,8 % (intersecção sobre
 reunião). O limite entre a Praia da Vitória e Angra é aproximado. Conta-se a capitania até `COAST_NEAR_M` da orla e
-`RIVER_NEAR_M` do eixo de um rio: os 50 m da margem mais a incerteza do desenho.
+`RIVER_NEAR_M` do eixo de um rio: os 50 m da margem mais a incerteza do desenho. É a faixa que o mapa mostra em terra
+(`orla`, simplificada a 20 m). Falhas de menos de 1500 m entre troços do mesmo rio foram ligadas em linha recta.
 
 **O que toca.** Verificam-se a área, cada voo (sem os saltos entre voos) e as bases: pontos dentro da zona, troços
 que cruzam o contorno e zonas pequenas dentro da área. As distâncias são planas, com o cosseno da latitude local.

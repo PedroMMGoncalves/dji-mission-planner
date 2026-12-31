@@ -94,19 +94,19 @@ export function useAirspace() {
   const openFile = useCallback(
     async (file) => {
       const now = Date.now()
-      let read = null
+      let raw = null
       try {
         const data = JSON.parse((await file.text()).replace(/^\uFEFF/, ''))
-        read = readCopy(compactCopy(data, new Date(fileTime(file, now)).toISOString()))
+        raw = compactCopy(data, new Date(fileTime(file, now)).toISOString())
       } catch {
         /* não é o ficheiro da ANAC, ou está incompleto */
       }
-      if (!read) return 'bad'
-      const copy = read
+      const copy = readCopy(raw)
+      if (!copy) return 'bad'
       if (state.copy && newest(state.copy, copy) !== copy) return 'older'
       setState({ status: 'ready', copy, offline: false, mine: true, now })
       const cache = await openCache()
-      await cache?.put(FILE_KEY, new Response(JSON.stringify(copy))).catch(() => {})
+      await cache?.put(FILE_KEY, new Response(JSON.stringify(raw))).catch(() => {})
       return 'ok'
     },
     [state.copy],

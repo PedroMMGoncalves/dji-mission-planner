@@ -10,7 +10,8 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 - **Espaço aéreo**: um mapa nacional, no escudo do cabeçalho, com as zonas da ANAC (aviação, natureza, militares e
   NOTAM) e as capitanias. Um toque no mapa diz o que há nesse ponto, o que se tem de pedir, a quem e até que
-  altura. Pode escolher o dia e a altura do voo, e realçar cada zona no mapa. As zonas vêem-se também no mapa da
+  altura. Pode escolher o dia e a altura do voo, e realçar cada zona no mapa. As áreas protegidas dizem se o ICNF
+  pode autorizar o voo, e a margem que conta para cada capitania está desenhada. As zonas vêem-se também no mapa da
   missão, e o preflight avisa das que ela toca. As zonas são uma cópia com a hora à vista, e pode abrir o ficheiro
   que descarregar da ANAC para as ter em dia; as regras das capitanias são as dos editais lidos em 31 de Dezembro
   de 2026.

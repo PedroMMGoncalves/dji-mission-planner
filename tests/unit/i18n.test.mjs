@@ -29,6 +29,7 @@ import specDict from '../../src/i18n/dict.spec.js'
 import importsDict from '../../src/i18n/dict.imports.js'
 import airspaceDict from '../../src/i18n/dict.airspace.js'
 import { CAPITANIAS } from '../../src/data/capitanias.js'
+import { PLAN_ROUTES } from '../../src/data/planosNatureza.js'
 import { ZONE_TYPES } from '../../src/mission/airspace/check.js'
 import { capitaniaSaid, dateTime, zoneSaid } from '../../src/i18n/airspace.js'
 import { AIRSPACE_CODES, airspaceItems } from '../../src/mission/airspace/preflightItems.js'
@@ -157,7 +158,8 @@ const FAMILIES = {
   ],
   'air.region.*': ['mainland', 'azores', 'madeira'],
   'air.group.*': ['air', 'nature', 'military', 'coast', 'notam'],
-  'air.legend.*': ['prohibited', 'limited', 'small', 'coast', 'mission'],
+  'air.legend.*': ['prohibited', 'restricted', 'limited', 'small', 'coast', 'shore', 'mission'],
+  'air.plan.*': [...new Set(Object.values(PLAN_ROUTES))],
   'air.worst.*': [...ZONE_TYPES.filter((x) => x !== 'info'), 'coast', 'none', 'unread'],
   'air.do.*': ZONE_TYPES.filter((x) => x !== 'info'),
   'air.msg.*': ['runway', 'aerodrome', 'heliport', 'afis'],
@@ -298,6 +300,7 @@ const UNUSED = ['safety.checklistLine']
 const PINNED = {
   // zoneSaid e capitaniaSaid (i18n/airspace.js), por preflightItems.js
   'preflight.airspace-prohibited': 'name what',
+  'preflight.airspace-restricted': 'name what',
   'preflight.airspace-authorization': 'name what',
   'preflight.airspace-conditional': 'name what',
   'preflight.airspace-notam': 'name what',

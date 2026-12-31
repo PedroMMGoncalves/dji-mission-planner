@@ -3,20 +3,21 @@
  * (scripts/anac-copia.mjs) ou o ficheiro que se descarrega da ANAC e se abre aqui. O sítio
  * da ANAC não deixa outra página ler o ficheiro directamente. Lógica pura.
  */
+import { DRONES_WITH_PERMIT, PLAN_ROUTES } from '../../data/planosNatureza.js'
 import { NATIONAL_SPAN_DEG } from '../limits/airspace.js'
 
 export const COPY_VERSION = 1
 
 /**
  * @typedef {{pt: string, en: string}} Text
- * @typedef {'prohibited'|'authorization'|'conditional'|'info'} ZoneType
+ * @typedef {'prohibited'|'restricted'|'authorization'|'conditional'|'info'} ZoneType
  * @typedef {'air'|'nature'|'military'|'notam'} ZoneGroup
  * @typedef {{from: string|null, to: string|null, hours?: {from: string, to: string}[]}} ZonePeriod
  *   `hours`: horas UTC «08:00», ou «BMCT»/«EECT» (o crepúsculo civil)
  * @typedef {{name: Text, email?: string, phone?: string, url?: string}} ZoneContact
  * @typedef {{id: string, name: Text, type: ZoneType, group: ZoneGroup, lowerM: number,
  *   upperM: number, ref: 'AGL'|'AMSL', message: Text, by: ZoneContact[],
- *   periods: ZonePeriod[], notam?: string, national?: true,
+ *   periods: ZonePeriod[], plan?: import('../../data/planosNatureza.js').PlanRoute, notam?: string, national?: true,
  *   circle?: {center: number[], radiusM: number}, areas?: number[][][][]}} Zone
  * @typedef {{v: number, at: string, zones: Zone[]}} AirspaceCopy
  */
@@ -158,12 +159,29 @@ export function fileTime({ name, lastModified }, now) {
 /** A mais recente de duas cópias. @param {AirspaceCopy|null} a @param {AirspaceCopy|null} b */
 export const newest = (a, b) => (a && b ? (Date.parse(b.at) > Date.parse(a.at) ? b : a) : (a ?? b))
 
-/** Uma cópia lida da rede que tem a forma esperada, ou null. @returns {AirspaceCopy|null} */
+/**
+ * O que a zona é, para além do tipo que a ANAC lhe dá. Há «proibidas» que a própria
+ * mensagem diz carecerem de autorização da AAN, e áreas protegidas onde o diploma deixa
+ * autorizar alguns voos: `restricted`, proibida salvo autorização.
+ * @param {Zone} z @returns {Zone}
+ */
+export function reviewed(z) {
+  if (z.type !== 'prohibited') return z
+  const said = z.message?.pt ?? ''
+  if (/carecem de autoriza[cç][aã]o da AAN/i.test(said)) return { ...z, type: 'authorization' }
+  if (z.group !== 'nature') return z
+  const law = /n\.?º\s*([\d-]+(?:-?[A-Z])?\/\d{2,4})/i.exec(said)?.[1].toUpperCase()
+  const plan = (law && PLAN_ROUTES[law]) || (DRONES_WITH_PERMIT.test(z.name.pt) ? 'drones' : null)
+  if (!plan) return z
+  return { ...z, plan, type: plan === 'none' ? 'prohibited' : 'restricted' }
+}
+
+/** Uma cópia lida da rede que tem a forma esperada, com as zonas revistas, ou null. @returns {AirspaceCopy|null} */
 export function readCopy(data) {
   const ok =
     data?.v === COPY_VERSION &&
     Number.isFinite(Date.parse(data.at)) &&
     Array.isArray(data.zones) &&
     data.zones.every((z) => z?.id && z.name && z.type && (z.circle || z.areas || z.national))
-  return ok ? data : null
+  return ok ? { ...data, zones: data.zones.map(reviewed) } : null
 }

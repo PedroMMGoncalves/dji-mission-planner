@@ -103,10 +103,7 @@ await scenario('espaco-aereo', async () => {
   await page.waitForFunction(() => location.hash === '#espaco-aereo')
   check('a lista do preflight fecha-se', !(await lista.isVisible()))
   const missao = await texto(page)
-  check(
-    'abre na missão, com o pior em cima',
-    /A missão aberta\s+.*Zona proibida a drones/s.test(missao),
-  )
+  check('abre na missão, com o pior em cima', /A missão aberta\s+.*Zona proibida/s.test(missao))
   check(
     'com o contacto',
     await pagina(page).locator('a[href="mailto:zona@exemplo.pt"]').first().isVisible(),

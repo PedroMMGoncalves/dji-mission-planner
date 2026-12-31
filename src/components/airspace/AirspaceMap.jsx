@@ -12,6 +12,7 @@ import { DOT_PX } from '../../mission/limits/airspace.js'
 import {
   MISSION_COLOR,
   ZONE_COLORS,
+  ZONE_FILL,
   coastShapes,
   drawnZones,
   zoneShape,
@@ -30,6 +31,8 @@ const PICK_PANE = 'air-pick'
 const MARK_PANE = 'air-mark'
 /** A escolhida: as mesmas cores, e cinzento para o que é só para saber. */
 const PICK_COLORS = { ...ZONE_COLORS, info: '#cbd5e1' }
+
+const LABEL_KIND = { prohibited: 'red', restricted: 'orange' }
 
 /** Os nomes com mais proveito primeiro: as capitanias, a natureza e os aeroportos, e os militares. */
 const LABEL_ORDER = { nature: 0, air: 1, notam: 1, military: 2 }
@@ -126,13 +129,13 @@ export default function AirspaceMap({
     if (coast && groups.has('coast')) coastShapes(coast, {}).forEach((s) => s.addTo(group))
     const shown = drawnZones(zones, now, day)
       .filter((z) => groups.has(z.group))
-      .sort((a, b) => Number(a.type === 'prohibited') - Number(b.type === 'prohibited'))
+      .sort((a, b) => (ZONE_FILL[a.type] ?? 0) - (ZONE_FILL[b.type] ?? 0))
     /** @type {{text: string, kind: string, at: number[], order: number, size: number}[]} */
     const names = []
     for (const z of shown) {
       const shape = zoneShape(z, {
         interactive: false,
-        fillOpacity: z.type === 'prohibited' ? 0.24 : 0.06,
+        fillOpacity: ZONE_FILL[z.type] ?? 0.06,
       })
       const at = z.circle ? z.circle.center : labelPoint(z.areas)
       const box = z.circle
@@ -153,7 +156,7 @@ export default function AirspaceMap({
       if (size > 44)
         names.push({
           text: zoneName(z, lang),
-          kind: z.type === 'prohibited' ? 'red' : 'amber',
+          kind: LABEL_KIND[z.type] ?? 'amber',
           at,
           order: LABEL_ORDER[z.group],
           size,

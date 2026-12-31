@@ -4,9 +4,10 @@ import { CAPITANIAS } from '../../data/capitanias.js'
 import { zoneCounts } from '../../mission/airspace/check.js'
 import { toLatLng } from './leaflet.js'
 
-/** Só duas cores para as zonas: o que é proibido, e o que pede autorização ou tem condições. */
+/** Três cores: o proibido, o proibido salvo autorização, e o que pede autorização ou tem condições. */
 export const ZONE_COLORS = {
   prohibited: '#f87171',
+  restricted: '#fb923c',
   authorization: '#fbbf24',
   conditional: '#fbbf24',
 }
@@ -14,6 +15,9 @@ export const COAST_COLOR = '#67e8f9'
 export const MISSION_COLOR = '#f8fafc'
 
 const PANE = 'airspace'
+
+/** O cheio de cada uma no mapa nacional: mais forte no que é proibido. */
+export const ZONE_FILL = { prohibited: 0.24, restricted: 0.2 }
 
 /** As que se desenham: em vigor ou por começar, com restrição. */
 export const drawnZones = (zones, now, day = '') =>
@@ -29,12 +33,22 @@ export function zoneShape(z, opts) {
     : L.polygon(/** @type {any} */ (rings(z.areas)), style)
 }
 
-/** As áreas das capitanias: o mar a tracejado, e os rios pelo eixo. */
+/** As áreas das capitanias: o mar a tracejado, os rios pelo eixo, e a faixa de terra que conta. */
 export function coastShapes(coast, opts) {
   const style = { color: COAST_COLOR, interactive: false, ...opts }
   return CAPITANIAS.filter((c) => coast[c.id]).flatMap((c) => {
-    const { areas, rios } = coast[c.id]
+    const { areas, rios, orla } = coast[c.id]
     return [
+      ...(orla?.length
+        ? [
+            L.polygon(/** @type {any} */ (rings(orla)), {
+              weight: 1,
+              opacity: 0.6,
+              fillOpacity: 0.28,
+              ...style,
+            }),
+          ]
+        : []),
       L.polygon(/** @type {any} */ (rings(areas)), {
         weight: 1,
         opacity: 0.75,
@@ -72,7 +86,7 @@ export function drawAirspace({ mapRef, layersRef, on, zones, coast, now }) {
   const shapes = [
     ...(coast ? coastShapes(coast, base) : []),
     ...drawnZones(zones, now).map((z) =>
-      zoneShape(z, { ...base, fillOpacity: z.type === 'prohibited' ? 0.12 : 0.05 }),
+      zoneShape(z, { ...base, fillOpacity: ZONE_FILL[z.type] ? ZONE_FILL[z.type] / 2 : 0.05 }),
     ),
   ]
   shapes.forEach((s) => s.addTo(group))
