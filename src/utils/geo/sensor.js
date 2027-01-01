@@ -22,6 +22,7 @@ export function resolveSensor(payload, customSensor) {
       sensorHeight: payload.sensorHeight,
       focalLength: payload.focalLength,
       imageWidth: payload.imageWidth,
+      ...(payload.smartOblique ? { smartOblique: payload.smartOblique } : {}),
     }
   }
   if (payload.type === 'lidar') {

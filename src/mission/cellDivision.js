@@ -112,6 +112,8 @@ export function cellDivision(
   const { speed, spacingM, overshootM = 0, tieLine = false, tieEveryM = null } = planOpts
   const bufferPct = planOpts.bufferPct > 0 ? planOpts.bufferPct : 0
   const bufferM = planOpts.bufferM > 0 ? planOpts.bufferM : 0
+  // a oblíqua inteligente alarga cada célula do mesmo, seja qual for o lado
+  const reachM = planOpts.reachM > 0 ? planOpts.reachM : 0
   const usableS = batteryMin > 0 ? batteryMin * 60 * (1 - reservePct / 100) : 0
   // o tempo de uma célula, igual no lado e na fusão das tiras
   const timing = {
@@ -140,12 +142,13 @@ export function cellDivision(
           // e de um lado: a do canto cresce bufferM em cada direcção, que é
           // metade de cada lado no modelo do quadrado (cellsWithMargin)
           ...(bufferM > 0 ? { bufferM: bufferM / 2 } : {}),
+          ...(reachM > 0 ? { bufferM: reachM } : {}),
         },
         { zoneRadiusM },
       ).side
     : split.tileSize
   // a margem de um quadrado de lado `side`, em metros (cellBuffersM)
-  const pctM = (side) => (bufferPct / 100) * (side / 2)
+  const pctM = (side) => reachM || (bufferPct / 100) * (side / 2)
   const contour = bufferM > 0 ? onContour(ring) : null
   const sightAt = (side) =>
     flightRadiusM > 0
@@ -294,7 +297,7 @@ export function cellDivision(
     /** @type {Array<ReturnType<typeof divideAt>>} */
     const possible = []
     // acima do tamanho da área é sempre a mesma célula, salvo a margem em %
-    const largest = bufferPct > 0 ? wanted : Math.min(wanted, spanM)
+    const largest = bufferPct > 0 || reachM > 0 ? wanted : Math.min(wanted, spanM)
     let failed = wanted
     const climb = (from) => {
       // (numa área de poucas células um lado maior pode caber sem o do meio caber)

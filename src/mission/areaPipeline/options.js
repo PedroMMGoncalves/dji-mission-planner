@@ -18,6 +18,7 @@ import {
 } from '../magnetometer.js'
 import { cameraPace, cameraSpeed } from '../photoPace.js'
 import { pointCloudPhotos, pointCloudTurnM } from '../pointCloud.js'
+import { perViewPayload } from '../smartOblique.js'
 import { triggerInterval } from '../triggerInterval.js'
 
 /**
@@ -62,11 +63,15 @@ export function areaTrigger(params, { alongM, sensorType, speed, heldM = null })
  * A velocidade a que se voa, com o disparo e o passo entre fotos a ela: a escrita ou, se a
  * câmara não a acompanha, a que acompanha (cameraSpeed). É a que vai para o ficheiro e para
  * todas as contas.
- * @param {Parameters<typeof areaTrigger>[0] & {waypointStops?: string}} params
+ * @param {Parameters<typeof areaTrigger>[0] & {waypointStops?: string, obliqueViews?: number}} params
  * @param {{alongM: number, sensorType: string, speed: number, payload: any, minSpeed: number}} o
  *   `speed`: a escrita, já dentro dos limites da aeronave; `minSpeed`: a mínima dela
  */
-export function areaFlight(params, { alongM, sensorType, speed: asked, payload, minSpeed }) {
+export function areaFlight(
+  params,
+  { alongM, sensorType, speed: asked, payload: mounted, minSpeed },
+) {
+  const payload = perViewPayload(mounted, params.obliqueViews)
   const at = (speed, heldM = null) => areaTrigger(params, { alongM, sensorType, speed, heldM })
   const written = at(asked)
   const timed = params.triggerMode === 'time'
@@ -128,7 +133,8 @@ export const photoCounting = (pace, { params, spacingM, sensor = null, speed = 0
   }
   return (
     pace && {
-      stepM: pace.stepM,
+      // com a oblíqua inteligente, uma de cada direcção em cada passo (na orla são menos)
+      stepM: pace.stepM / (params.obliqueViews ?? 1),
       share: pace.share,
       byPoint: params.triggerMode === 'waypoint',
       spacingM,
@@ -151,6 +157,7 @@ export const areaGsdPitch = ({ crosshatch, includeNadir, gimbalPitch }) =>
  * @typedef {{spacingM: number, angleDeg: number, bufferPct: number, photoIntervalM: number,
  *   speed: number, crosshatch: boolean, includeNadir: boolean, overshootM: number,
  *   tieLine: boolean, tieEveryM: number|null, tieCorners?: boolean, bufferM?: number,
+ *   reachM?: number,
  *   photoMode: string, waypointStops: string, lineChangeS: number|null,
  *   coreMarks?: boolean, coreBreakM?: number|null, minPhotoStepM: number}} PlanOptions
  */
@@ -181,6 +188,7 @@ export const areaGsdPitch = ({ crosshatch, includeNadir, gimbalPitch }) =>
  *   speed: number, photoIntervalM: number|null, photoStepM: number|null, triggerMode: string, gimbalPitch: number,
  *   crosshatch: boolean, includeNadir: boolean, tieLine: boolean, waypointStops: string,
  *   fixedHeadingDeg: number|null, coordinatedTurnM: number|null,
+ *   smartOblique?: {pitch: number, frontPct: number, sidePct: number, direction: number},
  *   coordinatedCornerM: number|null, frontOverlapPct: number, lineChangeS: number|null}} ExportOptions
  */
 
@@ -238,6 +246,7 @@ export function areaOptions(params, { sensor, spacingM, intervalM, speed, pace =
     tieEveryM,
     ...(params.tieCorners === false ? { tieCorners: false } : {}),
     ...(params.bufferM > 0 ? { bufferM: params.bufferM } : {}),
+    ...(params.obliqueReachM > 0 ? { reachM: params.obliqueReachM } : {}),
     photoMode,
     waypointStops: params.waypointStops,
     lineChangeS,
@@ -264,6 +273,7 @@ export function areaOptions(params, { sensor, spacingM, intervalM, speed, pace =
       bufferPct: Math.max(0, params.bufferPct || 0),
       // a margem em metros alarga só as células do bordo, e de um lado
       ...(params.bufferM > 0 ? { bufferM: params.bufferM / 2 } : {}),
+      ...(params.obliqueReachM > 0 ? { bufferM: params.obliqueReachM } : {}),
       tieEveryM,
       lineChangeS,
       fixedS: overheadS,
@@ -304,6 +314,16 @@ export function areaOptions(params, { sensor, spacingM, intervalM, speed, pace =
       coordinatedCornerM: lineSurvey ? magCornerDampingM(params.overshoot) : null,
       frontOverlapPct: params.frontOverlap,
       lineChangeS,
+      ...(params.smartOblique
+        ? {
+            smartOblique: {
+              pitch: params.smartObliquePitch,
+              frontPct: params.frontOverlap,
+              sidePct: params.sideOverlap,
+              direction: params.angle,
+            },
+          }
+        : {}),
     },
     lineSurvey,
     reciprocal: Boolean(isMagnetometer(sensor.type) && params.magReciprocal),

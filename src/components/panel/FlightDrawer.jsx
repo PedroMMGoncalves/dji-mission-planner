@@ -1,5 +1,7 @@
 // Gaveta do cartão 3 do painel da área: com câmara ou LiDAR, as passagens, as linhas, o terreno e o
 // disparo; com o magnetómetro, o desenho, os extremos das linhas, a calibração e os tempos.
+import { useRef } from 'react'
+import { PARAM_LIMITS } from '../../mission/limits/params.js'
 import { sensorControls } from '../../data/sensorTypes.js'
 import { magToleranceM } from '../../mission/magHeights.js'
 import { magOvershootM, overlapUnused } from '../../mission/magnetometer.js'
@@ -82,6 +84,8 @@ export default function FlightDrawer({
   stops,
   sideAlign = null,
 }) {
+  // se «Seguir o terreno» estava ligado antes da oblíqua inteligente
+  const followed = useRef(false)
   // o que este sensor usa: o que não usa não se mostra, diz-se
   const uses = sensorControls(sensor)
   // onde a sobreposição entre voos não entra, o valor guarda-se e o campo diz porquê
@@ -107,49 +111,90 @@ export default function FlightDrawer({
           part="passagens"
           summary={<StateText items={groups.passes} />}
         >
-          <Switch
-            label={t('cp.orientation.crosshatch')}
-            description={
-              params.crosshatch
-                ? t('cp.orientation.crosshatchHint', { deg: (params.angle + 90) % 360 })
-                : null
-            }
-            help={t('cp.orientation.crosshatchHelp')}
-            checked={params.crosshatch}
-            onChange={(on) => setParam('crosshatch', on)}
-          />
-          {params.crosshatch && (
-            <div className="rounded-lg border border-slate-800 bg-sunken p-3">
-              <Switch
-                label={t('cp.orientation.includeNadir')}
-                help={t('cp.orientation.includeNadirHint')}
-                checked={Boolean(params.includeNadir)}
-                onChange={(on) => setParam('includeNadir', on)}
-              />
-            </div>
+          {sensor?.smartOblique && (
+            <Switch
+              label={t('cp.orientation.smartOblique')}
+              description={
+                params.smartOblique
+                  ? t('cp.orientation.smartObliqueHint', { m: Math.round(params.obliqueReachM) })
+                  : null
+              }
+              help={t('cp.orientation.smartObliqueHelp')}
+              checked={Boolean(params.smartOblique)}
+              testId="smart-oblique"
+              onChange={(on) => {
+                // o Pilot 2 não a voa a seguir o terreno; ao desligá-la, volta o que estava
+                if (on) followed.current = terrainFollow.enabled
+                setParam('smartOblique', on)
+                if (on ? terrainFollow.enabled : followed.current)
+                  setTerrainFollow({ ...terrainFollow, enabled: !on })
+              }}
+            />
           )}
-          <Switch
-            label={t('cp.orientation.tieLine')}
-            help={t('cp.orientation.tieLineHint')}
-            checked={Boolean(params.tieLine)}
-            onChange={(on) => setParam('tieLine', on)}
-          />
-          {uses.gimbal && (
+          {params.smartOblique && (
             <Field
-              label={t('cp.flight.gimbalPitch')}
+              label={t('cp.orientation.smartObliquePitch')}
               unit="°"
-              help={t('cp.flight.gimbalHint')}
               className="w-full [&_label]:w-40"
             >
               <NumberInput
                 className={fieldInput}
-                value={params.gimbalPitch}
-                min={-90}
-                max={0}
+                testId="smart-oblique-pitch"
+                value={params.smartObliquePitch}
+                min={PARAM_LIMITS.smartObliquePitch[0]}
+                max={PARAM_LIMITS.smartObliquePitch[1]}
                 step={5}
-                onChange={(v) => setParam('gimbalPitch', Math.max(-90, Math.min(0, v)))}
+                onChange={(v) => setParam('smartObliquePitch', v)}
               />
             </Field>
+          )}
+          {!params.smartOblique && (
+            <>
+              <Switch
+                label={t('cp.orientation.crosshatch')}
+                description={
+                  params.crosshatch
+                    ? t('cp.orientation.crosshatchHint', { deg: (params.angle + 90) % 360 })
+                    : null
+                }
+                help={t('cp.orientation.crosshatchHelp')}
+                checked={params.crosshatch}
+                onChange={(on) => setParam('crosshatch', on)}
+              />
+              {params.crosshatch && (
+                <div className="rounded-lg border border-slate-800 bg-sunken p-3">
+                  <Switch
+                    label={t('cp.orientation.includeNadir')}
+                    help={t('cp.orientation.includeNadirHint')}
+                    checked={Boolean(params.includeNadir)}
+                    onChange={(on) => setParam('includeNadir', on)}
+                  />
+                </div>
+              )}
+              <Switch
+                label={t('cp.orientation.tieLine')}
+                help={t('cp.orientation.tieLineHint')}
+                checked={Boolean(params.tieLine)}
+                onChange={(on) => setParam('tieLine', on)}
+              />
+              {uses.gimbal && (
+                <Field
+                  label={t('cp.flight.gimbalPitch')}
+                  unit="°"
+                  help={t('cp.flight.gimbalHint')}
+                  className="w-full [&_label]:w-40"
+                >
+                  <NumberInput
+                    className={fieldInput}
+                    value={params.gimbalPitch}
+                    min={-90}
+                    max={0}
+                    step={5}
+                    onChange={(v) => setParam('gimbalPitch', Math.max(-90, Math.min(0, v)))}
+                  />
+                </Field>
+              )}
+            </>
           )}
           {uses.why && (
             <p data-testid="capture-fixed" className="text-xs leading-relaxed text-slate-300">
@@ -165,18 +210,20 @@ export default function FlightDrawer({
           summary={<StateText items={groups.lines} />}
         >
           {sideAlign && <SideAlignField sideAlign={sideAlign} />}
-          <Switch
-            label={t('cp.flight.manualSpacing')}
-            description={
-              params.spacingMode === 'manual'
-                ? t('cards.spacingManual', { m: params.manualSpacing })
-                : spacing != null
-                  ? t('cards.spacingAuto', { m: spacing.toFixed(1) })
-                  : t('cards.spacingAutoNoValue')
-            }
-            checked={params.spacingMode === 'manual'}
-            onChange={(on) => setParam('spacingMode', on ? 'manual' : 'auto')}
-          />
+          {!params.smartOblique && (
+            <Switch
+              label={t('cp.flight.manualSpacing')}
+              description={
+                params.spacingMode === 'manual'
+                  ? t('cards.spacingManual', { m: params.manualSpacing })
+                  : spacing != null
+                    ? t('cards.spacingAuto', { m: spacing.toFixed(1) })
+                    : t('cards.spacingAutoNoValue')
+              }
+              checked={params.spacingMode === 'manual'}
+              onChange={(on) => setParam('spacingMode', on ? 'manual' : 'auto')}
+            />
+          )}
         </DrawerGroup>
       )}
       {!isMag && groups.terrain.length > 0 && (
@@ -201,7 +248,7 @@ export default function FlightDrawer({
           )}
         </DrawerGroup>
       )}
-      {!isMag && (uses.trigger || uses.heading) && (
+      {!isMag && !params.smartOblique && (uses.trigger || uses.heading) && (
         <DrawerGroup
           title={t(uses.trigger ? 'cards.capture' : 'cards.headingStops')}
           part="disparo"

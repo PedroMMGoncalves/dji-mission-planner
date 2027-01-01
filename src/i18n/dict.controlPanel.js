@@ -374,6 +374,22 @@ export default {
     pt: '«Paralelas», «Perpend.» e «45°» contam-se da orientação do bloco, ou do lado mais longo da área: {deg}°. «Óptima» é a direcção que cobre a área com menos linhas.',
     en: '“Parallel”, “Perpend.” and “45°” are measured from the block orientation, or from the longest side of the area: {deg}°. “Optimal” is the direction that covers the area with the fewest lines.',
   },
+  'cp.orientation.smartOblique': {
+    pt: 'Oblíqua inteligente (Smart Oblique, 3D)',
+    en: 'Smart Oblique (3D)',
+  },
+  'cp.orientation.smartObliqueHint': {
+    pt: 'Cinco direcções numa só passagem. As linhas saem {m} m da área, para cada lado.',
+    en: 'Five directions in a single pass. The lines extend {m} m beyond the area on every side.',
+  },
+  'cp.orientation.smartObliqueHelp': {
+    pt: 'A câmara roda entre fotografias: a prumo, para a frente, para a esquerda, para trás e para a direita. Substitui a dupla grelha num modelo 3D. O KMZ leva a área e as definições, e é o Pilot 2 que desenha as linhas e roda a câmara. Não segue o terreno nem contorna zonas de exclusão.',
+    en: 'The camera swings between photos: straight down, forward, left, back and right. It replaces the crosshatch for a 3D model. The KMZ carries the area and the settings, and Pilot 2 lays out the lines and swings the camera. It does not follow the terrain or go around exclusion zones.',
+  },
+  'cp.orientation.smartObliquePitch': {
+    pt: 'Inclinação das oblíquas',
+    en: 'Oblique pitch',
+  },
   'cp.orientation.crosshatch': {
     pt: 'Dupla grelha perpendicular (crosshatch, 3D)',
     en: 'Perpendicular crosshatch (3D)',

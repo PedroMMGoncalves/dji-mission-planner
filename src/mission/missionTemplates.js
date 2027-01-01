@@ -107,6 +107,8 @@ export const AREA_PARAMS = [
   'crosshatch',
   'includeNadir',
   'gimbalPitch',
+  'smartOblique',
+  'smartObliquePitch',
   'overshoot',
   'tieLine',
   'waypointStops',

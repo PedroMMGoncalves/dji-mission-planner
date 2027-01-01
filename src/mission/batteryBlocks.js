@@ -885,7 +885,12 @@ export function buildBatteryBlocks(ring, opts) {
     const near = vertexW.some((x) => Math.abs(x - w) <= ON_EDGE_M)
     rowW.push(near ? w + (w >= wMid ? -BESIDE_M : BESIDE_M) : w)
   }
-  const marginM = planOpts.bufferPct > 0 ? (planOpts.bufferPct / 100) * ((marginSideM ?? 0) / 2) : 0
+  const marginM =
+    planOpts.reachM > 0
+      ? planOpts.reachM
+      : planOpts.bufferPct > 0
+        ? (planOpts.bufferPct / 100) * ((marginSideM ?? 0) / 2)
+        : 0
   // reentrâncias e buracos: onde pode compensar mudar de faixas
   const corners = []
   rings.forEach((r, i) => {

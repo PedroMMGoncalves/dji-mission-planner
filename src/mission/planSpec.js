@@ -103,7 +103,9 @@ export function planSpec({
   }
   // sem gimbal que o ficheiro rode (Mapper+) não há inclinação a dizer
   const gimbalDeg =
-    sensorControls(sensor).hasGimbal && fin(params.gimbalPitch) ? params.gimbalPitch : null
+    sensorControls(sensor).hasGimbal && fin(params.gimbalPitch) && !params.smartOblique
+      ? params.gimbalPitch
+      : null
   if (sensor?.type === 'lidar') {
     const photos =
       acquisition && sensor.pointCloud
@@ -149,6 +151,7 @@ export function planSpec({
     gimbalDeg,
     crosshatch: Boolean(params.crosshatch),
     nadirPass: Boolean(params.crosshatch && params.includeNadir),
+    ...(params.smartOblique ? { obliqueDeg: params.smartObliquePitch } : {}),
   }
 }
 

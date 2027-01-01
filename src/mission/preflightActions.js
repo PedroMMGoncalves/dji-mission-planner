@@ -357,6 +357,12 @@ export const PREFLIGHT_ACTIONS = {
   'standin-flown': why(NOTE),
   'unverified-combo-enums': why(FIELD),
 
+  /* ---- oblíqua inteligente ---- */
+  'oblique-terrain': { do: 'unfollow-terrain' },
+  'oblique-zones': open('areaCard'),
+  'oblique-split': { do: 'split-battery', else: 'split' },
+  'oblique-lines': why(FIELD),
+
   /* ---- magnetómetro ---- */
   'mag-mode-unsupported': { do: 'go-mode', mode: 'geo' },
   'mag-needs-terrain-follow': { do: 'follow-terrain', else: 'flight' },
@@ -502,6 +508,7 @@ export function preflightActionsFor(
   /** @type {Record<string, boolean>} */
   const possible = {
     'follow-terrain': Boolean(canFollowTerrain),
+    'unfollow-terrain': true,
     'split-battery': Boolean(canSplitBattery),
     'tighten-lines': Boolean(canTightenLines),
     'cover-edge': Boolean(canCoverEdge),

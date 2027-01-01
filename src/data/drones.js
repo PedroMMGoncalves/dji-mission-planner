@@ -60,6 +60,8 @@ import { sensorCaps } from './sensorTypes.js'
  *                  this camera's photos (WideCamera, InfraredCamera, ...); the
  *                  planned-vs-measured tool uses it to keep only this camera's
  *                  files when the aircraft writes one file per lens
+ *  - smartOblique: optional { views }: Pilot 2 swings the camera between photos of a
+ *                  single grid (src/mission/smartOblique.js)
  *  - maxAglM:      optional operational AGL ceiling (warning, T1.3)
  *  - wpml:         { payloadEnumValue, payloadSubEnumValue } (confirm
  *                    against DJI WPML docs if Pilot 2 rejects the import).
@@ -254,6 +256,8 @@ export const PAYLOADS = {
     imageWidth: 4032,
     imageHeight: 3024,
     minTriggerS: 0.7,
+    // cinco direcções numa só rota (perguntas frequentes do Matrice 4)
+    smartOblique: { views: 5 },
     wpml: { payloadEnumValue: 89, payloadSubEnumValue: 0 },
   },
 
@@ -308,6 +312,9 @@ export const PAYLOADS = {
     // without it, the 35 mm of every project saved so far. Nothing in the KMZ
     // names the lens: the routes exported by Pilot 2 that we have carry none.
     lenses: [24, 35, 50],
+    // oblíqua inteligente (src/mission/smartOblique.js): M300 RTK e M350 RTK na tabela do
+    // WPML; no M400, as rotas do Pilot 2 com a P1 trazem o mesmo campo, desligado
+    smartOblique: { views: 5 },
     focalLength: 35.0,
     imageWidth: 8192,
     imageHeight: 5460,

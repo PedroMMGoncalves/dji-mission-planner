@@ -77,12 +77,13 @@ export function topicsPt({ onShowDisclaimer, t }) {
               lateral e a densidade pretendida), direcção das linhas, margem, prolongamento das
               linhas e terreno, que vem ligado numa missão nova, com uma frase que diz a distância
               entre linhas e entre fotografias, ou a densidade. Gaveta «Passagens, câmara e
-              disparo»: dupla grelha, linha de amarração, gimbal, alinhar com um lado, espaçamento
-              manual, tolerância vertical, disparo e rumo; com LiDAR só tem o que esse sensor usa. O
-              botão dela realça o que se mudou. Na «Geofísica», o cartão tem à vista o objectivo, a
-              altura, o espaçamento, a velocidade, a direcção das linhas e o voo de calibração.
-              Fechados, os grupos «Calcular altura e espaçamento» e «Alinhar com estruturas ou um
-              lado» e a gaveta «Linhas de controlo, margem e tempos» mostram os valores alterados.
+              disparo»: oblíqua inteligente, dupla grelha, linha de amarração, gimbal, alinhar com
+              um lado, espaçamento manual, tolerância vertical, disparo e rumo; com LiDAR só tem o
+              que esse sensor usa. O botão dela realça o que se mudou. Na «Geofísica», o cartão tem
+              à vista o objectivo, a altura, o espaçamento, a velocidade, a direcção das linhas e o
+              voo de calibração. Fechados, os grupos «Calcular altura e espaçamento» e «Alinhar com
+              estruturas ou um lado» e a gaveta «Linhas de controlo, margem e tempos» mostram os
+              valores alterados.
             </li>
             <li>
               <strong>4 Divisão em voos</strong> — como a missão se parte por baterias. Gaveta
@@ -134,10 +135,12 @@ export function topicsPt({ onShowDisclaimer, t }) {
             <p>
               <strong>Área</strong> (na barra dos modos, à esquerda do painel) — grelha
               nadir/oblíqua sobre um polígono; inclui a dupla grelha 3D com «Passagem nadir extra
-              (ortomosaico)» e os <strong>pontos de inspecção</strong> como camada extra: marque-os
-              no mapa («Marcar pontos de inspecção», no botão «Pontos de inspecção» do cartão 6 ou
-              na barra sobre o mapa, onde se lê «Inspecção»), edite etiqueta/rumo/pitch/foto,
-              reordene por arrasto ou «Sugerir ordem», e exporte como missão própria.
+              (ortomosaico)», a «Oblíqua inteligente» com a P1 e o M4T (cinco direcções numa só
+              grelha; é o Pilot 2 que desenha as linhas) e os <strong>pontos de inspecção</strong>{' '}
+              como camada extra: marque-os no mapa («Marcar pontos de inspecção», no botão «Pontos
+              de inspecção» do cartão 6 ou na barra sobre o mapa, onde se lê «Inspecção»), edite
+              etiqueta/rumo/pitch/foto, reordene por arrasto ou «Sugerir ordem», e exporte como
+              missão própria.
             </p>
           ),
         },

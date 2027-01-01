@@ -342,7 +342,10 @@ export default function FlightCard({
         canOptimize={hasRing && validation.valid}
         onSetAngleOptimal={onSetAngleOptimal}
       />
-      <LineMargins t={t} params={params} setParam={setParam} {...margins} />
+      {/* com a oblíqua inteligente as margens são as dela */}
+      {!params.smartOblique && (
+        <LineMargins t={t} params={params} setParam={setParam} {...margins} />
+      )}
       <div className="flex flex-col gap-2.5 border-t border-slate-800 pt-3.5">
         <Switch
           label={t('cp.terrain.follow')}

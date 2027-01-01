@@ -79,6 +79,10 @@ export default {
     pt: 'Ligar «Seguir o terreno»',
     en: 'Turn on “Follow the terrain”',
   },
+  'preflight.act.unfollowTerrain': {
+    pt: 'Desligar «Seguir o terreno»',
+    en: 'Turn off “Follow the terrain”',
+  },
   'preflight.act.blockSlack': {
     pt: 'Dividir com {pct} % de folga por voo ({n} voos, agora {now})',
     en: 'Split with {pct} % slack per flight ({n} flights, now {now})',
@@ -1159,6 +1163,22 @@ export default {
   'preflight.nofly-zones-unheld': {
     pt: 'A distância de {margin} m às zonas a não sobrevoar ({n}) não está garantida em toda a rota; veja os bloqueios e os avisos. Fica por levantar uma faixa de {strip} m à volta de cada zona.',
     en: 'The {margin} m distance to the no-overflight zones ({n}) is not guaranteed along the whole route; see the blockers and warnings. A {strip} m strip around each zone will not be surveyed.',
+  },
+  'preflight.oblique-terrain': {
+    pt: 'A oblíqua inteligente não segue o terreno. Desligue «Seguir o terreno».',
+    en: 'Smart Oblique does not follow the terrain. Turn off “Follow the terrain”.',
+  },
+  'preflight.oblique-zones': {
+    pt: 'A oblíqua inteligente não contorna zonas de exclusão: o Pilot 2 voa a área inteira. Retire as zonas ou desenhe a área sem elas.',
+    en: 'Smart Oblique does not go around exclusion zones: Pilot 2 flies the whole area. Remove the zones or draw the area without them.',
+  },
+  'preflight.oblique-split': {
+    pt: 'Com a oblíqua inteligente, cada voo tem de ser uma área fechada. Divida a missão em «Bateria» ou em «Quadrícula».',
+    en: 'With Smart Oblique, each flight must be a closed area. Split the mission by “Battery” or “Grid”.',
+  },
+  'preflight.oblique-lines': {
+    pt: 'É o Pilot 2 que desenha as linhas da oblíqua inteligente. Os tempos e as distâncias são estimados, com as linhas a sair {m} m da área para cada lado: confira-os no comando.',
+    en: 'Pilot 2 lays out the Smart Oblique lines. Times and distances are estimates, with the lines extending {m} m beyond the area on every side: check them on the controller.',
   },
   'preflight.nofly-zones': {
     pt: 'A rota mantém {margin} m de distância a {n} zonas a não sobrevoar. Fica por levantar uma faixa de {strip} m à volta de cada uma.',

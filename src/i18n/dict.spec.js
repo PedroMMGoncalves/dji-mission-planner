@@ -57,6 +57,7 @@ export default {
   'spec.fovOf': { pt: '{d}° de {full}°', en: '{d}° of {full}°' },
   'spec.gsd': { pt: 'GSD {v} cm/px', en: 'GSD {v} cm/px' },
   'spec.gimbal': { pt: 'gimbal a {d}°', en: 'gimbal at {d}°' },
+  'spec.oblique': { pt: 'oblíqua inteligente a {d}°', en: 'Smart Oblique at {d}°' },
   'spec.cross': { pt: 'dupla grelha', en: 'crosshatch' },
   'spec.crossNadir': { pt: 'dupla grelha e passagem nadir', en: 'crosshatch and nadir pass' },
   'spec.trigger.distance': { pt: 'uma foto a cada {m} m', en: 'one photo every {m} m' },

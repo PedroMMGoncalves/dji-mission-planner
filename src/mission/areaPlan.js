@@ -258,7 +258,9 @@ const endsOf = (plan) => [plan.waypoints[0], plan.waypoints[plan.waypoints.lengt
 export function planArea(ring, activeCells, opts) {
   if (!ring) return null
   const holes = Array.isArray(opts.holes) ? opts.holes : []
-  if (!activeCells) return wholePlan(ring, holes, opts)
+  // (`reachM`: a oblíqua inteligente prolonga cada voo para todos os lados, smartOblique.js)
+  if (!activeCells)
+    return wholePlan(ring, holes, opts.reachM > 0 ? { ...opts, bufferM: opts.reachM } : opts)
   // com a margem em metros (magnetómetro), a régua das faixas é a da área
   // alargada, como no plano único, e as células do bordo levam a margem
   const marginM = Number.isFinite(opts.bufferM) && opts.bufferM > 0 ? opts.bufferM : 0
@@ -298,7 +300,9 @@ export function planArea(ring, activeCells, opts) {
   const buffers =
     marginM > 0
       ? activeCells.map(() => 0)
-      : cellBuffersM(activeCells, { bufferPct: opts.bufferPct, sideM: cellSideM })
+      : opts.reachM > 0
+        ? activeCells.map(() => opts.reachM)
+        : cellBuffersM(activeCells, { bufferPct: opts.bufferPct, sideM: cellSideM })
   const inputs = flown.map((cell, i) => {
     const own = cellHoles ? (cellHoles[i]?.length ? cellHoles[i] : null) : holesFor(cell)
     // a margem de uma célula pode rodear uma zona a não sobrevoar junto ao

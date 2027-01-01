@@ -67,6 +67,7 @@ import { labelAmong } from '../mission/takeoffBases.js'
 import { transitLength, withTransits } from '../mission/transitDetour.js'
 import { useExported } from './useExported.js'
 import { useSame } from './useSame.js'
+import { cellAreas, smartObliqueInput } from '../mission/smartOblique.js'
 import { manualFor } from '../mission/splitChoices.js'
 import { flownMissionOf, withFlownMission } from '../mission/flownBlock.js'
 import { applyGcpManual, buildGcpKML, gcpStats, planGcps, suggestedGcpCount } from '../utils/gcp.js'
@@ -694,6 +695,7 @@ export function useAreaMission({
     crosshatch: params.crosshatch,
     includeNadir: params.includeNadir,
     tieLine: params.tieLine,
+    smartOblique: params.smartOblique,
     terrainOk,
   })
   // o voo no nome de uma missão que sai num só KMZ, com várias bases marcadas: a rota
@@ -775,6 +777,20 @@ export function useAreaMission({
     terrainResult,
   ])
 
+  // a oblíqua inteligente exporta a área de cada voo, e não a rota
+  const areas = useMemo(
+    () => (params.smartOblique ? { ring, byBlock: cellAreas(active) } : null),
+    [params.smartOblique, ring, active],
+  )
+  const smartOblique = useMemo(
+    () =>
+      smartObliqueInput(params, {
+        ...{ blocks, active, holes, fixed },
+        outside: outsideZones,
+      }),
+    [params, blocks, active, holes, outsideZones, fixed],
+  )
+
   // tudo o que a montagem do KMZ precisa (src/mission/areaExport.js)
   const exportArgs = useMemo(
     () =>
@@ -789,8 +805,10 @@ export function useAreaMission({
         intervalS,
         safety,
         onlyLabel,
+        areas,
       }),
     [
+      areas,
       missionName,
       planOk,
       terrainResult,
@@ -1030,6 +1048,7 @@ export function useAreaMission({
     // em que voo vai, ou se fica fora desta divisão
     calibrationIn: calibrationPlace(planOk, calibration),
     calibrationMark: calMark,
+    smartOblique,
     imuMarks,
     exportCalibration: calibration && terrainOk ? handleExportCalibration : null,
     handleExportKMZ,

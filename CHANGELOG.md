@@ -6,6 +6,13 @@ versão do `package.json`, e a GitHub Release traz o build estático em zip.
 
 ## Por publicar
 
+### Novo
+
+- **Oblíqua inteligente** (Smart Oblique), para modelos 3D com a Zenmuse P1 e com o M4T: cinco direcções numa só
+  grelha, em vez da dupla grelha com passagem a prumo. Liga-se na gaveta «Passagens, câmara e disparo». O KMZ leva
+  a área e as definições, e é o Pilot 2 que desenha as linhas e roda a câmara; os tempos da aplicação são
+  estimados. Não segue o terreno nem contorna zonas de exclusão. Ainda não foi aberta num comando.
+
 ## 2.1.0 — 2026-12-31
 
 O espaço aéreo português na aplicação, com as interdições temporárias, e um perfil de elevação mais fácil de ler.

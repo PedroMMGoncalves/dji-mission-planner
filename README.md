@@ -61,7 +61,7 @@ The **First steps**, over the map, follow this order in every mode and say what 
 
 | Mode | What it flies |
 | --- | --- |
-| **Area** | A grid of parallel lines over a polygon, nadir or oblique, with optional crosshatch, nadir pass and LiDAR tie line. Inspection points are an extra layer of this mode |
+| **Area** | A grid of parallel lines over a polygon, nadir or oblique, with optional crosshatch, nadir pass, Smart Oblique (Zenmuse P1 and M4T, not yet tried on a controller) and LiDAR tie line. Inspection points are an extra layer of this mode |
 | **Geophysics** | A magnetic survey with the SENSYS MagDrone R3 on the Matrice 300 RTK or the Matrice 400: survey lines, control lines and a calibration flight. Height and spacing are proposed from the objective and the smallest source of interest |
 | **Face** | A vertical serpentine in front of a wall or slope, from a line drawn along its foot, with the clearance checked against a local surface model |
 | **Orbit** | Circles at several levels around a target, in photos, several camera pitches or a continuous video spiral |

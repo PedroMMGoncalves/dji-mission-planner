@@ -25,13 +25,14 @@ import { buildExportName } from '../utils/exporters.js'
  * Nome base das exportações da área (sem extensão): o nome da missão, o
  * tipo e as variantes que mudam o voo (E3.1).
  * @param {{missionName: string, crosshatch?: boolean, includeNadir?: boolean,
- *   tieLine?: boolean, terrainOk?: boolean}} opts
+ *   tieLine?: boolean, smartOblique?: any, terrainOk?: boolean}} opts
  */
 export function areaExportName({
   missionName,
   crosshatch = false,
   includeNadir = false,
   tieLine = false,
+  smartOblique = null,
   terrainOk = false,
 }) {
   return buildExportName(missionName, 'area', {
@@ -39,6 +40,7 @@ export function areaExportName({
       crosshatch && 'crosshatch',
       crosshatch && includeNadir && 'nadir',
       tieLine && 'tie',
+      smartOblique && 'oblique',
       terrainOk && 'tf',
     ],
   })

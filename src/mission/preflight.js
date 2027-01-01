@@ -94,6 +94,23 @@ const CELL_ERRORS = {
 }
 
 /**
+ * A oblíqua inteligente (smartOblique.js): o que o Pilot 2 não sabe fazer com ela bloqueia, e
+ * a nota lembra que as linhas são dele.
+ * @param {any} c `smartOblique`: smartObliqueInput, null sem ela
+ * @param {boolean} tf segue-se o terreno
+ */
+function smartObliqueItems(c, tf) {
+  const o = c.smartOblique
+  if (!o) return []
+  const out = []
+  if (tf) out.push(item('block', 'oblique-terrain'))
+  if (o.zones > 0) out.push(item('block', 'oblique-zones'))
+  if (o.noAreas) out.push(item('block', 'oblique-split'))
+  out.push(item('info', 'oblique-lines', { m: Math.round(o.reachM) }))
+  return out
+}
+
+/**
  * Onde é um índice da rota de verificação: o voo (rótulo) e as coordenadas
  * do waypoint, que se encontram no mapa, em vez do índice que nenhum ecrã
  * mostra (M3-U8). `c.routePoints` é a rota de verificação ([lon, lat, h]) e
@@ -998,6 +1015,8 @@ export function usableBatteryMin(batteryMin, reservePct = 0) {
  *   sobre o relevo (#175)
  * @param {import('./areaPipeline/batteryDivision.js').AutoSlack|null} [c.autoSlack] a folga
  *   por voo, ou o lado máximo, que a «Bateria» aplicou sozinha (#228, #262)
+ * @param {{reachM: number, zones: number, noAreas: boolean}|null} [c.smartOblique] a oblíqua
+ *   inteligente (smartObliqueInput)
  * @returns {Array<{level: 'block'|'warn'|'info', code: string, params: object}>}
  */
 export function preflightArea(c) {
@@ -1027,6 +1046,7 @@ export function preflightArea(c) {
   } else if (tf && c.terrainResult?.error) {
     out.push(item('block', 'terrain-error', { msg: String(c.terrainResult.error) }))
   }
+  out.push(...smartObliqueItems(c, tf))
   out.push(...photoPassUnverified(c))
 
   // waypoints por rota exportada: a missão inteira ou o maior bloco

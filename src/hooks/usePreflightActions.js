@@ -112,6 +112,11 @@ export function usePreflightActions({
           label: t('preflight.act.followTerrain'),
           onClick: () => setTerrainFollow((f) => ({ ...f, enabled: true })),
         }
+      case 'unfollow-terrain':
+        return {
+          label: t('preflight.act.unfollowTerrain'),
+          onClick: () => setTerrainFollow((f) => ({ ...f, enabled: false })),
+        }
       case 'tighten-lines': {
         const p = lidar.advice.tighten()
         const cost = proposalCost(p)

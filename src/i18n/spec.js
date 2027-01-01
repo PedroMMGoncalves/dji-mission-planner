@@ -130,6 +130,7 @@ export function specLine(t, spec) {
       spec.trigger ? triggerSpecText(t, spec.trigger) : null,
       spec.shape?.shots > 1 ? t('spec.shots', { n: spec.shape.shots }) : null,
       spec.gimbalDeg != null ? t('spec.gimbal', { d: Math.round(spec.gimbalDeg) }) : null,
+      spec.obliqueDeg != null ? t('spec.oblique', { d: spec.obliqueDeg }) : null,
       spec.crosshatch ? t(spec.nadirPass ? 'spec.crossNadir' : 'spec.cross') : null,
     )
   return parts.filter(Boolean).join(' · ')
