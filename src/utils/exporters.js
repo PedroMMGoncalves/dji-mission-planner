@@ -1083,6 +1083,82 @@ ${placemarks}
 `
 }
 
+/** Aeronaves com `caliFlightEnable`: M300 RTK e M350 RTK na tabela, M400 nas rotas do Pilot 2 (#74). */
+const CALIBRATION_FLIGHT_DRONES = new Set([60, 89, 103])
+
+/**
+ * template.kml de uma área (`mapping2d`) com a oblíqua inteligente ligada, pela
+ * especificação (template-kml.md, «Mapping Aerial Template») e pela forma das três rotas da
+ * P1 no Matrice 400 exportadas pelo Pilot 2 (#74), em que o campo vem desligado. Leva a
+ * área, as sobreposições e a inclinação: as linhas, a velocidade em cada troço e as
+ * rotações da câmara são do Pilot 2, que as gera deste ficheiro.
+ *
+ * O waylines.wpml que vai ao lado é a grelha do nosso plano, a prumo: as acções que rodam a
+ * câmara não estão publicadas, e não se inventam.
+ */
+export function buildMappingTemplateKML(input) {
+  const params = validateExportParams(input)
+  const { name, altitude, speed, mapping } = params
+  const now = params.createTimeMs ?? Date.now()
+  const whole = (v, [min, max], key) => {
+    if (!isNum(v) || v < min || v > max)
+      throw new MissionExportError('param-out-of-range', `${key}=${v}`)
+    return Math.round(v)
+  }
+  if (!(mapping?.ring?.length >= 3)) throw new MissionExportError('oblique-no-area')
+  const [first] = mapping.ring
+  const last = mapping.ring[mapping.ring.length - 1]
+  const closed =
+    first[0] === last[0] && first[1] === last[1] ? mapping.ring : [...mapping.ring, first]
+  const coordinates = closed
+    .map(([lon, lat]) => `              ${fmtCoord(lon)},${fmtCoord(lat)},0`)
+    .join('\n')
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:wpml="http://www.dji.com/wpmz/${wpmlVersionOf(params)}">
+<Document>
+  <wpml:author>dji-mission-planner</wpml:author>
+  <wpml:createTime>${now}</wpml:createTime>
+  <wpml:updateTime>${now}</wpml:updateTime>
+${missionConfigXml(params)}
+  <Folder>
+    <name>${escapeXml(name)}</name>
+    <wpml:templateType>mapping2d</wpml:templateType>
+    <wpml:templateId>0</wpml:templateId>
+    <wpml:waylineCoordinateSysParam>
+      <wpml:coordinateMode>WGS84</wpml:coordinateMode>
+      <wpml:heightMode>relativeToStartPoint</wpml:heightMode>
+      <wpml:globalShootHeight>${altitude}</wpml:globalShootHeight>
+    </wpml:waylineCoordinateSysParam>${payloadParamXml(params)}
+    <wpml:autoFlightSpeed>${speed}</wpml:autoFlightSpeed>
+    <Placemark>${CALIBRATION_FLIGHT_DRONES.has(Number(params.wpml.droneEnumValue)) ? '\n      <wpml:caliFlightEnable>0</wpml:caliFlightEnable>' : ''}
+      <wpml:elevationOptimizeEnable>0</wpml:elevationOptimizeEnable>
+      <wpml:smartObliqueEnable>1</wpml:smartObliqueEnable>
+      <wpml:smartObliqueGimbalPitch>${whole(mapping.pitch, [-90, -30], 'smartObliqueGimbalPitch')}</wpml:smartObliqueGimbalPitch>
+      <wpml:shootType>${params.triggerMode === 'time' ? 'time' : 'distance'}</wpml:shootType>
+      <wpml:direction>${whole(mapping.direction, [0, 360], 'direction')}</wpml:direction>
+      <wpml:margin>0</wpml:margin>
+      <wpml:overlap>
+        <wpml:orthoCameraOverlapH>${whole(mapping.frontPct, [0, 100], 'orthoCameraOverlapH')}</wpml:orthoCameraOverlapH>
+        <wpml:orthoCameraOverlapW>${whole(mapping.sidePct, [0, 100], 'orthoCameraOverlapW')}</wpml:orthoCameraOverlapW>
+      </wpml:overlap>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+${coordinates}
+            </coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+      <wpml:ellipsoidHeight>${altitude}</wpml:ellipsoidHeight>
+      <wpml:height>${altitude}</wpml:height>
+    </Placemark>
+  </Folder>
+</Document>
+</kml>
+`
+}
+
 /**
  * Grupos de acções de cada waypoint (M2 da revisão): o gimbal no waypoint 0,
  * os grupos de disparo por intervalo no waypoint onde começam e os grupos
@@ -1674,7 +1750,10 @@ ${placemarks}
 async function buildKmz(params, type = 'blob') {
   const zip = new JSZip()
   const wpmz = zip.folder('wpmz')
-  wpmz.file('template.kml', buildTemplateKML(params))
+  wpmz.file(
+    'template.kml',
+    params.mapping ? buildMappingTemplateKML(params) : buildTemplateKML(params),
+  )
   wpmz.file('waylines.wpml', buildWaylinesWPML(params))
   return zip.generateAsync({
     type,
@@ -1711,6 +1790,8 @@ export function blockExportParams(params, block) {
     passThrough: block.passThrough ?? null,
     // e para o troço do levantamento, entre o trânsito de ida e o de volta
     surveyRange: block.surveyRange ?? null,
+    // e para a área de que o Pilot 2 tira as linhas (oblíqua inteligente)
+    ...(params.mapping ? { mapping: block.mapping ?? null } : {}),
     // a inclinação do grupo global do waypoint 0, se o bloco tiver a sua (órbita por nível)
     gimbalPitch: block.gimbalPitch ?? params.gimbalPitch,
   }

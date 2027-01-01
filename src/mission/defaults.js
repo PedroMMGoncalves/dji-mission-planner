@@ -30,6 +30,9 @@ export const DEFAULT_PARAMS = {
   crosshatch: false, // dupla grelha perpendicular (3D)
   includeNadir: false, // passagem nadir extra no fim do crosshatch — R2.10
   gimbalPitch: -90, // inclinação da câmara: -90 nadir · -60/-45 oblíqua
+  // oblíqua inteligente (smartOblique.js): o Pilot 2 roda a câmara entre fotografias
+  smartOblique: false,
+  smartObliquePitch: -45,
   overshoot: 0, // prolongamento de cada faixa nos dois extremos (m) — T2.2
   tieLine: false, // fiada de amarração perpendicular no fim — T2.3
   waypointStops: 'corners', // 'corners' | 'all': paragem só nos cantos das faixas, ou em todos os waypoints

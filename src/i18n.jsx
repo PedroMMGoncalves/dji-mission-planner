@@ -201,6 +201,10 @@ const BASE_DICT = {
     pt: 'Uma rota precisa de pelo menos dois waypoints: o Pilot 2 não aceita um só.',
     en: 'A route needs at least two waypoints: Pilot 2 does not accept a single one.',
   },
+  'export.err.oblique-no-area': {
+    pt: 'Há um voo sem área fechada: a oblíqua inteligente precisa de «Bateria», «Quadrícula» ou um só voo.',
+    en: 'One flight has no closed area: Smart Oblique needs “Battery”, “Grid” or a single flight.',
+  },
   'export.err.duplicate-file-name': {
     pt: 'Dois ficheiros com o mesmo nome no ZIP.',
     en: 'Two files with the same name in the ZIP.',

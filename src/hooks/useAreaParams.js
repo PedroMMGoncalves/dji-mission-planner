@@ -110,6 +110,7 @@ export function useAreaParams({
           manualIntervalM: params.manualIntervalM,
           manualIntervalS: params.manualIntervalS,
           waypointStops: params.waypointStops,
+          obliqueViews: params.obliqueViews,
         },
         {
           alongM: footprint.along,
@@ -127,6 +128,7 @@ export function useAreaParams({
       params.manualIntervalM,
       params.manualIntervalS,
       params.waypointStops,
+      params.obliqueViews,
       sensor.type,
       askedSpeed,
       payload,

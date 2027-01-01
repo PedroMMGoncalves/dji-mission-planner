@@ -11,16 +11,17 @@
  */
 import { sensorControls } from '../data/sensorTypes.js'
 import { sensorParams } from './magnetometer.js'
+import { withSmartOblique } from './smartOblique.js'
 
 /**
  * @param {Record<string, any>} params os escritos (DEFAULT_PARAMS)
- * @param {{type: string, pointCloud?: any}} sensor o sensor resolvido (resolveSensor)
+ * @param {{type: string, pointCloud?: any, smartOblique?: {views: number}}} sensor o sensor resolvido (resolveSensor)
  * @param {number} speed a velocidade escrita, já limitada à aeronave (m/s); a que se voa
  *   só é outra com uma câmara (areaFlight), em que nada aqui depende dela
  * @returns {Record<string, any>} o mesmo objecto quando o sensor usa tudo
  */
 export function effectiveParams(params, sensor, speed) {
-  const own = sensorParams(params, sensor.type, speed, sensor)
+  const own = withSmartOblique(sensorParams(params, sensor.type, speed, sensor), sensor)
   const uses = sensorControls(sensor)
   if (uses.trigger && uses.gimbal && uses.heading) return own
   return {

@@ -162,6 +162,7 @@ export function useFieldSheets({
         sideOverlap: own ? sideOverlap : circularConfig.overlapPct,
         gimbalPitch,
         crosshatch: false,
+        smartOblique: false,
       },
       speed: own ? corridorSpeed : circularSpeed,
       gsdCm: computeGSD(sensor, altitude, gimbalPitch),

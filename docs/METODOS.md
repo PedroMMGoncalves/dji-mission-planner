@@ -3292,6 +3292,42 @@ validação: o tempo de uma calibração não foi medido em voo. O
 dimensionamento das células por bateria (mosaico) não conta as duas
 paragens extra por linha.
 
+### 11.5 Oblíqua inteligente (Smart Oblique)
+
+Com a Zenmuse P1 (M300 RTK e M400) e a grande angular do M4T, o Pilot 2 pode
+voar uma só grelha e rodar a câmara entre fotografias, por cinco direcções: a
+prumo, para a frente, para a esquerda, para trás e para a direita. A função vem
+desligada e está em `src/mission/smartOblique.js`. Fontes, todas da DJI: a
+tabela do template `mapping2d` (template-kml.md) e as perguntas frequentes da
+P1 e da série Matrice 4.
+
+**O ficheiro.** O `template.kml` sai como `mapping2d`, com
+`smartObliqueEnable` a 1, a inclinação em `smartObliqueGimbalPitch`, a área de
+cada voo, as sobreposições e a direcção das linhas. Segundo a documentação, é
+o Pilot 2 que gera a rota a partir do template. As acções que rodam a câmara
+entre fotografias não estão publicadas: o `waylines.wpml` leva a grelha do
+nosso plano, a prumo. Um comando que não refaça a rota tiraria só as
+fotografias a prumo, e por isso o preflight pede que se confiram as linhas no
+comando. **Nenhum destes ficheiros foi ainda aberto num comando.**
+
+**O plano que se vê é uma estimativa.**
+
+- **Alcance das linhas.** Uma oblíqua vê um ponto a `h / tan|p|` da aeronave,
+  com `h` a altura e `p` a inclinação. Para que a beira da área fique vista das
+  cinco direcções, a grelha sai da área essa distância para cada lado: 120 m a
+  120 m de altura e 45°. Conta para o tempo, a bateria e o alcance visual. Com
+  a área dividida, cada bloco tem o seu prolongamento.
+- **Espaçamento e passo.** Os da fotografia a prumo, com as sobreposições
+  pedidas.
+- **Velocidade.** Em cada passo cabem cinco fotografias:
+  `v ≤ passo / (5 · t)`, com `t` o intervalo mínimo da câmara (0,7 s na P1).
+- **Fotografias.** Cinco por passo em toda a grelha. O Pilot 2 tira menos junto
+  à beira da área, e o número real é menor.
+
+**O que não faz.** Não segue o terreno nem contorna zonas de exclusão, e cada
+voo tem de ser uma área fechada: as três situações bloqueiam a exportação. Fica
+de fora a M3E, que só fotografa três direcções e precisa de duas rotas.
+
 ## 12. Datums verticais tal como estão implementados
 
 Módulo `src/utils/verticalDatum.js`. Cada fonte de relevo declara o seu
@@ -5087,6 +5123,7 @@ Limites dos campos: parâmetros de voo, equipamento e modelos.
 | `PARAM_LIMITS.manualIntervalS` | 0,1 a 60 | s | intervalo manual, em tempo |
 | `PARAM_LIMITS.overshoot` | 0 a 300 | m | prolongamento das faixas |
 | `PARAM_LIMITS.gimbalPitch` | −90 a 45 | ° | inclinação do gimbal |
+| `PARAM_LIMITS.smartObliquePitch` | −75 a −45 | ° | inclinação das fotografias da oblíqua inteligente |
 | `PARAM_LIMITS.headingDeg` | 0 a 359 | ° | rumo fixo |
 | `PARAM_LIMITS.magCutS` | 0 a 30 | s | magnetómetro: leituras cortadas nas pontas |
 | `PARAM_LIMITS.magLineChangeS` | 0 a 300 | s | magnetómetro: tempo de mudança de linha |

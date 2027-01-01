@@ -54,6 +54,7 @@ export function useAreaTools({ areaParams, geom, terrainState, area }) {
         tieLine: params.tieLine,
         // a margem do quadrado: pct/100 do lado, metade de cada lado (cellBuffersM)
         bufferPct: params.bufferPct,
+        ...(params.obliqueReachM > 0 ? { bufferM: params.obliqueReachM } : {}),
       }) / 60,
     [speed, spacing, params, photoMode, interval],
   )

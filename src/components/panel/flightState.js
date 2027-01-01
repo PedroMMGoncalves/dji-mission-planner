@@ -163,10 +163,12 @@ export function drawerGroups(
   const fixed = p.headingMode === 'fixed'
   return {
     passes: [
-      item(t(p.crosshatch ? 'cards.sum.cross' : 'cards.sum.onePass'), Boolean(p.crosshatch)),
+      p.smartOblique
+        ? item(t('cards.sum.oblique', { deg: signed(p.smartObliquePitch) }), true)
+        : item(t(p.crosshatch ? 'cards.sum.cross' : 'cards.sum.onePass'), Boolean(p.crosshatch)),
       ...when(p.crosshatch && p.includeNadir, () => t('cards.sum.nadir')),
       ...when(p.tieLine, () => t('cards.sum.tie')),
-      ...(uses.gimbal
+      ...(uses.gimbal && !p.smartOblique
         ? [
             item(
               t('cards.sum.camera', { deg: signed(p.gimbalPitch) }),

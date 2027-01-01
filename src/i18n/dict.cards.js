@@ -368,6 +368,10 @@ export default {
   'cards.sum.headingFixed': { pt: 'rumo fixo a {deg}°', en: 'fixed heading {deg}°' },
   'cards.sum.cross': { pt: 'dupla grelha', en: 'crosshatch' },
   'cards.sum.onePass': { pt: 'uma passagem', en: 'one pass' },
+  'cards.sum.oblique': {
+    pt: 'oblíqua inteligente a {deg}°',
+    en: 'Smart Oblique at {deg}°',
+  },
   'cards.sum.nadir': { pt: 'passagem nadir', en: 'nadir pass' },
   'cards.sum.camera': { pt: 'câmara a {deg}°', en: 'camera at {deg}°' },
   'cards.sum.tie': { pt: 'linha de amarração', en: 'tie line' },

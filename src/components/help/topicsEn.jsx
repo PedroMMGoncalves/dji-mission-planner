@@ -74,10 +74,10 @@ export function topicsEn({ onShowDisclaimer, t }) {
               <strong>3 Flight parameters</strong> — height, speed, overlaps (with a LiDAR, the side
               overlap and the wanted density), line direction, buffer, line overshoot and terrain
               following, which is on in a new mission, with a sentence giving the distance between
-              lines and between photos, or the density. Drawer “Passes, camera and trigger”:
-              crosshatch, tie line, gimbal, align with a side, manual spacing, vertical tolerance,
-              trigger and heading; with a LiDAR it only has what that sensor uses. Its button
-              highlights what was changed. In “Geophysics”, the card shows the objective, the
+              lines and between photos, or the density. Drawer “Passes, camera and trigger”: Smart
+              Oblique, crosshatch, tie line, gimbal, align with a side, manual spacing, vertical
+              tolerance, trigger and heading; with a LiDAR it only has what that sensor uses. Its
+              button highlights what was changed. In “Geophysics”, the card shows the objective, the
               height, the spacing, the speed, the line direction and the calibration flight. When
               closed, the groups “Calculate height and spacing” and “Align with structures or a
               side” and the drawer “Control lines, margin and times” show the changed values.
@@ -131,11 +131,12 @@ export function topicsEn({ onShowDisclaimer, t }) {
           body: (
             <p>
               <strong>Area</strong> (in the mode bar, left of the panel) — nadir/oblique grid over a
-              polygon; includes the 3D crosshatch with “Extra nadir pass (orthomosaic)” and{' '}
-              <strong>inspection points</strong> as an extra layer: place them on the map (“Place
-              inspection points”, under the “Inspection points” button of card 6 or in the bar over
-              the map, where it reads “Inspection”), edit label/heading/pitch/photo, reorder by drag
-              or “Suggest order”, and export as a mission of its own.
+              polygon; includes the 3D crosshatch with “Extra nadir pass (orthomosaic)”, “Smart
+              Oblique” with the P1 and the M4T (five directions in a single grid; Pilot 2 lays out
+              the lines) and <strong>inspection points</strong> as an extra layer: place them on the
+              map (“Place inspection points”, under the “Inspection points” button of card 6 or in
+              the bar over the map, where it reads “Inspection”), edit label/heading/pitch/photo,
+              reorder by drag or “Suggest order”, and export as a mission of its own.
             </p>
           ),
         },

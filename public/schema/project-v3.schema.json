@@ -596,6 +596,16 @@
           "minimum": -90,
           "maximum": 45
         },
+        "smartOblique": {
+          "description": "Obliqua inteligente (Smart Oblique): o Pilot 2 roda a camara entre fotografias, numa so grelha.",
+          "type": "boolean"
+        },
+        "smartObliquePitch": {
+          "description": "Inclinacao das fotografias obliquas da obliqua inteligente (graus).",
+          "type": "number",
+          "minimum": -75,
+          "maximum": -45
+        },
         "overshoot": {
           "type": "number",
           "minimum": 0,

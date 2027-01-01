@@ -57,8 +57,9 @@ export function nadirMarkerIndex(block, terrainOk) {
  * @param {any} args
  * @returns {{params: any, blocks: any[]|null}}
  */
-export function buildAreaExport({ fixedHeadingDeg = null, ...args }) {
-  const out = buildAreaExportBase(args)
+export function buildAreaExport({ fixedHeadingDeg = null, areas = null, ...args }) {
+  const built = buildAreaExportBase(args)
+  const out = args.smartOblique ? withMappingArea(built, args.smartOblique, areas) : built
   if (!Number.isFinite(fixedHeadingDeg)) return out
   const h = ((Math.round(fixedHeadingDeg) % 360) + 360) % 360
   const params = {
@@ -113,6 +114,25 @@ export function buildCalibrationExport(args, { name, ...figure }) {
   const { plan, terrainResult } = file
   const { params } = buildAreaExport({ ...args, plan, terrainResult, blocks: null, layout: null })
   return { ...params, name }
+}
+
+/**
+ * Com a oblíqua inteligente, a área de cada ficheiro: é dela que o Pilot 2 tira as linhas
+ * (buildMappingTemplateKML). Sem polígono não há ficheiro: uma rota nossa fotografava só a
+ * prumo, sem ninguém o saber.
+ * @param {{params: any, blocks: any[]|null}} built
+ * @param {any} oblique
+ * @param {{ring: number[][]|null, byBlock: Record<string, number[][]>}|null} areas
+ */
+function withMappingArea({ params, blocks }, oblique, areas) {
+  const mapping = (ring) => {
+    if (!(ring?.length >= 3)) throw new MissionExportError('oblique-no-area')
+    return { ...oblique, ring }
+  }
+  return {
+    params: { ...params, mapping: mapping(areas?.ring) },
+    blocks: blocks?.map((b) => ({ ...b, mapping: mapping(areas?.byBlock?.[b.id]) })) ?? null,
+  }
 }
 
 /** As acções por waypoint com o rumo `h` em todos os `n` waypoints (as acções ficam). */
@@ -170,6 +190,7 @@ function buildAreaExportBase({
   crosshatch = false,
   includeNadir = false,
   tieLine = false,
+  smartOblique = null,
   // 'corners' | 'all': paragem só nos cantos das faixas, ou em todos
   waypointStops = 'corners',
   layout = null,
@@ -218,7 +239,14 @@ function buildAreaExportBase({
   // as acções por waypoint da rota (fotos por waypoint, marcadores da L3)
   const routePw = (terrainOk ? terrainResult.perWaypoint : plan.perWaypoint) ?? null
   // E3.1: tipo e variantes codificados no nome do ficheiro
-  const name = areaExportName({ missionName, crosshatch, includeNadir, tieLine, terrainOk })
+  const name = areaExportName({
+    missionName,
+    crosshatch,
+    includeNadir,
+    tieLine,
+    smartOblique,
+    terrainOk,
+  })
   /** @type {Record<string, any>} */
   const params = {
     name,

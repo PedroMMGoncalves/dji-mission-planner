@@ -188,9 +188,13 @@ export default function ParamsCard({
       spacingRow,
       [L(UI.pTrigger), triggerSpecText(t, s.trigger)],
       angleRow,
-      [L(UI.pBuffer), pct(p.bufferPct)],
-      [L(UI.pGimbal), fin(s.gimbalDeg) ? `${s.gimbalDeg.toFixed(0)}°` : DASH],
-      [L(UI.pCrosshatch), yesNo(p.crosshatch)],
+      ...(s.obliqueDeg != null
+        ? [[t('cp.orientation.smartOblique'), `${s.obliqueDeg}°`]]
+        : [
+            [L(UI.pBuffer), pct(p.bufferPct)],
+            [L(UI.pGimbal), fin(s.gimbalDeg) ? `${s.gimbalDeg.toFixed(0)}°` : DASH],
+            [L(UI.pCrosshatch), yesNo(p.crosshatch)],
+          ]),
       splitRow,
     ],
   }

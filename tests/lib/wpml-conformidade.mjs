@@ -550,7 +550,8 @@ function lookup(parentName, name, { action = null, template = null } = {}) {
   const ids = []
   if (action) ids.push(`${base}@${action}`)
   if (template) ids.push(`${base}#${template}`)
-  ids.push(base)
+  // o Placemark de uma área tem tabela própria: o de um waypoint não lhe serve
+  if (!(template === 'mapping2d' && parentName === 'Placemark')) ids.push(base)
   for (const id of ids) if (SPEC.elements[id]) return { id, entry: SPEC.elements[id] }
   return null
 }
@@ -568,8 +569,33 @@ const KML_CHILDREN = {
   kml: ['Document'],
   Document: ['author', 'createTime', 'updateTime', 'missionConfig', 'Folder'],
   Point: ['coordinates'],
+  // a área de um template de mapeamento
+  Polygon: ['outerBoundaryIs'],
+  outerBoundaryIs: ['LinearRing'],
+  LinearRing: ['coordinates'],
 }
 const KML_CORE = new Set(['kml', 'Document', 'Folder', 'Placemark', 'Point', 'coordinates', 'name'])
+
+/* ---- template de mapeamento (mapping2d) ------------------------------- */
+/**
+ * A ordem dos filhos do Placemark de área. A documentação só exemplifica a do template de
+ * waypoints; esta é a dos template.kml que o Pilot 2 escreve para a P1 no Matrice 400 (#74).
+ */
+const MAPPING_PLACEMARK = [
+  'caliFlightEnable',
+  'elevationOptimizeEnable',
+  'smartObliqueEnable',
+  'smartObliqueGimbalPitch',
+  'shootType',
+  'direction',
+  'margin',
+  'overlap',
+  'Polygon',
+  'ellipsoidHeight',
+  'height',
+]
+const isMapping = (nodes) =>
+  textOf(nodes.find((n) => n.name === 'Folder') ?? { children: [] }, 'templateType') === 'mapping2d'
 
 /* ---- T2 --------------------------------------------------------------- */
 /** Um par pai→filho aparece nos exemplos XML da especificação? */
@@ -666,7 +692,8 @@ function validateFile(xml, fileKind, aircraft, errors) {
       }
       if (KML_CORE.has(node.name) && KML_CORE.has(parentName)) continue
       // os exemplos da especificação também são especificação (Placemark/actionGroup, Document/missionConfig...)
-      if (inExamples(parentName, node.name)) continue
+      const ofWaypoint = templateKind === 'mapping2d' && parentName === 'Placemark'
+      if (!ofWaypoint && inExamples(parentName, node.name)) continue
       errors.push({ code: 'unknown-element', file: fileKind, path: node.path, key })
       continue
     }
@@ -752,6 +779,7 @@ function validateFile(xml, fileKind, aircraft, errors) {
       if (entry.action && entry.action !== action) continue
       if (!entry.action && action) continue
       if (entry.template && entry.template !== templateKind) continue
+      if (!entry.template && templateKind === 'mapping2d' && p.name === 'Placemark') continue
       const doc = entry.docs[DOC_OF[fileKind]] ?? (entry.docs[COMMON] ? entry.docs[COMMON] : null)
       if (!doc || doc.required !== 'yes') continue
       if (aircraft && doc.support.length > 0 && !supports(doc.support, aircraft)) continue
@@ -872,6 +900,17 @@ function conditionalRules(nodes, fileKind, aircraft, errors) {
         value: actionIds.join(','),
       })
   }
+  if (fileKind === 'template' && isMapping(nodes)) {
+    for (const p of nodes.filter((n) => n.name === 'Placemark'))
+      if (textOf(p, 'smartObliqueEnable') === '1' && !byName(p, 'smartObliqueGimbalPitch'))
+        errors.push({
+          code: 'conditional',
+          file: fileKind,
+          path: `${p.path}/smartObliqueGimbalPitch`,
+          why: 'smartObliqueEnable 1',
+        })
+    return
+  }
   // índices contínuos a partir de 0
   const idx = nodes.filter((n) => n.name === 'Placemark').map((p) => Number(textOf(p, 'index')))
   idx.forEach((v, i) => {
@@ -881,7 +920,8 @@ function conditionalRules(nodes, fileKind, aircraft, errors) {
 
 /* ---- T3: ordem dos filhos --------------------------------------------- */
 function orderRules(nodes, fileKind, errors) {
-  const examples = SPEC.examples[EXAMPLE_OF[fileKind]]
+  const examples = { ...SPEC.examples[EXAMPLE_OF[fileKind]] }
+  if (fileKind === 'template' && isMapping(nodes)) examples.Placemark = MAPPING_PLACEMARK
   const allowed = ALLOW.order.filter((o) => o.file === '*' || o.file === fileKind)
   for (const p of nodes.filter((n) => n.text == null && n.children.length > 0)) {
     // waypointHeadingParam e globalWaypointHeadingParam têm os mesmos filhos
@@ -939,6 +979,14 @@ function orderRules(nodes, fileKind, errors) {
 function coherence(tpl, wl, errors) {
   const tp = tpl.filter((n) => n.name === 'Placemark')
   const wp = wl.filter((n) => n.name === 'Placemark')
+  if (isMapping(tpl)) {
+    // uma área não tem waypoints: coincidem a altura e a velocidade
+    const h = Number(textOf(tp[0], 'height'))
+    for (const p of wp)
+      if (Number(textOf(p, 'executeHeight')) !== h)
+        errors.push({ code: 'coherence', detail: `height ${h} da área vs ${textOf(p, 'index')}` })
+    return
+  }
   if (tp.length !== wp.length) {
     errors.push({
       code: 'coherence',

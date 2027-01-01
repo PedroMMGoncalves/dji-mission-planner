@@ -22,6 +22,9 @@ export const PARAM_LIMITS = {
   manualIntervalS: [0.1, 60],
   overshoot: [0, 300],
   gimbalPitch: [-90, 45],
+  // a DJI dá dois intervalos para a P1, −45° a −90° e −60° a −90°; as rotas do Pilot 2 no
+  // M400 trazem −45°. Perto do prumo as cinco direcções seriam a mesma
+  smartObliquePitch: [-75, -45],
   headingDeg: [0, 359],
   magCutS: [0, 30],
   magLineChangeS: [0, 300],

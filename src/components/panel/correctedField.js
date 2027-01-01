@@ -44,6 +44,8 @@ export const FIELD_NAMES = {
     crosshatch: 'cp.orientation.crosshatch',
     includeNadir: 'cp.orientation.includeNadir',
     gimbalPitch: 'cp.flight.gimbalPitch',
+    smartOblique: 'cp.orientation.smartOblique',
+    smartObliquePitch: 'cp.orientation.smartObliquePitch',
     overshoot: 'cp.flight.overshoot',
     tieLine: 'cp.orientation.tieLine',
     waypointStops: 'cp.flight.stops',

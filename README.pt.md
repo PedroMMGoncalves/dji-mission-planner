@@ -61,7 +61,7 @@ Os **Primeiros passos**, sobre o mapa, seguem esta ordem em todos os modos e diz
 
 | Modo | O que voa |
 | --- | --- |
-| **Área** | Uma grelha de linhas paralelas sobre um polígono, nadir ou oblíqua, com dupla grelha, passagem nadir e faixa de amarração LiDAR opcionais. Os pontos de inspecção são uma camada extra deste modo |
+| **Área** | Uma grelha de linhas paralelas sobre um polígono, nadir ou oblíqua, com dupla grelha, passagem nadir, oblíqua inteligente (Zenmuse P1 e M4T, ainda por abrir num comando) e faixa de amarração LiDAR opcionais. Os pontos de inspecção são uma camada extra deste modo |
 | **Geofísica** | Um levantamento magnético com o SENSYS MagDrone R3 no Matrice 300 RTK ou no Matrice 400: linhas do levantamento, linhas de controlo e voo de calibração. A altura e o espaçamento são propostos a partir do objectivo e da fonte mais pequena que interessa |
 | **Face** | Uma serpentina vertical em frente de uma parede ou de um talude, a partir de uma linha desenhada ao longo do pé, com a folga verificada num modelo de superfície local |
 | **Órbita** | Círculos a vários níveis em torno de um alvo, em fotografia, em várias inclinações da câmara ou numa espiral contínua em vídeo |

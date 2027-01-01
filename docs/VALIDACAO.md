@@ -293,6 +293,7 @@ voou ainda.
 | M300 RTK + R3 | 60/0, H20 `42/0`, 1.0.2 | | | | | | por registar |
 | M400 + R3 | 103/0, H30 `82/0`, 1.0.6 | | | | | | por registar; o M400 não aceita a série H20 |
 | M400 + P1 | 103/0, P1 `50/1`, 1.0.6; focagem no primeiro ponto, sem correcção da distorção | | | | | | por registar; os enums são os de três rotas do Pilot 2 e a focagem a de uma delas (#74) |
+| Oblíqua inteligente: M300 RTK + P1, M400 + P1 e M4T | template `mapping2d` com `smartObliqueEnable` 1 (METODOS §11.5) | | | | | | por registar; ver se o Pilot 2 refaz as linhas e se a câmara roda, e comparar o tempo com o da aplicação |
 | M400 + L3 | 103/0, L3 `117/1`, 1.0.6; 350 kHz, 16 retornos, não repetitivo, 100 MP | | | | | | por registar; também com as outras taxas, retornos, varrimentos e fotos, e sem calibração do IMU (#150) |
 
 **Zenmuse L3.** A exportação reproduz uma rota de área escrita pelo Pilot 2
